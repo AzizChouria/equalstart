@@ -11,12 +11,12 @@ function Feedback({ result }: { result: DiagnosticResult }) {
   const tone =
     result.correct === true ? { box: "border-ok-line bg-ok-bg text-ok-fg", title: "✓ Correct" }
     : result.correct === false ? { box: "border-warn-line bg-warn-bg text-warn-fg", title: "Not quite yet" }
-    : { box: "border-idle-line bg-idle-bg text-idle-fg", title: "Couldn't evaluate — try rephrasing" };
+    : { box: "border-idle-line bg-idle-bg text-idle-fg", title: "Couldn't evaluate this answer" };
   return (
     <div className={`mt-4 rounded-md border-2 p-4 ${tone.box}`} role="status">
       <p className="font-bold">{tone.title}</p>
       {/* correct: null means "couldn't evaluate", never "wrong" */}
-      {result.correct !== null && <div className="mt-2 text-ink"><Markdown text={result.feedback_md} /></div>}
+      <div className="mt-2 text-ink"><Markdown text={result.feedback_md} /></div>
     </div>
   );
 }
@@ -52,7 +52,7 @@ export function Diagnostic({ student }: { student: StudentResponse }) {
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (!question || pending) return;
+    if (!question || locked) return;
     const text = answer.trim();
     if (!text) {
       const m = question.answer_format === "choice" ? "Please choose an answer." : "Please enter an answer.";
@@ -61,7 +61,7 @@ export function Diagnostic({ student }: { student: StudentResponse }) {
     let value: string | number = text;
     if (question.answer_format === "number") {
       const n = Number(text.replace(",", "."));
-      if (Number.isNaN(n)) { setFieldError("Please enter a number."); announce("Please enter a number.", "assertive"); return; }
+      if (!Number.isFinite(n)) { setFieldError("Please enter a finite number."); announce("Please enter a finite number.", "assertive"); return; }
       value = n;
     }
     const why = reasoning.trim() || null;

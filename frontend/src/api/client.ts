@@ -99,6 +99,7 @@ export function toCreateStudent(courseId: string, p: Profile, a11y: { fontScale:
 export async function createStudent(body: CreateStudent, profile: Profile): Promise<StudentResponse> {
   if (usingFixtures) {
     await sleep(600);
+    fixtureAnswered = false;
     return fixtureStudent(body.course_id, profile);
   }
   return request<StudentResponse>("/students", json(body));
