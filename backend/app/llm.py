@@ -131,8 +131,12 @@ class Router:
                         validate(value)
                     status = "ok"
                     return value
-                except (ValidationError, ValueError, TypeError):
-                    pass  # Exactly one retry for malformed structured output.
+                except ValidationError as exc:
+                    problems = [(entry["loc"], entry["type"]) for entry in
+                                exc.errors(include_url=False, include_context=False, include_input=False)[:4]]
+                    logging.getLogger(__name__).warning("Invalid structured output; role=%s errors=%s", role, problems)
+                except (ValueError, TypeError):
+                    logging.getLogger(__name__).warning("Output validation failed; role=%s", role)
                 except (BotoCoreError, ClientError, httpx.HTTPError, LLMUnavailable, KeyError, IndexError):
                     logging.getLogger(__name__).warning("%s unavailable; role=%s", provider, role)
                     break  # Next provider; never silently switch to mocks.

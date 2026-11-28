@@ -17,7 +17,8 @@ them. TypeScript mirrors are in frontend/src/api/course-types.ts, re-exported by
 Uploads are synchronous and bounded to 8 MiB, 20 pages and 40000 extracted characters.
 Use the six-slide excerpt for the demo. pdf_page is a one-based physical page index;
 source_slide is the detected standalone printed footer number or null. Excerpts are
-validated against physical page text after whitespace normalization. Unrecognized
+selected by the model from indexed extracted passages. The server resolves the IDs
+to original excerpt text and validates against the physical page. Unrecognized
 footer numbers remain null, never guessed. Course concepts distinguish role=taught/
 prerequisite from origin=explicit/inferred. Explicit concepts require evidence.
 Dependencies point prerequisite → dependent and must be acyclic.
@@ -38,7 +39,7 @@ Errors use `{error, message}`: 413 pdf_too_large; 422 pdf_invalid/pdf_no_text/
 pdf_encrypted; 503 llm_unavailable; 404 not_found. Invalid model output is retried
 once per provider before a recoverable llm_unavailable response; it is never persisted.
 
-### Agreed types and routes — subsequent implementation, not available yet
+### Student records, diagnosis and priorities
 
 | Method | Path | Request model | Response model |
 |---|---|---|---|
@@ -47,6 +48,29 @@ once per provider before a recoverable llm_unavailable response; it is never per
 | POST | /api/students/{sid}/diagnostic/next | — | NextQuestionResponse |
 | POST | /api/students/{sid}/diagnostic/answer | CourseSubmission | DiagnosticResult |
 | GET | /api/students/{sid}/priorities | — | PrioritiesResponse |
+
+These routes are implemented for the Java excerpt. Server-reviewed questions are linked to
+the analysis concept IDs using their labels and original slide evidence. Assignment is
+required. Branching and loops are included when matched. For an unsupported analysis,
+diagnostic/next returns 422 diagnostic_unavailable. The two supported follow-up languages
+are French when selected and English otherwise.
+
+Student creation returns the first public question for a supported course. diagnostic/next
+returns the same persisted unanswered question as student resume. After the final answer it
+returns `{"question": null}` and the student phase is learning. A submission ID replay with
+the same payload returns its original result. Reuse with a different payload returns 409
+submission_conflict. A stale or foreign question returns 409 invalid_question and a completed
+diagnostic returns 409 invalid_phase for new submissions. correct may be null for an
+ungradeable answer. The server keeps answers private and stores reasoning if provided.
+
+Terminology and concept findings cite recorded responses. An assignment finding is deferred
+until the required follow-up is complete. Priorities include assessed needs in dependency
+order. builds_on lists demonstrated direct prerequisites. Unassessed concepts remain on the graph.
+
+### Agreed learning routes — subsequent implementation
+
+| Method | Path | Request model | Response model |
+|---|---|---|---|
 | POST | /api/students/{sid}/module | CreateModule | ModuleResponse |
 | GET | /api/modules/{mid} | — | ModuleResponse |
 | POST | /api/modules/{mid}/attempt | CourseSubmission | ModuleAttemptResult |
@@ -54,13 +78,9 @@ once per provider before a recoverable llm_unavailable response; it is never per
 | POST | /api/modules/{mid}/reassess | CourseSubmission | ReassessmentResult |
 | GET | /api/students/{sid}/progress | — | ProgressResponse |
 
-For implementation: persist the unanswered question so next/reload returns the same
-question. Submission IDs deduplicate retries; conflicting reuse returns 409.
-Validate question ownership and phase before grading. Reflection retries return the
-same fresh reassessment. Answers and rubrics remain private. correct may be null for
-insufficient evidence; gap_type includes mixed and uncertain. Progress references
-stored response IDs. Programming/spoken languages are separate. This contract does
-not claim these behaviors are implemented before the routes exist.
+For implementation: deduplicate submissions, validate question ownership and phase, and
+return the same fresh reassessment on reflection retries. Keep answers private and link
+progress to stored response IDs.
 
 ## Legacy pack/Max contract (preserved)
 
