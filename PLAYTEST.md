@@ -9,9 +9,14 @@ The result should show that prior knowledge is demonstrated and transfer needs
 practice. Answer **7** in practice, then **Negative, score 4** on the fresh question.
 The linear algebra node should update while the other prerequisites stay unassessed.
 
-For **Java**, when the reviewed programming fundamentals check is available,
-answer **5** on the French Pascal question and choose
-`x := x + 2;` on the German Java question. Read the notation and vocabulary bridge.
+For **Java**, select **Use the French Pascal to German Java bridge** before making the plan,
+answer **5** on the French Pascal question. To isolate vocabulary, choose
+`n = n + 3;` on the Java notation question, choose the wrong meaning for
+**Zuweisung**, then choose `x := x + 2;` on the German Java transfer question.
+Check that the initial finding recommends German vocabulary. To isolate notation,
+choose `n := n + 3;` for notation and **Stocker une valeur dans une variable**
+for vocabulary, then miss the transfer question. Check that the initial finding
+recommends Java notation.
 Use `count = count + 1;` in practice and choose
 `total = total - bonus; gives 3` on the fresh question.
 
@@ -27,6 +32,21 @@ The material panel shows the pages EqualStart selected. With the synthetic
 demo file `equalstart-demo-500-pages.pdf`, those pages should come from
 482–485. Select **Build a check from this PDF**, answer the initial questions,
 and verify that the source points to one of those original pages.
+
+For the study plan, start with **Add target syllabus (optional)** and upload the
+syllabus of the course the learner wants to take. Check that a cited syllabus
+excerpt supports at least one recommendation. Then attach separate prior course
+materials to two prerequisites, complete both checks, and revisit the first.
+Open a cited prior-course page in the same browser and check that the link lands
+on the original page and both results survive a reload.
+
+### Observe a first-time learner
+
+Give the learner just the target subject and PDFs. Ask them to explain the
+initial finding, find the page to review, and use the study plan to continue.
+Avoid showing the scripted answers. Record the first place they need help,
+whether the fresh question was solved independently, and any access barriers.
+Keep automated smoke runs separate from these observations.
 
 ## Java course-material demo
 

@@ -4,14 +4,15 @@ import { ApiError, uploadCourse } from "../api/client";
 import type { CourseFocus, CourseResponse } from "../api/course-types";
 import { describeError, isLlmUnavailable, MAX_MENTOR_PDF_BYTES, MAX_PDF_BYTES, NO_SAVED_ANALYSIS, validatePdf } from "../lib/errors";
 import { usePrefs } from "../lib/prefs";
+import { rememberPdf } from "../lib/localPdf";
 import { btnPrimary, btnSecondary, h1, lead } from "../lib/ui";
 import { Icon } from "../components/Icon";
 
 const mb = (n: number) => `${(n / 1024 / 1024).toFixed(1)} MB`;
 
-interface Props { onCourse: (c: CourseResponse) => void; focus?: CourseFocus }
+interface Props { onCourse: (c: CourseResponse) => void; focus?: CourseFocus; syllabus?: boolean }
 
-export function Upload({ onCourse, focus }: Props) {
+export function Upload({ onCourse, focus, syllabus = false }: Props) {
   const prerequisite = focus?.prerequisite;
   const byteLimit = focus ? MAX_MENTOR_PDF_BYTES : MAX_PDF_BYTES;
   const uid = useId();
@@ -48,6 +49,7 @@ export function Upload({ onCourse, focus }: Props) {
     announce("Analysing your PDF. This can take up to a minute.");
     try {
       const course = await uploadCourse(file, { focus });
+      if (focus || syllabus) await rememberPdf(course.course_id, file).catch(() => {});
       announce("Analysis complete.");
       onCourse(course);
     } catch (e) {
@@ -63,7 +65,9 @@ export function Upload({ onCourse, focus }: Props) {
     setPending("cached"); setError(null);
     announce("Looking for a saved analysis of this file.");
     try {
-      onCourse(await uploadCourse(file, { useCached: true, focus }));
+      const course = await uploadCourse(file, { useCached: true, focus });
+      if (focus || syllabus) await rememberPdf(course.course_id, file).catch(() => {});
+      onCourse(course);
     } catch (e) {
       // 404 = no saved analysis for this exact file; keep the button so a later retry is possible.
       fail(e instanceof ApiError && e.status === 404
@@ -79,13 +83,14 @@ export function Upload({ onCourse, focus }: Props) {
   return (
     <section aria-labelledby={`${uid}-h`} className="grid gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-start">
       <div>
-        <h1 id={`${uid}-h`} className={h1}>{prerequisite ? `${prerequisite} material` : "Bring your course"}</h1>
+        <h1 id={`${uid}-h`} className={h1}>{syllabus ? "Add target syllabus" : prerequisite ? `${prerequisite} material` : "Bring your course"}</h1>
         <p className={lead}>
-          {prerequisite
+          {syllabus ? "Upload the syllabus of the course you want to take. Its topics will guide your readiness plan."
+            : prerequisite
             ? `Upload your course PDF. EqualStart will find pages about ${prerequisite} that help you prepare for ${focus.target}.`
             : "Upload the slides your lecturer actually uses. We read them to show their concepts and supporting slide excerpts."}
         </p>
-        {!prerequisite && <ol className="mt-8 flex flex-col gap-5">
+        {!prerequisite && !syllabus && <ol className="mt-8 flex flex-col gap-5">
           {[
             ["Read", "We find 4–6 concepts in the PDF and keep the slide each one comes from."],
             ["Check", "A few short questions show what you already know — and whether wording or the idea is in the way."],

@@ -116,6 +116,7 @@ Progress returns recorded response IDs and timestamps. The reflection record has
 | GET | /api/mentor/{id} | — | MentorRun |
 | POST | /api/mentor/{id}/material | MentorMaterial | MentorRun |
 | POST | /api/mentor/{id}/check | MentorCheckRequest | MentorRun |
+| POST | /api/mentor/{id}/select | MentorCheckRequest | MentorRun |
 | POST | /api/mentor/{id}/answer | MentorAnswer | MentorRun |
 
 The configured provider suggests three to four prerequisites for every new plan. Java and
@@ -129,9 +130,19 @@ skill that the transfer question later applies. The API returns the course excer
 `target_connection` after both initial answers. The API returns the current
 question with choices. Answer keys remain server-side. Learners see results after both checks,
 followed by practice and a fresh transfer question when either initial check needs practice.
-Each plan has one assessment. Identical answer retries return the current record.
-Different, stale or mismatched submissions return 409. Provider failure returns 503
-`mentor_unavailable`. Plans, material references and answers are persisted in SQLite.
+One check per prerequisite can be saved in each plan. `select` resumes a saved
+check by prerequisite index. `progress` reports every prerequisite's sampled status, next
+action, and source evidence. When there is more than one check, send `assessment_id`
+with each answer. Identical retries return the current record. Stale or mismatched
+submissions return 409. Java learners can opt into the reviewed French Pascal bridge
+with `background=fr_pascal` to collect separate notation and terminology evidence.
+Saved checks retain their original question sequences.
+
+Pass an analyzed `syllabus_course_id` when starting a plan to ground recommendations in
+the target syllabus. The server resolves model-selected references to verified PDF excerpts;
+`syllabus_evidence` is keyed by prerequisite index. Prior material stays separate and
+supplies the source for each generated check. Provider failure returns 503 `mentor_unavailable`.
+Plans, material references and answers are persisted in SQLite.
 
 ## Legacy pack/Max contract (preserved)
 

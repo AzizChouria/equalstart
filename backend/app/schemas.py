@@ -372,6 +372,8 @@ class CourseModel(BaseModel):
 
 class MentorGoal(CourseModel):
     subject: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=120)]
+    syllabus_course_id: str | None = Field(default=None, min_length=1, max_length=80)
+    background: Literal["fr_pascal"] | None = None
 
 
 MentorSearchTerm = Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=64)]
@@ -381,27 +383,32 @@ class MentorPrerequisite(CourseModel):
     subject: str = Field(min_length=2, max_length=80)
     reason: str = Field(min_length=10, max_length=260)
     search_terms: list[MentorSearchTerm] = Field(default_factory=list, max_length=8)
+    syllabus_concept_id: str | None = Field(default=None, max_length=64)
 
 
 class MentorPlan(CourseModel):
     prerequisites: list[MentorPrerequisite] = Field(min_length=3, max_length=4)
 
 
+MentorStage = Literal["foundation", "notation", "terminology", "transfer", "practice", "reassessment"]
+
+
 class MentorQuestion(CourseModel):
-    id: Literal["foundation", "transfer", "practice", "reassessment"]
+    id: MentorStage
     prompt: str
     choices: list[str]
     language: str
 
 
 class MentorAnswer(CourseModel):
-    question_id: Literal["foundation", "transfer", "practice", "reassessment"]
+    question_id: MentorStage
     choice: int = Field(strict=True, ge=0, le=2)
     assessment_source: Literal["reviewed", "ai"]
+    assessment_id: str | None = None
 
 
 class MentorEvidence(CourseModel):
-    question_id: Literal["foundation", "transfer", "practice", "reassessment"]
+    question_id: MentorStage
     correct: bool
 
 
@@ -431,6 +438,16 @@ class MentorCheckDraft(CourseModel):
     reassessment: MentorQuestionDraft
 
 
+class MentorProgress(CourseModel):
+    state: Literal["not_assessed", "demonstrated", "needs_practice"]
+    complete: bool
+    next_action: str
+    source_evidence: PageEvidence | None = None
+    has_check: bool = False
+    can_generate: bool = True
+    material_course_id: str | None = None
+
+
 class MentorRun(MentorPlan):
     id: str
     subject: str
@@ -442,8 +459,14 @@ class MentorRun(MentorPlan):
     lesson: str | None
     materials: dict[int, str]
     assessment_index: int | None
+    assessment_id: str | None
     assessment_source: Literal["reviewed", "ai"] | None
     assessment_evidence: PageEvidence | None
+    progress: dict[int, MentorProgress]
+    findings: list[Literal["concept", "notation", "terminology", "application", "inconclusive"]]
+    syllabus_course_id: str | None = None
+    syllabus_title: str | None = None
+    syllabus_evidence: dict[int, PageEvidence] = Field(default_factory=dict)
 
 
 class PageEvidence(CourseModel):

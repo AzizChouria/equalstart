@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { ApiError, answerMentorQuestion, attachMentorMaterial, buildMentorCheck, createMentorRun, getCourse, getMentorRun } from "../api/client";
-import type { CourseConcept, CourseResponse, MentorQuestionId, MentorRun } from "../api/course-types";
+import { ApiError, answerMentorQuestion, attachMentorMaterial, buildMentorCheck, createMentorRun, getCourse, getMentorRun, selectMentorCheck } from "../api/client";
+import type { CourseConcept, CourseResponse, MentorFinding, MentorQuestionId, MentorRun } from "../api/course-types";
 import { ConceptGraph } from "../components/ConceptGraph";
-import type { ConceptStateName } from "../lib/conceptState";
+import { PageSource } from "../components/PageSource";
+import { STATE_LABEL } from "../lib/conceptState";
 import { btnPrimary, btnSecondary, field, h1, h2, lead, panel } from "../lib/ui";
 import { Upload } from "./Upload";
 
@@ -10,9 +11,18 @@ const KEY = "equalstart.mentor.run";
 
 const checkpoints: Record<MentorQuestionId, string> = {
   foundation: "Target-relevant foundation",
+  notation: "Java notation with French wording",
+  terminology: "German course vocabulary",
   transfer: "Apply it in the target course",
   practice: "Bridge practice",
   reassessment: "Fresh transfer check",
+};
+const findingLabels: Record<MentorFinding, string> = {
+  concept: "Review the foundation",
+  notation: "Practise Java notation",
+  terminology: "Review the German vocabulary",
+  application: "Practise applying the skill",
+  inconclusive: "Mixed answers · check the foundation again",
 };
 
 function graphNode(id: string, label: string, role: CourseConcept["role"]): CourseConcept {
@@ -20,18 +30,14 @@ function graphNode(id: string, label: string, role: CourseConcept["role"]): Cour
 }
 
 function MentorGraph({ run }: { run: MentorRun }) {
-  const transfer = run.evidence.find((entry) => entry.question_id === "transfer");
-  const fresh = run.evidence.find((entry) => entry.question_id === "reassessment");
-  const passed = fresh?.correct ?? transfer?.correct;
-  const foundation = run.evidence.find((entry) => entry.question_id === "foundation");
-  const state: ConceptStateName = passed === undefined ? "not_assessed"
-    : passed && foundation?.correct ? "demonstrated" : "needs_practice";
-  const milestones: Record<string, string> = { target: "Overall readiness unassessed" };
+  const completed = Object.values(run.progress).filter((entry) => entry.complete).length;
+  const milestones: Record<string, string> = { target: `${completed} of ${run.prerequisites.length} checks complete` };
+  const states = Object.fromEntries(Object.entries(run.progress).map(([i, p]) => [`prerequisite-${i}`, p.state]));
   const concepts = run.prerequisites.map((p, index) => {
     const id = `prerequisite-${index}`;
-    milestones[id] = index === run.assessment_index && transfer
-      ? passed && !foundation?.correct ? "Review prior knowledge" : `Sampled transfer · ${passed ? "passed" : "needs practice"}`
-      : "No assessment evidence yet";
+    const progress = run.progress[index];
+    milestones[id] = progress.complete ? "Check complete"
+      : progress.has_check ? "Check in progress" : "No answers yet";
     return graphNode(id, p.subject, "prerequisite");
   });
   return (
@@ -40,7 +46,7 @@ function MentorGraph({ run }: { run: MentorRun }) {
       <p className="mb-3 mt-2 text-muted">Each arrow points from a prerequisite to your target. Results apply to the skill sampled by the questions.</p>
       <ConceptGraph concepts={[...concepts, graphNode("target", run.subject, "taught")]}
         edges={concepts.map(({ id }) => ({ source: id, target: "target" }))}
-        states={run.assessment_index === null ? {} : { [`prerequisite-${run.assessment_index}`]: state }} milestones={milestones} />
+        states={states} milestones={milestones} />
     </section>
   );
 }
@@ -54,10 +60,15 @@ export function Mentor() {
   const [attempt, setAttempt] = useState(0);
   const [choice, setChoice] = useState<number | null>(null);
   const [uploadIndex, setUploadIndex] = useState<number | null>(null);
+  const [uploadingSyllabus, setUploadingSyllabus] = useState(false);
+  const [syllabus, setSyllabus] = useState<CourseResponse | null>(null);
+  const [pascalBridge, setPascalBridge] = useState(false);
   const [material, setMaterial] = useState<CourseResponse | null>(null);
   const uploadToken = useRef(0);
   const uploadIndexToken = uploadToken.current;
   const question = run?.question;
+  const isJava = subject.trim().toLowerCase() === "java";
+  const checkHeading = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
     if (!savedId || run?.id === savedId) return;
@@ -77,7 +88,8 @@ export function Mentor() {
 
   function reset() {
     sessionStorage.removeItem(KEY);
-    setRun(null); setSavedId(null); setChoice(null); setError(""); setMaterial(null); setSubject("");
+    setRun(null); setSavedId(null); setChoice(null); setError(""); setMaterial(null); setSubject(""); setSyllabus(null);
+    setPascalBridge(false);
   }
 
   async function update(action: () => Promise<MentorRun>) {
@@ -106,7 +118,18 @@ export function Mentor() {
 
   function submitGoal(event: FormEvent) {
     event.preventDefault();
-    if (subject.trim().length >= 2 && !busy) void update(() => createMentorRun(subject));
+    if (subject.trim().length >= 2 && !busy) {
+      void update(() => createMentorRun(subject, syllabus?.course_id, isJava && pascalBridge ? "fr_pascal" : undefined));
+    }
+  }
+
+  function openPriorUpload(index: number) {
+    uploadToken.current++;
+    setUploadIndex(index);
+  }
+
+  async function openCheck(action: () => Promise<MentorRun>) {
+    if (await update(action)) requestAnimationFrame(() => checkHeading.current?.focus());
   }
 
   if (savedId && !run) return (
@@ -122,6 +145,17 @@ export function Mentor() {
     </div>
   );
 
+  if (!run && uploadingSyllabus) return (
+    <section>
+      <button type="button" className={`mb-5 ${btnSecondary}`} onClick={() => { uploadToken.current++; setUploadingSyllabus(false); }}>Back to target subject</button>
+      <Upload syllabus onCourse={(course) => {
+        if (uploadToken.current !== uploadIndexToken) return;
+        setSyllabus(course);
+        setUploadingSyllabus(false);
+      }} />
+    </section>
+  );
+
   if (!run) return (
     <section className="mx-auto max-w-2xl">
       <h1 className={h1}>What do you want to learn?</h1>
@@ -134,6 +168,18 @@ export function Mentor() {
           {["Machine learning", "Java"].map((example) => (
             <button key={example} type="button" className={btnSecondary} disabled={busy} onClick={() => setSubject(example)}>{example}</button>
           ))}
+        </div>
+        {isJava && (
+          <label className="mb-4 flex min-h-11 cursor-pointer items-center gap-2">
+            <input type="checkbox" checked={pascalBridge} disabled={busy} onChange={(event) => setPascalBridge(event.target.checked)} />
+            Use the French Pascal to German Java bridge
+          </label>
+        )}
+        <div className="mb-4">
+          {syllabus && <p className="mb-2 text-muted">Target syllabus · {syllabus.title}</p>}
+          <button type="button" className={btnSecondary} disabled={busy}
+            onClick={() => { uploadToken.current++; setUploadingSyllabus(true); }}>{syllabus ? "Replace target syllabus" : "Add target syllabus (optional)"}</button>
+          {syllabus && <button type="button" className="ml-3 min-h-11 text-primary underline" disabled={busy} onClick={() => setSyllabus(null)}>Remove syllabus</button>}
         </div>
         <button type="submit" disabled={busy || subject.trim().length < 2} className={btnPrimary}>{busy ? "Finding prerequisites…" : "Find my prerequisites"}</button>
         {error && <p className="mt-3 text-danger-fg" role="alert">{error}</p>}
@@ -154,35 +200,54 @@ export function Mentor() {
     </div>
   );
 
-  const foundation = run.evidence.find((entry) => entry.question_id === "foundation");
-  const transfer = run.evidence.find((entry) => entry.question_id === "transfer");
+  const activeProgress = run.assessment_index === null ? undefined : run.progress[run.assessment_index];
+  const nextIndex = run.prerequisites.findIndex((_, index) => index !== run.assessment_index && !run.progress[index].complete);
+  const selectNext = (index: number) => {
+    if (run.materials[index] && run.progress[index].can_generate) void openCheck(() => buildMentorCheck(run.id, index));
+    else if (run.progress[index].has_check) void openCheck(() => selectMentorCheck(run.id, index));
+    else openPriorUpload(index);
+  };
   return (
     <section>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className={h1}>Get ready for {run.subject}</h1>
           <p className={lead}>{run.source === "reviewed" ? "Reviewed demo plan" : "AI-suggested prerequisites · check them against your syllabus"}</p>
+          {run.syllabus_title && <p className="mt-2 text-muted">Target syllabus · {run.syllabus_title}</p>}
         </div>
         <button type="button" disabled={busy} onClick={reset} className={btnSecondary}>Change target subject</button>
       </div>
       <h2 className={`mt-7 ${h2}`}>What to know first</h2>
       <ul className="mt-3 grid gap-3 sm:grid-cols-2">
-        {run.prerequisites.map((p, index) => (
-          <li key={p.subject} className={panel}>
+        {run.prerequisites.map((p, index) => {
+          const progress = run.progress[index];
+          return <li key={p.subject} className={panel}>
             <h3 className="font-display text-lg font-bold">{p.subject}</h3>
             <p className="my-3 text-muted">{p.reason}</p>
+            <p className="mb-1 font-semibold">{STATE_LABEL[progress.state]}</p>
+            <p className="mb-3 text-sm">{progress.next_action}</p>
             <div className="flex flex-wrap items-center gap-2">
-              {!(run.assessment_source === "ai" && run.assessment_index === index) && (
-                <button type="button" className={btnSecondary} disabled={busy} onClick={() => { uploadToken.current++; setUploadIndex(index); }}>{run.materials[index] ? "Replace PDF" : "Add prior course PDF"}</button>
+              {progress.can_generate && (
+                <button type="button" className={btnSecondary} disabled={busy} onClick={() => openPriorUpload(index)}>{run.materials[index] ? "Replace PDF" : "Add prior course PDF"}</button>
               )}
               {run.materials[index] && <button type="button" className="min-h-11 px-2 font-semibold text-primary underline" disabled={busy}
                 onClick={() => void showMaterial(run.materials[index])}>View material</button>}
-              {run.materials[index] && run.assessment_source !== "ai" && (!question || question.id === "foundation") && !run.evidence.length && (
-                <button type="button" className={btnPrimary} disabled={busy} onClick={() => void update(() => buildMentorCheck(run.id, index))}>Build a check from this PDF</button>
+              {run.materials[index] && progress.can_generate && (
+                <button type="button" className={btnPrimary} disabled={busy} onClick={() => void openCheck(() => buildMentorCheck(run.id, index))}>Build a check from this PDF</button>
+              )}
+              {progress.has_check && run.assessment_index !== index && (
+                <button type="button" className={btnSecondary} disabled={busy}
+                  onClick={() => void openCheck(() => selectMentorCheck(run.id, index))}>
+                  {progress.complete ? "Review results" : "Continue check"}
+                </button>
               )}
             </div>
-          </li>
-        ))}
+            {run.syllabus_evidence[index] && <PageSource title="Why this matters in your target syllabus"
+              courseId={run.syllabus_course_id} evidence={run.syllabus_evidence[index]} />}
+            {progress.source_evidence && <PageSource title="Review this section"
+              courseId={progress.material_course_id} evidence={progress.source_evidence} />}
+          </li>;
+        })}
       </ul>
       {error && <p className="mt-3 text-danger-fg" role="alert">{error}</p>}
       {material && (
@@ -203,34 +268,29 @@ export function Mentor() {
       )}
       {run.review_topic && (
         <section aria-labelledby="mentor-check" className={`mt-8 max-w-3xl ${panel}`}>
-          <h2 id="mentor-check" className={h2}>Check your readiness</h2>
+          <h2 id="mentor-check" ref={checkHeading} tabIndex={-1} className={h2}>Check your readiness</h2>
           <p className="mt-2 text-muted">{run.assessment_source === "ai" ? "AI-generated questions from your material" : "Reviewed questions"} · {run.review_topic}</p>
-          {run.assessment_evidence && (
-            <details className="mt-3 rounded-lg border border-line p-3">
-              <summary className="cursor-pointer font-semibold">Source in your prior course · {run.assessment_evidence.source_slide
-                ? `slide ${run.assessment_evidence.source_slide}` : `page ${run.assessment_evidence.pdf_page}`}</summary>
-              <blockquote className="mt-2 text-sm text-muted">{run.assessment_evidence.excerpt}</blockquote>
-            </details>
-          )}
-          {foundation && transfer && (
+          {run.assessment_evidence && <PageSource title="Source in your prior course"
+            courseId={activeProgress?.material_course_id} evidence={run.assessment_evidence} />}
+          {run.evidence.length > 0 && (
             <div className="mt-4 rounded-lg border border-line bg-idle-bg p-4" aria-live="polite">
-              <p className="font-bold">{foundation.correct && !transfer.correct ? "You know the foundation. There’s a gap in applying it."
-                : !foundation.correct && transfer.correct ? "Your answers were mixed. Review the foundation."
-                : !foundation.correct ? "Start by revising the foundation and practising how to apply it."
-                : "You demonstrated both skills in this check."}</p>
+              <p className="font-bold">{run.findings.length
+                ? "Initial check · " + run.findings.map((finding) => findingLabels[finding]).join(" · ")
+                : "You demonstrated the skills sampled in this check."}</p>
               <ul className="mt-2 list-disc pl-5 text-sm">
                 {run.evidence.map((entry) => <li key={entry.question_id}>{checkpoints[entry.question_id]} · {entry.correct ? "Demonstrated" : "Needs practice"}</li>)}
               </ul>
               {run.target_connection && <p className="mt-3 text-sm">{run.target_connection}</p>}
+              {activeProgress && <p className="mt-3 font-semibold">{activeProgress.next_action}</p>}
             </div>
           )}
           {run.lesson && <p className="mt-4">{run.lesson}</p>}
           {question && (
             <form key={question.id} className="mt-5" onSubmit={(event) => {
               event.preventDefault();
-              if (choice !== null && !busy && run.assessment_source) {
-                const source = run.assessment_source;
-                void update(() => answerMentorQuestion(run.id, question.id, choice, source));
+              const { assessment_source, assessment_id } = run;
+              if (choice !== null && !busy && assessment_source && assessment_id) {
+                void update(() => answerMentorQuestion(run.id, question.id, choice, assessment_source, assessment_id));
               }
             }}>
               <h3 className="font-semibold">{checkpoints[question.id]}</h3>
@@ -247,6 +307,11 @@ export function Mentor() {
               </fieldset>
               <button className={`mt-4 ${btnPrimary}`} disabled={busy || choice === null} type="submit">{busy ? "Saving…" : "Submit answer"}</button>
             </form>
+          )}
+          {activeProgress?.complete && nextIndex >= 0 && (
+            <button type="button" disabled={busy} onClick={() => selectNext(nextIndex)} className={`mt-5 ${btnPrimary}`}>
+              Continue to {run.prerequisites[nextIndex].subject}
+            </button>
           )}
         </section>
       )}

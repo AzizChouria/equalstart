@@ -124,7 +124,17 @@ export interface ProgressResponse {
   priorities: Priority[];
 }
 
-export type MentorQuestionId = "foundation" | "transfer" | "practice" | "reassessment";
+export type MentorQuestionId = "foundation" | "notation" | "terminology" | "transfer" | "practice" | "reassessment";
+export type MentorFinding = "concept" | "notation" | "terminology" | "application" | "inconclusive";
+export interface MentorProgress {
+  state: ConceptProgress["state"];
+  complete: boolean;
+  next_action: string;
+  source_evidence: PageEvidence | null;
+  has_check: boolean;
+  can_generate: boolean;
+  material_course_id: string | null;
+}
 export interface MentorRun {
   id: string;
   subject: string;
@@ -137,6 +147,12 @@ export interface MentorRun {
   lesson: string | null;
   materials: Record<string, string>;
   assessment_index: number | null;
+  assessment_id: string | null;
   assessment_source: "reviewed" | "ai" | null;
   assessment_evidence: PageEvidence | null;
+  progress: Record<number, MentorProgress>;
+  findings: MentorFinding[];
+  syllabus_course_id: string | null;
+  syllabus_title: string | null;
+  syllabus_evidence: Record<number, PageEvidence>;
 }
