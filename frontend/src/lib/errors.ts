@@ -10,6 +10,8 @@ const BY_CODE: Record<string, string> = {
   pdf_invalid: "That file doesn't look like a valid PDF. Please check it opens on your computer and try again.",
   pdf_no_text: "We couldn't find any text in that PDF — it may be scanned images. Please upload a PDF with selectable text.",
   pdf_encrypted: "That PDF is password-protected. Please remove the protection and upload it again.",
+  invalid_question: "That question is no longer active. Please reload to continue from where you were.",
+  diagnostic_unavailable: "This course doesn't have a supported diagnostic yet.",
   llm_unavailable: "Our AI service isn't available right now, so we couldn't analyse the PDF. Try again in a moment — or, if you analysed this exact PDF before, try the saved analysis.",
 };
 

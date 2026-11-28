@@ -1,8 +1,11 @@
 // Step 3: what the PDF teaches. Concepts with evidence, terms table, dependency graph.
-import { useId } from "react";
-import { usingFixtures } from "../api/client";
-import type { CourseConcept, CourseResponse, PageEvidence } from "../api/course-types";
+import { useId, useState } from "react";
+import { createStudent, toCreateStudent, usingFixtures } from "../api/client";
+import type { CourseConcept, CourseResponse, PageEvidence, StudentResponse } from "../api/course-types";
 import { ConceptGraph } from "../components/ConceptGraph";
+import { describeError } from "../lib/errors";
+import type { Profile } from "../lib/profile";
+import { usePrefs } from "../lib/prefs";
 
 const when = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 
@@ -41,8 +44,38 @@ function ConceptCard({ c, buildsOn }: { c: CourseConcept; buildsOn: string[] }) 
   );
 }
 
-export function Analysis({ course }: { course: CourseResponse }) {
+interface AnalysisProps {
+  course: CourseResponse;
+  profile: Profile;
+  /** The student already created for THIS course, if any (so going back here never creates a duplicate). */
+  student: StudentResponse | null;
+  onStudent: (s: StudentResponse) => void;
+  onContinue: () => void;
+}
+
+export function Analysis({ course, profile, student, onStudent, onContinue }: AnalysisProps) {
   const uid = useId();
+  const { announce, textSize, highContrast } = usePrefs();
+  const [starting, setStarting] = useState(false);
+  const [startError, setStartError] = useState<string | null>(null);
+
+  /** The one place a student is created: an explicit click, and only if none exists for this course. */
+  async function startDiagnostic() {
+    if (student) return onContinue();
+    if (starting) return;
+    setStarting(true); setStartError(null);
+    try {
+      const fontScale = [1, 1.18, 1.36][textSize];
+      const created = await createStudent(toCreateStudent(course.course_id, profile, { fontScale, highContrast }), profile);
+      onStudent(created);
+      onContinue();
+    } catch (e) {
+      const m = describeError(e);
+      setStartError(m); announce(m, "assertive");
+      setStarting(false);
+    }
+  }
+
   const label = new Map(course.concepts.map((c) => [c.id, c.label.en]));
   const buildsOn = (id: string) => course.edges.filter((e) => e.target === id).map((e) => label.get(e.source) ?? e.source);
   const terms = course.terms; // CourseTerm[]: de, en, optional fr
@@ -72,6 +105,18 @@ export function Analysis({ course }: { course: CourseResponse }) {
       <p className="mt-3 max-w-3xl text-muted">
         These are the concepts found in your PDF. Nothing has been assessed yet — the next steps will find out what you already know.
       </p>
+
+      <div className="mt-4">
+        <button
+          type="button"
+          onClick={startDiagnostic}
+          disabled={starting}
+          className="rounded-md bg-primary px-5 py-2.5 font-semibold text-primary-fg hover:bg-primary-hover disabled:opacity-60"
+        >
+          {student ? "Continue diagnostic" : starting ? "Starting…" : "Start diagnostic"}
+        </button>
+        {startError && <p className="mt-3 max-w-2xl rounded-md bg-danger-bg px-3 py-2 font-semibold text-danger-fg" role="alert">{startError}</p>}
+      </div>
 
       <h2 className="mt-8 text-xl font-bold">Concepts</h2>
       <ul className="mt-3 grid gap-4 md:grid-cols-2">

@@ -162,6 +162,7 @@ def test_photo_pipeline_with_stubbed_provider(tmp_path, monkeypatch):
     from PIL import Image
     monkeypatch.setenv("MOCK_LLM", "0")
     monkeypatch.setenv("LLM_PROVIDER", "bedrock")
+    monkeypatch.setenv("BEDROCK_MODEL_ID", "test-model")
     for tier in ("MID", "LARGE"):
         for direction in ("IN", "OUT"):
             monkeypatch.setenv(f"PRICE_{tier}_{direction}", "1")
