@@ -1,9 +1,10 @@
 // The ONLY place that decides between canned fixtures and the real backend (VITE_FIXTURES=1).
 // Everything else in the app calls these functions and never checks the flag itself,
 // except the UI that must *show* the "Demo fixtures" badge (reads `usingFixtures`).
-import type { CourseResponse } from "./course-types";
+import type { CourseQuestion, CourseResponse, CourseSubmission, DiagnosticResult } from "./course-types";
 import type { ErrorResponse } from "./types";
 import { FIXTURE_COURSE } from "./fixtures/course";
+import { FIXTURE_QUESTION, fixtureResult } from "./fixtures/diagnostic";
 
 export const usingFixtures = import.meta.env.VITE_FIXTURES === "1";
 const BASE = `${import.meta.env.VITE_API_URL ?? ""}/api`;
@@ -72,4 +73,23 @@ export async function getCourse(courseId: string): Promise<CourseResponse> {
     return FIXTURE_COURSE;
   }
   return request<CourseResponse>(`/courses/${encodeURIComponent(courseId)}`);
+}
+
+// ---- Diagnostic (student routes are not implemented on the backend yet → fixtures only) ----
+const notConnected = () =>
+  new ApiError(501, { error: "not_implemented", message: "The diagnostic API isn't connected yet." });
+
+/** POST /students/{sid}/diagnostic/next → the current unanswered question (null when finished). */
+export async function getNextQuestion(_studentId: string): Promise<CourseQuestion | null> {
+  if (!usingFixtures) throw notConnected();
+  await sleep(300);
+  return FIXTURE_QUESTION;
+}
+
+/** POST /students/{sid}/diagnostic/answer. Reuse the same submission_id when retrying. */
+export async function submitDiagnosticAnswer(_studentId: string, sub: CourseSubmission): Promise<DiagnosticResult> {
+  if (!usingFixtures) throw notConnected();
+  await sleep(600);
+  if (sub.question_id !== FIXTURE_QUESTION.question_id) throw new ApiError(404, { error: "not_found", message: "Unknown fixture question" });
+  return fixtureResult(sub.answer);
 }

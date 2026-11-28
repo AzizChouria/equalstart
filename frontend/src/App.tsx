@@ -6,12 +6,12 @@ import type { Profile } from "./lib/profile";
 import { STEPS, type StepId } from "./lib/steps";
 import { usePrefs } from "./lib/prefs";
 import { Analysis } from "./screens/Analysis";
+import { Diagnostic } from "./screens/Diagnostic";
 import { Onboarding } from "./screens/Onboarding";
 import { Placeholder } from "./screens/Placeholder";
 import { Upload } from "./screens/Upload";
 
 const PLACEHOLDERS: Record<string, { title: string; blurb: string }> = {
-  diagnostic: { title: "Diagnostic", blurb: "A short check on 2–3 concepts, with a follow-up in another language to tell a wording gap from a concept gap." },
   priorities: { title: "Priorities", blurb: "What to learn first, in dependency order, with the evidence behind each finding." },
   learn: { title: "Learn", blurb: "One module: explanation, example, exercise, progressive hints, feedback, reflection and a fresh reassessment." },
   progress: { title: "Progress", blurb: "Your saved progress across diagnostic, modules and reassessment." },
@@ -40,6 +40,7 @@ export default function App() {
       {step === "onboarding" && <Onboarding initial={profile} onDone={(p) => { setProfile(p); setStep("upload"); }} />}
       {step === "upload" && <Upload onCourse={(c) => { setCourse(c); setStep("analysis"); }} />}
       {step === "analysis" && course && <Analysis course={course} />}
+      {step === "diagnostic" && <Diagnostic />}
       {PLACEHOLDERS[step] && <Placeholder {...PLACEHOLDERS[step]} />}
     </Shell>
   );
