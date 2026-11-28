@@ -67,7 +67,7 @@ Terminology and concept findings cite recorded responses. An assignment finding 
 until the required follow-up is complete. Priorities include assessed needs in dependency
 order. builds_on lists demonstrated direct prerequisites. Unassessed concepts remain on the graph.
 
-### Agreed learning routes — subsequent implementation
+### Learning, reflection, reassessment and progress
 
 | Method | Path | Request model | Response model |
 |---|---|---|---|
@@ -78,9 +78,23 @@ order. builds_on lists demonstrated direct prerequisites. Unassessed concepts re
 | POST | /api/modules/{mid}/reassess | CourseSubmission | ReassessmentResult |
 | GET | /api/students/{sid}/progress | — | ProgressResponse |
 
-For implementation: deduplicate submissions, validate question ownership and phase, and
-return the same fresh reassessment on reflection retries. Keep answers private and link
-progress to stored response IDs.
+Each student can create one module after finishing a diagnostic, for a supported concept
+in their priorities. The Java activities use reviewed exercises and may provide a
+terminology bridge or tracing practice based on diagnostic evidence. The module phases
+are practice → reflect → reassess → done. A correct practice answer or three graded
+incorrect attempts advances to reflect; each incorrect attempt gives a different hint.
+An ungradeable response uses no hint. A nonempty reflection opens a fresh question.
+Replaying the same reflection returns that question. A gradeable reassessment completes
+the module and updates the concept state. An ungradeable answer leaves reassessment open.
+For courses analyzed live, a validated provider cue may tailor the reflection acknowledgment.
+When the provider is unavailable, the API acknowledges that the text was saved and still
+opens the reassessment. The cue cannot change grading or emit a generated answer.
+
+Module operations deduplicate submission IDs within a module, including across actions;
+conflicting reuse returns 409 submission_conflict. Inactive questions and phases return
+409 invalid_question and 409 invalid_phase respectively. Correct answers are server-side.
+Progress returns recorded response IDs and timestamps. The reflection record has
+`module_id`, `concept_id`, `text`, and `recorded_at`.
 
 ## Legacy pack/Max contract (preserved)
 
