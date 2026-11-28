@@ -1,5 +1,7 @@
 // Labelled checkbox group with an optional free-text "Other" entry.
 import { useId } from "react";
+import { field } from "../lib/ui";
+import { Icon } from "./Icon";
 
 interface Props {
   /** id of the <fieldset>, so a form can move focus to the first control when the group is invalid. */
@@ -14,11 +16,12 @@ interface Props {
   otherText: string;
   onOtherText: (v: string) => void;
   otherLabel: string;
+  otherPlaceholder: string;
   error?: string;
   errorId?: string;
 }
 
-export function Choices({ id: groupId, legend, hint, options, selected, onChange, exclusive, otherText, onOtherText, otherLabel, error, errorId }: Props) {
+export function Choices({ id: groupId, legend, hint, options, selected, onChange, exclusive, otherText, onOtherText, otherLabel, otherPlaceholder, error, errorId }: Props) {
   const uid = useId();
   const toggle = (v: string) => {
     if (exclusive && v === exclusive.value) return onChange(selected.includes(v) ? [] : [v]);
@@ -40,12 +43,12 @@ export function Choices({ id: groupId, legend, hint, options, selected, onChange
               <input id={id} type="checkbox" className="peer sr-only" checked={checked} onChange={() => toggle(o.value)} />
               <label
                 htmlFor={id}
-                className={`flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm font-medium peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus ${
-                  checked ? "border-primary bg-primary-soft text-ink" : "border-line bg-surface text-ink hover:bg-primary-soft"
+                className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border-2 px-3 py-2 text-sm font-medium transition-colors duration-150 peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus ${
+                  checked ? "border-primary bg-primary-soft text-ink" : "border-control bg-surface text-ink hover:bg-primary-soft"
                 }`}
               >
-                <span aria-hidden="true" className={`flex h-4 w-4 items-center justify-center rounded border-2 border-line text-xs font-black leading-none ${checked ? "bg-primary text-primary-fg" : "bg-surface"}`}>
-                  {checked ? "✓" : ""}
+                <span aria-hidden="true" className={`flex h-5 w-5 items-center justify-center rounded border-2 ${checked ? "border-primary bg-primary text-primary-fg" : "border-control bg-surface"}`}>
+                  {checked && <Icon name="check" size={14} />}
                 </span>
                 {o.label}
               </label>
@@ -53,7 +56,7 @@ export function Choices({ id: groupId, legend, hint, options, selected, onChange
           );
         })}
       </div>
-      <div className="mt-3 max-w-sm">
+      <div className="mt-3 max-w-md">
         <label htmlFor={`${uid}-other`} className="text-sm font-medium">{otherLabel} <span className="font-normal text-muted">(separate with commas)</span></label>
         <input
           id={`${uid}-other`}
@@ -64,11 +67,16 @@ export function Choices({ id: groupId, legend, hint, options, selected, onChange
           value={otherText}
           disabled={noneChosen}
           onChange={(e) => onOtherText(e.target.value)}
-          placeholder="e.g. Rust, Swedish…"
-          className="mt-1 w-full rounded-md border border-line bg-surface px-3 py-2 disabled:opacity-60"
+          placeholder={otherPlaceholder}
+          className={`mt-1 ${field}`}
         />
       </div>
-      {error && <p id={errorId} className="mt-2 rounded-md bg-danger-bg px-3 py-2 text-sm font-semibold text-danger-fg">{error}</p>}
+      {error && (
+        <p id={errorId} className="mt-2 flex items-start gap-2 rounded-lg border border-danger-fg bg-danger-bg px-3 py-2 text-sm font-semibold text-danger-fg">
+          <Icon name="alert" size={18} className="mt-0.5" />
+          {error}
+        </p>
+      )}
     </fieldset>
   );
 }

@@ -15,8 +15,10 @@ export const STATE_CLASS: Record<ConceptStateName, string> = {
   needs_practice: "border-warn-line bg-warn-bg text-warn-fg",
 };
 
-export const STATE_ICON: Record<ConceptStateName, string> = {
-  not_assessed: "○",
-  demonstrated: "✓",
-  needs_practice: "!",
+import type { IconName } from "../components/Icon";
+
+export const STATE_ICON: Record<ConceptStateName, IconName> = {
+  not_assessed: "circle",
+  demonstrated: "check",
+  needs_practice: "alert",
 };

@@ -12,6 +12,17 @@ interface Props {
   children: ReactNode;
 }
 
+/** The "equals" mark: two bars, drawn as geometry. */
+function BrandMark() {
+  return (
+    <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true" focusable="false">
+      <rect width="28" height="28" rx="8" fill="var(--primary)" />
+      <rect x="7" y="9" width="14" height="3.2" rx="1.6" fill="var(--primary-fg)" />
+      <rect x="7" y="15.8" width="14" height="3.2" rx="1.6" fill="var(--primary-fg)" />
+    </svg>
+  );
+}
+
 export function Shell({ step, reachable, onGo, children }: Props) {
   const mainRef = useRef<HTMLElement>(null);
   const first = useRef(true);
@@ -28,9 +39,10 @@ export function Shell({ step, reachable, onGo, children }: Props) {
         Skip to main content
       </a>
       <header className="border-b border-line bg-surface">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3">
-          <div className="flex flex-wrap items-center gap-3">
-            <span translate="no" className="text-lg font-bold text-primary">EqualStart AI</span>
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 pt-3">
+          <div className="flex items-center gap-2.5">
+            <BrandMark />
+            <span translate="no" className="text-lg font-semibold tracking-tight">EqualStart AI</span>
             {usingFixtures && (
               <span className="rounded-md border-2 border-warn-line bg-warn-bg px-2 py-0.5 text-sm font-bold text-warn-fg">
                 Demo fixtures
@@ -39,11 +51,11 @@ export function Shell({ step, reachable, onGo, children }: Props) {
           </div>
           <A11yControls />
         </div>
-        <div className="mx-auto max-w-5xl px-4 pb-3">
+        <div className="mx-auto max-w-5xl px-4 pb-2 pt-1">
           <StepBar current={step} reachable={reachable} onGo={onGo} />
         </div>
       </header>
-      <main id="main" ref={mainRef} tabIndex={-1} className="mx-auto max-w-5xl px-4 py-6">
+      <main id="main" ref={mainRef} tabIndex={-1} className="mx-auto max-w-5xl px-4 pb-16 pt-8">
         {children}
       </main>
     </>

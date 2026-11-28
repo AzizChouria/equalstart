@@ -6,7 +6,8 @@
   --surface: #ffffff;
   --text: #0f172a;
   --muted: #475569;
-  --border: #cbd5e1;
+  --border: #cbd5e1;   /* decorative dividers and panel edges */
+  --control: #64748b;  /* boundaries of controls (inputs, checkboxes, radios, steps): 4.8:1 on white */
   --primary: #4338ca;
   --primary-hover: #3730a3;
   --primary-fg: #ffffff;
@@ -19,7 +20,7 @@
   --warn-border: #d97706;
   --idle-bg: #f1f5f9; /* gray = not assessed */
   --idle-fg: #334155;
-  --idle-border: #94a3b8;
+  --idle-border: #64748b;
   --danger-bg: #fee2e2;
   --danger-fg: #991b1b;
   --focus: #1d4ed8;
@@ -31,6 +32,7 @@
   --text: #000000;
   --muted: #000000;
   --border: #000000;
+  --control: #000000;
   --primary: #1e1b8b;
   --primary-hover: #000000;
   --primary-soft: #e4e4e4; /* visible hover/selected fill in high contrast */
@@ -54,6 +56,7 @@
   --color-ink: var(--text);
   --color-muted: var(--muted);
   --color-line: var(--border);
+  --color-control: var(--control);
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
   --color-primary-fg: var(--primary-fg);
@@ -72,11 +75,21 @@
   --color-focus: var(--focus);
 }
 
-html { font-size: 100%; }
+html { font-size: 100%; color-scheme: light; }
 html[data-text="1"] { font-size: 118%; }
 html[data-text="2"] { font-size: 136%; }
 
-body { background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  accent-color: var(--primary); /* native radios / checkboxes follow the palette */
+  caret-color: var(--primary);
+}
+::selection { background: var(--primary); color: var(--primary-fg); }
+h1, h2, h3 { text-wrap: balance; }
 
 /* Visible focus for every interactive element. */
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
