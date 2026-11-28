@@ -5,6 +5,14 @@
 Shared models: app/schemas.py and frontend/src/api/course-types.ts (re-exported
 by types.ts). See CONTRACT.md for the exact implemented/planned route split.
 
+The Java learning flow is available through the student and module routes. Create
+a student with the course ID, answer the diagnostic until the next question is null,
+and select a concept returned by priorities. Submit practice answers until `next`
+is `reflect`, then submit reflection text to receive the fresh reassessment.
+Use the new question ID for reassessment and GET student progress to display evidence.
+Keep submission IDs stable for retries. Bedrock can tailor the reflection cue for
+a live course. A provider failure still allows the student to finish the module.
+
 Implemented: POST /api/courses (multipart `pdf`) and GET /api/courses/{course_id}.
 PDFs are bounded to 8 MiB, 20 pages and 40000 extracted characters. Use the six-slide
 excerpt documented in demo/README.md. The original 1069-page PDF exceeds the MVP limit.

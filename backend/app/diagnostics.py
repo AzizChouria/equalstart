@@ -144,6 +144,7 @@ def concept_states(course, student):
             state = "needs_practice"
         if finding and concept.id == assignment and finding["gap_type"] in {"terminology", "mixed", "concept"}:
             state = "needs_practice"
+        state = student.get("reassessed_states", {}).get(concept.id, state)
         states.append({"concept_id": concept.id, "state": state})
     return states, finding
 
