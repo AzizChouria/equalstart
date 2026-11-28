@@ -90,3 +90,9 @@ def test_validate_pack_catches_cycle():
     raw["edges"].append({"source": "eigval", "target": "vec_ops"})
     with pytest.raises(packs.PackError, match="cycle"):
         packs.validate_pack(Pack.model_validate(raw))
+
+
+def test_mode_summary_matches_mocks():
+    mocks = json.loads((Path(__file__).resolve().parents[2] / "frontend/src/api/mocks/modes.json").read_text())
+    got = [packs.mode_summary(m).model_dump(mode="json") for m in packs.list_modes()]
+    assert sorted(got, key=lambda m: m["mode"]) == sorted(mocks, key=lambda m: m["mode"])

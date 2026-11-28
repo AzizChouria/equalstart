@@ -21,10 +21,12 @@ from typing import Literal, Optional
 from pydantic import BaseModel
 
 from .schemas import (
+    Branding,
     Challenge,
     DemoAttempt,
     Misconception,
     Mode,
+    ModeInfo,
     OriginalProblem,
     Pack,
     PackChallenge,
@@ -52,11 +54,6 @@ class NotFound(KeyError):
 # ---------------------------------------------------------------------------
 # Mode config (internal; GET /api/modes exposes only `mode_summary()`)
 # ---------------------------------------------------------------------------
-class Branding(BaseModel):
-    primary: str
-    logo_text: str
-
-
 class ModeConfig(BaseModel):
     mode: Mode
     pack_id: str
@@ -193,10 +190,9 @@ def list_modes() -> list[ModeConfig]:
     return [get_mode(p.stem) for p in sorted(MODES_DIR.glob("*.json"))]
 
 
-def mode_summary(cfg: ModeConfig) -> dict:
-    """Entry for GET /api/modes: {mode, pack_id, title, branding}."""
-    return {"mode": cfg.mode, "pack_id": cfg.pack_id,
-            "title": cfg.title.model_dump(), "branding": cfg.branding.model_dump()}
+def mode_summary(cfg: ModeConfig) -> ModeInfo:
+    """Entry for GET /api/modes (contract type ModeInfo)."""
+    return ModeInfo(mode=cfg.mode, pack_id=cfg.pack_id, title=cfg.title, branding=cfg.branding)
 
 
 def load_all() -> None:
