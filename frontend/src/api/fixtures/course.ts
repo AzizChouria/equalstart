@@ -2,12 +2,10 @@
 // Canned CourseAnalysis for the demo excerpt: TUM "Informatik 1", WS 2020/21, Prof. Helmut Seidl
 // (slides 20, 22, 23, 28, 32, 33 → PDF pages 1–6). Used only when VITE_FIXTURES=1 (see ../client.ts).
 //
-// TODO(verbatim): only the slide 23 excerpt is a verbatim quote. The other excerpts are marked
-// placeholders — replace them with text copied from the real slides before any demo.
+// Excerpts are verbatim from the slides (whitespace-normalised; line breaks joined). Checked against
+// demo/java_course_excerpt.pdf. Concept descriptions, edges and the FR terms are hand-written fixture data.
 import type { CourseResponse } from "../course-types";
 import type { TermFr } from "../extra-types";
-
-const todo = (slide: number) => `[TODO: verbatim excerpt from slide ${slide} — paste from the PDF]`;
 
 // analysis_source "mock" = sample data (the real backend never produces it for courses).
 export const FIXTURE_COURSE: CourseResponse & { terms: TermFr[] } = {
@@ -21,10 +19,10 @@ export const FIXTURE_COURSE: CourseResponse & { terms: TermFr[] } = {
   concepts: [
     {
       id: "variables_declaration",
-      label: { de: "Variablen und Deklaration", en: "Variables and declaration" },
+      label: { de: "Variablen", en: "Variables and declaration" },
       description: "A variable is declared with a type before it is used; it holds a value that can change.",
       role: "taught", origin: "explicit",
-      evidence: [{ pdf_page: 1, source_slide: 20, excerpt: todo(20) }],
+      evidence: [{ pdf_page: 1, source_slide: 20, excerpt: "Variablen müssen erst einmal eingeführt, d.h. deklariert werden." }],
     },
     {
       id: "assignment",
@@ -32,25 +30,25 @@ export const FIXTURE_COURSE: CourseResponse & { terms: TermFr[] } = {
       description: "An assignment stores the value of an expression in a variable. Java writes it with “=”, not Pascal's “:=”.",
       role: "taught", origin: "explicit",
       evidence: [
-        { pdf_page: 2, source_slide: 22, excerpt: todo(22) },
-        { pdf_page: 3, source_slide: 23, excerpt: "Java bezeichnet die Zuweisung mit “=” anstelle von “:=”" },
+        { pdf_page: 2, source_slide: 22, excerpt: "Die wichtigste Operation ist die Zuweisung." },
+        { pdf_page: 3, source_slide: 23, excerpt: "Java bezeichnet die Zuweisung mit “=”anstelle von “:=” (Erbschaft von C ...)" },
       ],
     },
     {
       id: "selection_if_else",
-      label: { de: "Bedingte Anweisung (if/else)", en: "Conditional statement (if/else)" },
+      label: { de: "Selektion (bedingte Auswahl)", en: "Selection (if/else)" },
       description: "if/else runs one of two statements depending on a condition.",
       role: "taught", origin: "explicit",
-      evidence: [{ pdf_page: 4, source_slide: 28, excerpt: todo(28) }],
+      evidence: [{ pdf_page: 4, source_slide: 28, excerpt: "Ist sie nicht erfüllt, wird die Operation nach dem else ausgeführt." }],
     },
     {
       id: "iteration_while",
-      label: { de: "Schleife (while)", en: "Loop (while)" },
+      label: { de: "Iteration (wiederholte Ausführung)", en: "Iteration (while loop)" },
       description: "A while loop repeats its body as long as its condition holds; tracing it means following the variable values step by step.",
       role: "taught", origin: "explicit",
       evidence: [
-        { pdf_page: 5, source_slide: 32, excerpt: todo(32) },
-        { pdf_page: 6, source_slide: 33, excerpt: todo(33) },
+        { pdf_page: 5, source_slide: 32, excerpt: "Iteration (wiederholte Ausführung)" },
+        { pdf_page: 6, source_slide: 33, excerpt: "Ist sie erfüllt, wird der Rumpf des while-Statements ausgeführt." },
       ],
     },
     {

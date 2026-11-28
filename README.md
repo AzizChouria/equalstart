@@ -28,7 +28,7 @@ Checks: `cd frontend && npx tsc --noEmit && npm run build`.
 Course: TUM "Informatik 1" excerpt (slides 20, 22, 23, 28, 32, 33; MiniJava).
 
 1. Onboarding — background, programming languages (e.g. Pascal), spoken languages, explanation language.
-2. Upload the 6-page PDF.
+2. Upload the 6-page PDF. Create it from the full course PDF with `cd backend && uv run python -m app.prepare_demo <folien-all.pdf> ../demo/java_course_excerpt.pdf` (the PDF is git-ignored; do not redistribute it).
 3. Analysis — concepts with slide evidence, terms table, dependency graph.
 4. *(coming)* Diagnostic → Priorities → Learn → Progress.
    - **Path A:** fails the German "Zuweisung" question, succeeds in French "affectation" and traces the loop → terminology gap → Pascal `:=` → Java `=` bridge.
