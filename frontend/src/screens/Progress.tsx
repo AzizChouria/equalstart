@@ -72,8 +72,9 @@ export function Progress({ studentId, concepts, onPriorities, onLearn }: Props) 
       )}
 
       {data && (
-        <ol className="mt-6 flex max-w-3xl flex-col gap-4">
-          <li className={panel}>
+        <ol className="relative mt-8 ml-4 flex max-w-3xl flex-col gap-6 border-l-2 border-line pl-8">
+          <li className={`relative ${panel}`}>
+            <span aria-hidden="true" className="absolute -left-[3.05rem] top-6 h-5 w-5 rounded-full border-4 border-bg bg-primary" />
             <h2 className={`${h2} !text-lg`}>1 · At the start</h2>
             {data.initial_evidence.length === 0 ? (
               <p className="mt-2 text-muted">No diagnostic answers yet.</p>
@@ -88,7 +89,8 @@ export function Progress({ studentId, concepts, onPriorities, onLearn }: Props) 
             )}
           </li>
 
-          <li className={panel}>
+          <li className={`relative ${panel}`}>
+            <span aria-hidden="true" className="absolute -left-[3.05rem] top-6 h-5 w-5 rounded-full border-4 border-bg bg-primary" />
             <h2 className={`${h2} !text-lg`}>2 · Practice{moduleConcept ? `: ${name(moduleConcept)}` : ""}</h2>
             {data.practised.length === 0 ? (
               <p className="mt-2 text-muted">Not started yet. Practice begins from your priorities.</p>
@@ -100,7 +102,8 @@ export function Progress({ studentId, concepts, onPriorities, onLearn }: Props) 
             )}
           </li>
 
-          <li className={panel}>
+          <li className={`relative ${panel}`}>
+            <span aria-hidden="true" className="absolute -left-[3.05rem] top-6 h-5 w-5 rounded-full border-4 border-bg bg-primary" />
             <h2 className={`${h2} !text-lg`}>3 · Your reflection</h2>
             {reflection ? (
               <>
@@ -110,7 +113,8 @@ export function Progress({ studentId, concepts, onPriorities, onLearn }: Props) 
             ) : <p className="mt-2 text-muted">Not written yet.</p>}
           </li>
 
-          <li className={panel}>
+          <li className={`relative ${panel}`}>
+            <span aria-hidden="true" className="absolute -left-[3.05rem] top-6 h-5 w-5 rounded-full border-4 border-bg bg-primary" />
             <h2 className={`${h2} !text-lg`}>4 · A fresh question</h2>
             {fresh ? (
               <>
@@ -123,7 +127,8 @@ export function Progress({ studentId, concepts, onPriorities, onLearn }: Props) 
             ) : <p className="mt-2 text-muted">Not answered yet.</p>}
           </li>
 
-          <li className={panel}>
+          <li className={`relative ${panel}`}>
+            <span aria-hidden="true" className="absolute -left-[3.05rem] top-6 h-5 w-5 rounded-full border-4 border-bg bg-primary" />
             <h2 className={`${h2} !text-lg`}>Still to work on</h2>
             {data.priorities.length === 0 ? (
               <p className="mt-2 flex items-center gap-2 font-semibold"><Icon name="check" size={20} />Nothing right now.</p>

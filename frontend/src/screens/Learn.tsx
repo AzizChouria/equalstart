@@ -212,6 +212,20 @@ export function Learn({ module: initial, concept, onPriorities, onProgress }: Pr
         </p>
       )}
 
+      <ol aria-label="Steps in this module" className="mt-6 flex flex-wrap items-center gap-2">
+        {["Practice", "Explain it", "Fresh question"].map((label, i) => {
+          const state = phase > i ? "done" : phase === i ? "current" : "todo";
+          return (
+            <li key={label} aria-current={state === "current" ? "step" : undefined}
+              className={`inline-flex items-center gap-2 rounded-full border-2 px-3 py-1 text-sm font-bold ${
+                state === "done" ? "border-primary bg-primary text-primary-fg" : state === "current" ? "border-primary bg-primary-soft text-primary" : "border-line text-muted"}`}>
+              {state === "done" ? <Icon name="check" size={14} /> : <span aria-hidden="true">{i + 1}</span>}
+              {label}{state === "done" && <span className="sr-only"> (done)</span>}
+            </li>
+          );
+        })}
+      </ol>
+
       <div className="mt-6 grid max-w-3xl gap-4">
         <div className={panel}>
           <h2 className={`${h2} !text-lg`}>The idea</h2>
@@ -281,7 +295,7 @@ export function Learn({ module: initial, concept, onPriorities, onProgress }: Pr
             )}
             {reflectSaved && (
               <p className="mt-4 flex items-center gap-2 text-sm font-semibold" role="status">
-                <Icon name="check" size={18} />Reflection saved{ack ? <>. <span className="font-normal"><Markdown text={ack} /></span></> : "."}
+                <Icon name="check" size={18} />{ack ? <span className="font-normal"><Markdown text={ack} /></span> : "Reflection saved."}
               </p>
             )}
           </form>

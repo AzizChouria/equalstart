@@ -28,19 +28,25 @@ export function AnswerInput({ question, value, onChange, disabled, error, inputR
             {question.choices.map((c, i) => (
               <label
                 key={c}
-                className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border-2 px-3 py-2 transition-colors duration-150 ${
+                className={`flex min-h-14 cursor-pointer items-center gap-3 rounded-2xl border-2 px-4 py-2.5 transition-colors duration-150 has-[input:focus-visible]:outline-3 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-focus ${
                   value === choiceValue(c) ? "border-primary bg-primary-soft" : "border-control hover:bg-primary-soft"
                 }`}
               >
                 <input
                   ref={i === 0 ? inputRef : undefined}
+                  className="sr-only"
                   type="radio"
                   name={`${uid}-choice`}
                   value={choiceValue(c)}
                   checked={value === choiceValue(c)}
                   onChange={() => onChange(choiceValue(c))}
                 />
-                <span lang={question.lang}>{inline(c)}</span>
+                {/^[A-Z]\.\s/.test(c) ? (
+                  <>
+                    <span aria-hidden="true" className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border-2 border-b-4 font-mono text-sm font-bold ${value === choiceValue(c) ? "border-primary bg-primary text-primary-fg" : "border-control bg-surface"}`}>{c[0]}</span>
+                    <span lang={question.lang}><span className="sr-only">{c[0]}. </span>{inline(c.slice(3))}</span>
+                  </>
+                ) : <span lang={question.lang}>{inline(c)}</span>}
               </label>
             ))}
           </div>

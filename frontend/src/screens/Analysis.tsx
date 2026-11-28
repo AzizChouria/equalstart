@@ -6,7 +6,7 @@ import { ConceptGraph } from "../components/ConceptGraph";
 import { describeError } from "../lib/errors";
 import type { Profile } from "../lib/profile";
 import { usePrefs } from "../lib/prefs";
-import { btnPrimary, h1, h2, panel } from "../lib/ui";
+import { h1, h2, lead, panel } from "../lib/ui";
 
 const when = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 
@@ -21,28 +21,43 @@ function Badge({ children, tone }: { children: string; tone: "primary" | "idle" 
   return <span className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${cls}`}>{children}</span>;
 }
 
+/** "Slides 22–23" / "Slide 20" / "Page 3" for the card's tab. */
+function slideTab(ev: PageEvidence[]): string {
+  const slides = ev.map((e) => e.source_slide).filter((n): n is number => n != null);
+  if (slides.length) {
+    const lo = Math.min(...slides), hi = Math.max(...slides);
+    return lo === hi ? `Slide ${lo}` : `Slides ${lo}–${hi}`;
+  }
+  return ev.length ? `Page ${ev[0].pdf_page}` : "";
+}
+
 function ConceptCard({ c, buildsOn }: { c: CourseConcept; buildsOn: string[] }) {
+  const tab = slideTab(c.evidence);
   return (
-    <li className={panel}>
-      <h3 className="text-lg font-semibold leading-tight tracking-tight">{c.label.de}</h3>
-      <p className="text-sm text-muted">{c.label.en}</p>
-      <div className="mt-2 flex flex-wrap gap-2">
-        <Badge tone={c.role === "taught" ? "primary" : "idle"}>{c.role === "taught" ? "Taught in the slides" : "Prerequisite"}</Badge>
-        <Badge tone={c.origin === "explicit" ? "ok" : "idle"}>{c.origin === "explicit" ? "From the course" : "AI-inferred"}</Badge>
+    <li className="relative min-w-0 pt-4">
+      {/* The tab: where in the slides this concept lives (or that it is a prerequisite the AI inferred). */}
+      <span className={`absolute left-5 top-0 rounded-t-lg px-3 py-1 font-mono text-xs font-bold ${tab ? "bg-band text-band-fg" : "border border-b-0 border-line bg-idle-bg text-idle-fg"}`}>
+        {tab || "Prerequisite"}
+      </span>
+      <div className={`h-full ${panel}`}>
+        <h3 lang="de" className="font-display text-2xl font-bold leading-tight break-words hyphens-auto">{c.label.de}</h3>
+        <p className="text-muted">{c.label.en}</p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Badge tone={c.role === "taught" ? "primary" : "idle"}>{c.role === "taught" ? "Taught in the slides" : "Prerequisite"}</Badge>
+          <Badge tone={c.origin === "explicit" ? "ok" : "idle"}>{c.origin === "explicit" ? "From the course" : "AI-inferred"}</Badge>
+        </div>
+        <p className="mt-4">{c.description}</p>
+        {buildsOn.length > 0 && <p className="mt-2 text-sm"><strong>Builds on:</strong> {buildsOn.join(", ")}</p>}
+        {c.evidence.length > 0 && (
+          <ul className="mt-4 flex flex-col gap-2">
+            {c.evidence.map((e, i) => (
+              <li key={i} className="rounded-xl border border-line bg-bg px-3.5 py-2.5 text-sm">
+                <strong className="font-mono text-xs">{where(e)}:</strong> <span lang="de" className="italic">“{e.excerpt}”</span>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
-      <p className="mt-3">{c.description}</p>
-      {buildsOn.length > 0 && (
-        <p className="mt-2 text-sm"><strong>Builds on:</strong> {buildsOn.join(", ")}</p>
-      )}
-      {c.evidence.length > 0 && (
-        <ul className="mt-3 flex flex-col gap-2">
-          {c.evidence.map((e, i) => (
-            <li key={i} className="rounded-lg bg-idle-bg px-3 py-2 text-sm">
-              <strong>{where(e)}:</strong> <span lang="de">{e.excerpt}</span>
-            </li>
-          ))}
-        </ul>
-      )}
     </li>
   );
 }
@@ -86,9 +101,7 @@ export function Analysis({ course, profile, student, onStudent, onContinue }: An
 
   return (
     <section aria-labelledby={`${uid}-h`}>
-      <h1 id={`${uid}-h`} className={`${h1} break-words`}>{course.title}</h1>
-
-      <div className="mt-2 flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         {course.analysis_source === "cached" ? (
           <Badge tone="idle">{`Cached analysis from ${when(course.analyzed_at)}`}</Badge>
         ) : course.analysis_source === "mock" ? (
@@ -98,71 +111,69 @@ export function Analysis({ course, profile, student, onStudent, onContinue }: An
         )}
         <Badge tone="idle">{`${course.page_count} PDF page${course.page_count === 1 ? "" : "s"}`}</Badge>
       </div>
+      <h1 id={`${uid}-h`} className={`mt-4 ${h1} break-words`}>{course.title}</h1>
+      <p className={lead}>
+        {course.concepts.length} concept{course.concepts.length === 1 ? "" : "s"} found in your PDF. The ones taught in it carry the slide they come from.
+        Nothing has been assessed yet — that's next.
+      </p>
 
       {usingFixtures && (
-        <p className="mt-3 max-w-3xl rounded-lg border-2 border-warn-line bg-warn-bg px-3 py-2 text-sm font-semibold text-warn-fg" role="note">
+        <p className="mt-4 max-w-3xl rounded-xl border-2 border-warn-line bg-warn-bg px-3 py-2 text-sm font-semibold text-warn-fg" role="note">
           Demo fixture — this is canned sample data, not a real analysis of your PDF.
         </p>
       )}
 
-      <p className="mt-3 max-w-prose text-muted">
-        These are the concepts found in your PDF. Nothing has been assessed yet — the next steps will find out what you already know.
-      </p>
-
-      <div className="mt-6 flex max-w-3xl flex-wrap items-center justify-between gap-4 rounded-xl border-2 border-primary bg-primary-soft p-5">
-        <p className="min-w-0 max-w-md font-medium">
-          {student ? "Your diagnostic is in progress." : "Ready to find out what you already know? It takes a few short questions."}
-        </p>
-        <button type="button" onClick={startDiagnostic} disabled={starting} className={btnPrimary}>
+      <div className="on-band mt-8 flex flex-wrap items-center justify-between gap-5 rounded-3xl bg-band p-6 text-band-fg sm:p-8">
+        <div className="min-w-0 max-w-xl">
+          <p className="font-display text-2xl font-bold leading-snug">
+            {student ? "Your check is in progress." : "Find out what you already know."}
+          </p>
+          <p className="mt-1 text-band-muted">
+            {student ? "Pick up where you left off." : "A few short questions — some in another language, to tell a wording gap from a concept gap."}
+          </p>
+        </div>
+        <button type="button" onClick={startDiagnostic} disabled={starting}
+          className="inline-flex min-h-12 items-center justify-center rounded-xl bg-band-fg px-6 font-semibold text-band transition-transform duration-150 enabled:hover:-translate-y-0.5 disabled:opacity-60">
           {student ? "Continue diagnostic" : starting ? "Starting…" : "Start diagnostic"}
         </button>
-        {startError && <p className="w-full rounded-lg border border-danger-fg bg-danger-bg px-3 py-2 font-semibold text-danger-fg" role="alert">{startError}</p>}
+        {startError && <p className="w-full rounded-xl border border-danger-fg bg-danger-bg px-3 py-2 font-semibold text-danger-fg" role="alert">{startError}</p>}
       </div>
 
-      <h2 className={`mt-10 ${h2}`}>Concepts</h2>
+      <h2 className={`mt-14 ${h2} !text-3xl`}>Concepts</h2>
       {course.concepts.length === 0 && (
-        <p className="mt-3 max-w-2xl text-muted">
-          No concepts were found in this PDF. Try an excerpt with a few slides of one topic.
-        </p>
+        <p className="mt-3 max-w-2xl text-muted">No concepts were found in this PDF. Try an excerpt with a few slides of one topic.</p>
       )}
-      <ul className="mt-3 grid gap-4 md:grid-cols-2">
-        {course.concepts.map((c) => (
-          <ConceptCard key={c.id} c={c} buildsOn={buildsOn(c.id)} />
-        ))}
+      <ul className="mt-6 grid gap-6 md:grid-cols-2">
+        {course.concepts.map((c) => <ConceptCard key={c.id} c={c} buildsOn={buildsOn(c.id)} />)}
       </ul>
-
-      <h2 className={`mt-10 ${h2}`}>How the concepts depend on each other</h2>
-      <p className="mt-1 text-sm text-muted">Arrows point from a prerequisite to the concept that builds on it.</p>
-      <div className="mt-3">
-        <ConceptGraph concepts={course.concepts} edges={course.edges} />
-      </div>
 
       {terms.length > 0 && (
         <>
-          <h2 className={`mt-10 ${h2}`}>Key terms</h2>
-          <div className={`mt-3 max-w-3xl overflow-x-auto ${panel} !p-0`}>
-            <table className="w-full border-collapse text-left">
-              <caption className="sr-only">Key terms in German, English{hasFr ? " and French" : ""}</caption>
-              <thead>
-                <tr className="border-b border-line bg-idle-bg text-sm">
-                  <th scope="col" className="px-4 py-2">Deutsch</th>
-                  <th scope="col" className="px-4 py-2">English</th>
-                  {hasFr && <th scope="col" className="px-4 py-2">Français</th>}
-                </tr>
-              </thead>
-              <tbody>
-                {terms.map((t) => (
-                  <tr key={t.de} className="border-b border-line last:border-b-0">
-                    <td className="px-4 py-2 font-semibold" lang="de">{t.de}</td>
-                    <td className="px-4 py-2" lang="en">{t.en}</td>
-                    {hasFr && <td className="px-4 py-2" lang="fr">{t.fr ?? "—"}</td>}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <h2 className={`mt-14 ${h2} !text-3xl`}>The words that matter</h2>
+          <p className="mt-2 max-w-prose text-muted">The course's terms side by side, so a word you know in one language opens the others.</p>
+          <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label={`Key terms in German, English${hasFr ? " and French" : ""}`}>
+            {terms.map((t) => (
+              <li key={t.de} className={`${panel} !p-5`}>
+                <p lang="de" className="font-display text-2xl font-bold break-words hyphens-auto">{t.de}</p>
+                <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+                  <dt className="rounded-md bg-primary-soft px-1.5 font-mono text-xs font-bold leading-6 text-primary"><abbr title="English">EN</abbr></dt>
+                  <dd lang="en">{t.en}</dd>
+                  {hasFr && <>
+                    <dt className="rounded-md bg-primary-soft px-1.5 font-mono text-xs font-bold leading-6 text-primary"><abbr title="Français">FR</abbr></dt>
+                    <dd lang="fr">{t.fr ?? "—"}</dd>
+                  </>}
+                </dl>
+              </li>
+            ))}
+          </ul>
         </>
       )}
+
+      <h2 className={`mt-14 ${h2} !text-3xl`}>How the concepts connect</h2>
+      <p className="mt-2 max-w-prose text-muted">Arrows point from a prerequisite to the concept that builds on it.</p>
+      <div className="mt-6">
+        <ConceptGraph concepts={course.concepts} edges={course.edges} />
+      </div>
     </section>
   );
 }

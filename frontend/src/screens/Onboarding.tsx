@@ -3,7 +3,8 @@ import { useId, useState, type FormEvent } from "react";
 import { Choices } from "../components/Choices";
 import { EXPLANATION_OPTIONS, PROGRAMMING_OPTIONS, SPOKEN_OPTIONS, type Profile } from "../lib/profile";
 import { usePrefs } from "../lib/prefs";
-import { btnPrimary, field, h1, panel } from "../lib/ui";
+import { btnPrimary, field, h1, lead, panel } from "../lib/ui";
+import { Icon } from "../components/Icon";
 
 /** Default explanation language from the browser's preferred languages (de/fr/ar/en), else English. */
 function browserLang(): Profile["explanationLang"] {
@@ -55,13 +56,27 @@ export function Onboarding({ initial, onDone }: Props) {
   }
 
   return (
-    <section aria-labelledby={`${uid}-h`}>
-      <h1 id={`${uid}-h`} className={h1}>Tell us about you</h1>
-      <p className="mt-2 max-w-prose text-muted">
-        We use this to explain things in the way that fits you — for example by building on a language you already know.
-      </p>
+    <section aria-labelledby={`${uid}-h`} className="grid gap-10 lg:grid-cols-[minmax(0,4fr)_minmax(0,7fr)] lg:items-start">
+      <div className="lg:sticky lg:top-8">
+        <h1 id={`${uid}-h`} className={h1}>Start from what you already know</h1>
+        <p className={lead}>
+          Knowing Pascal, Python or another language is a head start, not a detour. Tell us what you bring and we build the bridge from there.
+        </p>
+        <ul className="mt-8 flex flex-col gap-4">
+          {[
+            ["Your languages count", "Programming languages you know become the bridge into Java."],
+            ["Explained your way", "Follow-up questions and explanations can come in German, English or French."],
+            ["Nothing is graded", "This only shapes your questions. You can change it later."],
+          ].map(([t, d]) => (
+            <li key={t} className="flex gap-3">
+              <span aria-hidden="true" className="mt-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary text-primary-fg"><Icon name="check" size={14} /></span>
+              <p><strong>{t}.</strong> <span className="text-muted">{d}</span></p>
+            </li>
+          ))}
+        </ul>
+      </div>
 
-      <form onSubmit={submit} noValidate className={`mt-6 flex max-w-2xl flex-col gap-6 ${panel}`}>
+      <form onSubmit={submit} noValidate className={`flex flex-col gap-7 ${panel}`}>
         <div>
           <label htmlFor={`${uid}-bg`} className="text-base font-semibold">Your background <span className="font-normal text-muted">(optional)</span></label>
           <p className="mt-1 text-sm text-muted">For example: studies, previous courses, what you already programmed.</p>
@@ -123,7 +138,7 @@ export function Onboarding({ initial, onDone }: Props) {
                   <label
                     htmlFor={id}
                     lang={o.value}
-                    className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border-2 px-3 py-2 text-sm font-medium transition-colors duration-150 peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus ${
+                    className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-full border-2 px-4 py-2 text-sm font-medium transition-colors duration-150 peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus ${
                       checked ? "border-primary bg-primary-soft" : "border-control bg-surface hover:bg-primary-soft"
                     }`}
                   >
@@ -139,7 +154,7 @@ export function Onboarding({ initial, onDone }: Props) {
         </fieldset>
 
         <div>
-          <button type="submit" className={btnPrimary}>
+          <button type="submit" className={`w-full sm:w-auto ${btnPrimary}`}>
             Continue to upload
           </button>
         </div>
