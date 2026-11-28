@@ -100,6 +100,26 @@ conflicting reuse returns 409 submission_conflict. Inactive questions and phases
 Progress returns recorded response IDs and timestamps. The reflection record has
 `module_id`, `concept_id`, `text`, and `recorded_at`.
 
+### Goal-first mentor
+
+| Method | Path | Request model | Response |
+|---|---|---|---|
+| POST | /api/mentor | MentorGoal | MentorRun |
+| GET | /api/mentor/{id} | — | MentorRun |
+| POST | /api/mentor/{id}/material | MentorMaterial | MentorRun |
+| POST | /api/mentor/{id}/check | MentorCheckRequest | MentorRun |
+| POST | /api/mentor/{id}/answer | MentorAnswer | MentorRun |
+
+The plan suggests three to four prerequisite subjects. Java and Machine learning have reviewed
+plans and assessments. Other subjects use the configured provider. Pass an existing course ID
+to attach an analyzed PDF by prerequisite index. A material-based check uses an evidenced taught
+concept and returns that course excerpt after both initial answers. The API returns the current
+question with choices. Answer keys remain server-side. Learners see results after both checks,
+followed by practice and a fresh transfer question when either initial check needs practice.
+Each plan has one assessment. Identical answer retries return the current record.
+Different, stale or mismatched submissions return 409. Provider failure returns 503
+`mentor_unavailable`. Plans, material references and answers are persisted in SQLite.
+
 ## Legacy pack/Max contract (preserved)
 
 Source of truth for types: `backend/app/schemas.py` (Pydantic) and its mirror `frontend/src/api/types.ts`.

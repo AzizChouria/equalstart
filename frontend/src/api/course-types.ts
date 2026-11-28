@@ -121,3 +121,19 @@ export interface ProgressResponse {
   reassessment: ProgressRecord[];
   priorities: Priority[];
 }
+
+export type MentorQuestionId = "foundation" | "transfer" | "practice" | "reassessment";
+export interface MentorRun {
+  id: string;
+  subject: string;
+  source: "reviewed" | "ai";
+  prerequisites: { subject: string; reason: string }[];
+  question: { id: MentorQuestionId; prompt: string; choices: string[]; language: string } | null;
+  evidence: { question_id: MentorQuestionId; correct: boolean }[];
+  review_topic: string | null;
+  lesson: string | null;
+  materials: Record<string, string>;
+  assessment_index: number | null;
+  assessment_source: "reviewed" | "ai" | null;
+  assessment_evidence: PageEvidence | null;
+}

@@ -9,9 +9,9 @@ import { Icon } from "../components/Icon";
 
 const mb = (n: number) => `${(n / 1024 / 1024).toFixed(1)} MB`;
 
-interface Props { onCourse: (c: CourseResponse) => void }
+interface Props { onCourse: (c: CourseResponse) => void; prerequisite?: string }
 
-export function Upload({ onCourse }: Props) {
+export function Upload({ onCourse, prerequisite }: Props) {
   const uid = useId();
   const { announce } = usePrefs();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -75,11 +75,13 @@ export function Upload({ onCourse }: Props) {
   return (
     <section aria-labelledby={`${uid}-h`} className="grid gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-start">
       <div>
-        <h1 id={`${uid}-h`} className={h1}>Bring your course</h1>
+        <h1 id={`${uid}-h`} className={h1}>{prerequisite ? `${prerequisite} material` : "Bring your course"}</h1>
         <p className={lead}>
-          Upload the slides your lecturer actually uses. We read them, find the concepts, and build every question from that material — in the course's own words.
+          {prerequisite
+            ? "Add a PDF from a course you took. The analysis shows what the slides cover. Your answers provide separate evidence of what you know."
+            : "Upload the slides your lecturer actually uses. We read them to show their concepts and supporting slide excerpts."}
         </p>
-        <ol className="mt-8 flex flex-col gap-5">
+        {!prerequisite && <ol className="mt-8 flex flex-col gap-5">
           {[
             ["Read", "We find 4–6 concepts in the PDF and keep the slide each one comes from."],
             ["Check", "A few short questions show what you already know — and whether wording or the idea is in the way."],
@@ -90,7 +92,7 @@ export function Upload({ onCourse }: Props) {
               <p><strong className="font-display text-lg">{title}.</strong> <span className="text-muted">{text}</span></p>
             </li>
           ))}
-        </ol>
+        </ol>}
       </div>
 
       <div>

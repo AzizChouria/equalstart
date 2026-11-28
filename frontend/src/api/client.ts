@@ -3,6 +3,7 @@
 // except the UI that must *show* the "Demo fixtures" badge (reads `usingFixtures`).
 import type { CourseQuestion, CourseResponse, CourseSubmission, CreateStudent, DiagnosticResult, ModuleAttemptResult, ModuleResponse, NextQuestionResponse, PrioritiesResponse, ProgressResponse, ReassessmentResult, ReflectionRequest, ReflectionResult, StudentResponse } from "./course-types";
 import type { ErrorResponse } from "./types";
+import type { MentorQuestionId, MentorRun } from "./course-types";
 import { FIXTURE_COURSE } from "./fixtures/course";
 import { fixtureAnswer, fixtureCreateStudent, fixtureGetStudent, fixtureNext, fixturePriorities } from "./fixtures/diagnostic";
 import { fixtureAttempt, fixtureCreateModule, fixtureGetModule, fixtureProgress, fixtureReassess, fixtureReflection } from "./fixtures/learning";
@@ -34,6 +35,15 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+export const createMentorRun = (subject: string) => request<MentorRun>("/mentor", json({ subject }));
+export const getMentorRun = (id: string) => request<MentorRun>(`/mentor/${encodeURIComponent(id)}`);
+export const answerMentorQuestion = (id: string, question_id: MentorQuestionId, choice: number, assessment_source: "reviewed" | "ai") =>
+  request<MentorRun>(`/mentor/${encodeURIComponent(id)}/answer`, json({ question_id, choice, assessment_source }));
+export const attachMentorMaterial = (id: string, prerequisite_index: number, course_id: string) =>
+  request<MentorRun>(`/mentor/${encodeURIComponent(id)}/material`, json({ prerequisite_index, course_id }));
+export const buildMentorCheck = (id: string, prerequisite_index: number) =>
+  request<MentorRun>(`/mentor/${encodeURIComponent(id)}/check`, json({ prerequisite_index }));
 
 // ---- Fixture-mode simulation of upload errors, driven by the file name (demo/testing only) ----
 //   "err-<code>.pdf" → that error      (e.g. err-pdf_no_text.pdf, err-pdf_invalid.pdf)

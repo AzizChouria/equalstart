@@ -4,6 +4,12 @@
 
 This section supersedes the pack/Max execution plan below. Earlier statuses remain as a historical implementation record, not the current product roadmap. The user selected the supplied challenge review and complete development plan: one Course Readiness Engine with Academic, Language and Accessibility Bridges.
 
+### Goal-first readiness mentor
+
+The learner chooses a target subject. The mentor suggests three or four prerequisite areas and explains why each matters. A learner can attach earlier course material to a prerequisite and run two distinct checks. The first samples retained knowledge. The second samples how the student applies it in the target course. The graph keeps remaining skills unassessed and identifies which sampled skills need practice. A short lesson and a fresh transfer question help the learner check progress.
+
+The first implementation provides reviewed Machine Learning and French Pascal to German Java examples, AI-generated prerequisite suggestions for other goals, and an optional AI check grounded in a selected PDF concept. Each plan samples one prerequisite. Next, validate the recommendations with learners, add follow-up evidence to separate terminology and notation reliably, and allow the same learner to assess multiple prerequisites on one graph.
+
 ### Next delivery sequence
 
 ### Implementation checkpoint — approved API, first backend slice
