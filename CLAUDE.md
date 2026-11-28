@@ -1,5 +1,15 @@
 # EqualStart — project brief for Claude Code
 
+> ACTIVE DIRECTION (user-approved 28 November 2026): course-first readiness MVP.
+> Upload one short Java-course PDF → analyze 4–6 concepts → diagnostic with language
+> follow-up → priorities → one learning activity → reflection → fresh reassessment →
+> saved progress. Keep React/Vite. Max/photo milestones and the PDF prohibition below
+> are superseded historical instructions. Read AGENTS.md, the ACTIVE PLAN in ROADMAP.md
+> and the course-first section of CONTRACT.md. Hamza owns backend and shared contracts;
+> Aziz owns frontend. Import course types from src/api/types.ts or course-types.ts.
+> POST /api/courses and GET /api/courses/{id} are implemented; later course routes
+> are typed/planned, not implemented yet. Preserve the legacy code while integrating.
+
 hackaTUM 2026 (27–29 Nov). Two-person team. Targets: **Reply "AI on Campus"** (Creativity 40 / Impact 20 / Technical 20 / Presentation 20; Level 2 = a juror can try *challenge → action → feedback → reflection → progress*; Level 3 bonus = adaptation, multi-agent, integration, structured outputs, lean AI) and **IMC Charity** (Technical / Impact reach+depth / Presentation).
 
 **One sentence:** EqualStart finds the gap that is really holding a student back — from a photo of their wrong work or a quick readiness check — closes it in the course's language, and proves it by having the student teach "Max", a confused AI peer who has *their exact* misconception.

@@ -40,7 +40,7 @@ Scalar = Union[str, float, int]
 AnswerValue = Union[Scalar, list[Scalar], list[list[Scalar]]]
 
 MaxMood = Literal["confused", "wavering", "convinced"]
-AgentRole = Literal["reader", "diagnostician", "max", "examiner", "guard", "brief"]
+AgentRole = Literal["reader", "diagnostician", "max", "examiner", "guard", "brief", "course_analyzer"]
 
 # ---------------------------------------------------------------------------
 # Content pack (static, loaded from packs/*.json)
@@ -356,3 +356,186 @@ class ModeInfo(BaseModel):          # GET /api/modes -> list[ModeInfo]
 class ErrorResponse(BaseModel):
     error: str                  # machine code, e.g. "invalid_phase", "llm_unavailable"
     message: str
+
+# Course-first API additions (approved 28 November 2026). Legacy types above are unchanged.
+"""Course-first API, kept separate from the frozen legacy pack/Max contract."""
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+
+
+
+class CourseModel(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class PageEvidence(CourseModel):
+    pdf_page: int = Field(ge=1)
+    source_slide: int | None = Field(default=None, ge=1)
+    excerpt: str = Field(min_length=1, max_length=1500)
+
+
+class CourseConcept(CourseModel):
+    id: str = Field(pattern=r"^[a-z][a-z0-9_]{0,63}$")
+    label: Term
+    description: str = Field(min_length=1, max_length=2000)
+    role: Literal["taught", "prerequisite"]
+    origin: Literal["explicit", "inferred"]
+    evidence: list[PageEvidence] = Field(max_length=5)
+
+
+class CourseAnalysis(CourseModel):
+    title: str = Field(min_length=1, max_length=250)
+    concepts: list[CourseConcept] = Field(min_length=1, max_length=6)
+    edges: list[PackEdge] = Field(max_length=20)
+    terms: list[Term] = Field(max_length=20)
+
+
+class CourseResponse(CourseAnalysis):
+    course_id: str
+    document_sha256: str
+    page_count: int
+    analysis_source: Literal["live", "mock", "cached"]
+    analyzed_at: str
+    session_cost_eur: float
+
+
+class Accessibility(CourseModel):
+    font_scale: float = Field(default=1, ge=1, le=2)
+    high_contrast: bool = False
+
+
+class CreateStudent(CourseModel):
+    course_id: str
+    background: str = Field(default="", max_length=2000)
+    programming_languages: list[str] = Field(default_factory=list, max_length=10)
+    spoken_languages: list[str] = Field(default_factory=list, max_length=10)
+    explanation_lang: str = Field(default="en", min_length=2, max_length=10)
+    accessibility: Accessibility = Field(default_factory=Accessibility)
+
+
+class CourseQuestion(CourseModel):
+    question_id: str
+    concept_id: str
+    kind: Literal["practical", "term", "followup"]
+    prompt_md: str
+    answer_format: AnswerFormat
+    choices: list[str] | None = None
+    lang: str
+
+
+class StudentResponse(CreateStudent):
+    student_id: str
+    phase: Literal["diagnostic", "learning", "done"]
+    current_question: CourseQuestion | None = None
+    current_module_id: str | None = None
+
+
+class NextQuestionResponse(CourseModel):
+    question: CourseQuestion | None
+
+
+class CourseSubmission(CourseModel):
+    submission_id: str = Field(min_length=1, max_length=100)
+    question_id: str
+    answer: AnswerValue
+    reasoning: str | None = Field(default=None, max_length=3000)
+
+
+class ConceptProgress(CourseModel):
+    concept_id: str
+    state: Literal["not_assessed", "demonstrated", "needs_practice"]
+
+
+class FindingEvidence(CourseModel):
+    response_id: str
+    question_id: str
+    observation: str
+
+
+class GapFinding(CourseModel):
+    concept_id: str
+    gap_type: Literal["concept", "terminology", "mixed", "uncertain"]
+    evidence: list[FindingEvidence]
+
+
+class DiagnosticResult(CourseModel):
+    response_id: str
+    correct: bool | None
+    feedback_md: str
+    concept_states: list[ConceptProgress]
+    finding: GapFinding | None = None
+
+
+class Priority(CourseModel):
+    concept_id: str
+    order: int = Field(ge=1)
+    why_md: str
+    builds_on: list[str]
+
+
+class PrioritiesResponse(CourseModel):
+    graph: "CourseGraph"
+    priorities: list[Priority]
+
+
+class CourseGraph(CourseModel):
+    nodes: list[ConceptProgress]
+
+
+class CreateModule(CourseModel):
+    submission_id: str = Field(min_length=1, max_length=100)
+    concept_id: str
+
+
+class ModuleResponse(CourseModel):
+    module_id: str
+    student_id: str
+    concept_id: str
+    phase: Literal["practice", "reflect", "reassess", "done"]
+    explanation_md: str
+    example_md: str
+    challenge: CourseQuestion
+    hints_used: int = 0
+    reassessment: CourseQuestion | None = None
+
+
+class ModuleAttemptResult(CourseModel):
+    correct: bool | None
+    feedback_md: str
+    hint_md: str | None = None
+    hints_used: int
+    next: Literal["retry", "reflect"]
+
+
+class ReflectionRequest(CourseModel):
+    submission_id: str = Field(min_length=1, max_length=100)
+    text: str = Field(min_length=1, max_length=3000)
+
+
+class ReflectionResult(CourseModel):
+    ack_md: str
+    reassessment: CourseQuestion
+
+
+class ReassessmentResult(CourseModel):
+    correct: bool | None
+    feedback_md: str
+    concept_state: ConceptProgress
+
+
+class ProgressRecord(CourseModel):
+    response_id: str
+    question_id: str
+    concept_id: str
+    correct: bool | None
+    recorded_at: str
+
+
+class ProgressResponse(CourseModel):
+    initial_evidence: list[ProgressRecord]
+    practised: list[ProgressRecord]
+    reflections: list[dict[str, str]]
+    reassessment: list[ProgressRecord]
+    priorities: list[Priority]

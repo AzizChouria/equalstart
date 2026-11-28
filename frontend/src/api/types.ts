@@ -1,5 +1,7 @@
 // EqualStart API contract — TypeScript mirror of backend/app/schemas.py
 // FROZEN at Sat 12:30. Change only together with schemas.py + CONTRACT.md.
+// Course-first additions approved by the user on 28 November 2026.
+export type * from "./course-types";
 
 export type Mode = "tum" | "charity";
 export type Entry = "upload" | "readiness";
@@ -21,7 +23,7 @@ export type Scalar = string | number;
 export type AnswerValue = Scalar | Scalar[] | Scalar[][];
 
 export type MaxMood = "confused" | "wavering" | "convinced";
-export type AgentRole = "reader" | "diagnostician" | "max" | "examiner" | "guard" | "brief";
+export type AgentRole = "reader" | "diagnostician" | "max" | "examiner" | "guard" | "brief" | "course_analyzer";
 
 // ---- Pack (public, answers stripped) ----
 export interface Term { de: string; en: string }

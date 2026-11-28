@@ -1,5 +1,65 @@
 # EqualStart — API contract (frozen Sat 12:30)
 
+## Course-first API — additions approved 28 November 2026
+
+The user approved the course-first route structure and review corrections. The original
+pack/Max shapes below remain compatible; `course_analyzer` is an additive AgentRole.
+Canonical course models are in backend/app/schemas.py; course_schemas.py re-exports
+them. TypeScript mirrors are in frontend/src/api/course-types.ts, re-exported by types.ts.
+
+### Implemented now
+
+| Method | Path | Request | Response |
+|---|---|---|---|
+| POST | /api/courses | multipart file named `pdf`; optional query `use_cached=false` | CourseResponse |
+| GET | /api/courses/{course_id} | — | CourseResponse |
+
+Uploads are synchronous and bounded to 8 MiB, 20 pages and 40000 extracted characters.
+Use the six-slide excerpt for the demo. pdf_page is a one-based physical page index;
+source_slide is the detected standalone printed footer number or null. Excerpts are
+validated against physical page text after whitespace normalization. Unrecognized
+footer numbers remain null, never guessed. Course concepts distinguish role=taught/
+prerequisite from origin=explicit/inferred. Explicit concepts require evidence.
+Dependencies point prerequisite → dependent and must be acyclic.
+
+CourseResponse adds course_id, document_sha256, page_count, analyzed_at (UTC ISO),
+analysis_source (live/mock/cached) and session_cost_eur. No production course mock
+is installed; mock mode fails explicitly rather than fabricating PDF analysis.
+The API never silently returns saved results after provider failure. The frontend can
+offer `POST /api/courses?use_cached=true` with the same PDF; only a byte-identical
+SHA-256 match is eligible and analysis_source is then cached. Course IDs/results are
+persisted across backend restarts. Cached cost is the original analysis cost, not a new charge.
+
+Errors use `{error, message}`: 413 pdf_too_large; 422 pdf_invalid/pdf_no_text/
+pdf_encrypted; 503 llm_unavailable; 404 not_found. Invalid model output is retried
+once per provider before a recoverable llm_unavailable response; it is never persisted.
+
+### Agreed types and routes — subsequent implementation, not available yet
+
+| Method | Path | Request model | Response model |
+|---|---|---|---|
+| POST | /api/students | CreateStudent | StudentResponse |
+| GET | /api/students/{sid} | — | StudentResponse |
+| POST | /api/students/{sid}/diagnostic/next | — | NextQuestionResponse |
+| POST | /api/students/{sid}/diagnostic/answer | CourseSubmission | DiagnosticResult |
+| GET | /api/students/{sid}/priorities | — | PrioritiesResponse |
+| POST | /api/students/{sid}/module | CreateModule | ModuleResponse |
+| GET | /api/modules/{mid} | — | ModuleResponse |
+| POST | /api/modules/{mid}/attempt | CourseSubmission | ModuleAttemptResult |
+| POST | /api/modules/{mid}/reflection | ReflectionRequest | ReflectionResult |
+| POST | /api/modules/{mid}/reassess | CourseSubmission | ReassessmentResult |
+| GET | /api/students/{sid}/progress | — | ProgressResponse |
+
+For implementation: persist the unanswered question so next/reload returns the same
+question. Submission IDs deduplicate retries; conflicting reuse returns 409.
+Validate question ownership and phase before grading. Reflection retries return the
+same fresh reassessment. Answers and rubrics remain private. correct may be null for
+insufficient evidence; gap_type includes mixed and uncertain. Progress references
+stored response IDs. Programming/spoken languages are separate. This contract does
+not claim these behaviors are implemented before the routes exist.
+
+## Legacy pack/Max contract (preserved)
+
 Source of truth for types: `backend/app/schemas.py` (Pydantic) and its mirror `frontend/src/api/types.ts`.
 Base URL: `/api`. JSON everywhere except `POST /attempt` (multipart).
 Every session-scoped response extends **SessionMeta**:
