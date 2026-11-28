@@ -52,8 +52,8 @@ Frontend animates `backtrack_path` in order (target first, root last), ~400 ms p
 ### Static
 | Method | Path | Response |
 |---|---|---|
-| GET | `/api/health` | `{ "ok": true, "llm_provider": "bedrock" \| "openrouter" \| "mock" }` |
-| GET | `/api/modes` | `[{ "mode": "tum", "pack_id": "linalg_tum", "title": {...}, "branding": {...} }]` |
+| GET | `/api/health` | `HealthResponse` `{ "ok": true, "llm_provider": "bedrock" \| "openrouter" \| "mock" }` |
+| GET | `/api/modes` | `ModeInfo[]` `[{ "mode": "tum", "pack_id": "linalg_tum", "title": {...}, "branding": {...} }]` |
 | GET | `/api/packs/{pack_id}` | `PublicPack` (answers stripped) |
 
 ### Session

@@ -2,7 +2,7 @@
 // Used by client.ts when VITE_MOCK=1. Importing through these types makes tsc check every JSON file against types.ts.
 import type {
   AttemptResponse, ChallengeAnswerResponse, ConfirmResponse, CostResponse, ErrorResponse, ExamResponse,
-  InsightsResponse, MaxMessageResponse, MaxOpeningResponse, OriginalAnswerResponse, PublicPack,
+  HealthResponse, InsightsResponse, MaxMessageResponse, MaxOpeningResponse, ModeInfo, OriginalAnswerResponse, PublicPack,
   ReadinessAnswerResponse, SessionResponse,
 } from "../types";
 
@@ -29,14 +29,6 @@ import originalAnswer from "./original_answer.json";
 import insights from "./insights.json";
 import cost from "./cost.json";
 import errorInvalidPhase from "./error_invalid_phase.json";
-
-export interface HealthResponse { ok: boolean; llm_provider: "bedrock" | "openrouter" | "mock" }
-export interface ModeInfo {
-  mode: "tum" | "charity";
-  pack_id: string;
-  title: { de: string; en: string };
-  branding: { primary: string; logo_text: string };
-}
 
 export const mocks = {
   health: health as HealthResponse,                                            // GET  /api/health

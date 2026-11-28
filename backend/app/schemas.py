@@ -330,6 +330,29 @@ class CostResponse(BaseModel):
     by_role: list[RoleCost]
 
 
+# ---------------------------------------------------------------------------
+# Static endpoints (added Sat; new types only, no existing shape changed)
+# ---------------------------------------------------------------------------
+LlmProvider = Literal["bedrock", "openrouter", "mock"]
+
+
+class HealthResponse(BaseModel):    # GET /api/health
+    ok: bool
+    llm_provider: LlmProvider
+
+
+class Branding(BaseModel):
+    primary: str                # hex colour, e.g. "#3070B3"
+    logo_text: str
+
+
+class ModeInfo(BaseModel):          # GET /api/modes -> list[ModeInfo]
+    mode: Mode
+    pack_id: str
+    title: Term
+    branding: Branding
+
+
 class ErrorResponse(BaseModel):
     error: str                  # machine code, e.g. "invalid_phase", "llm_unavailable"
     message: str
