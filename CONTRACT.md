@@ -15,6 +15,13 @@ them. TypeScript mirrors are in frontend/src/api/course-types.ts, re-exported by
 | GET | /api/courses/{course_id} | — | CourseResponse |
 
 Uploads are synchronous and bounded to 8 MiB, 20 pages and 40000 extracted characters.
+Mentor uploads pass `target` and `prerequisite` query parameters, with an optional
+`reason`. This entry point accepts selectable-text PDFs up to 1,000 pages and 50 MiB.
+For long documents, the server chooses up to 24 relevant passages. `page_count`
+reports the full PDF length and `analyzed_pages` lists the original PDF pages sent
+for analysis. Same-file recovery for a long document requires the same target and
+prerequisite. A PDF with usable text and no matching passages returns 422
+`pdf_no_relevant_text`.
 Use the six-slide excerpt for the demo. pdf_page is a one-based physical page index;
 source_slide is the detected standalone printed footer number or null. Excerpts are
 selected by the model from indexed extracted passages. The server resolves the IDs

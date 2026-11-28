@@ -1,17 +1,19 @@
 // Step 2: upload one course PDF → POST /courses. Handles every documented error code.
 import { useId, useRef, useState, type DragEvent } from "react";
 import { ApiError, uploadCourse } from "../api/client";
-import type { CourseResponse } from "../api/course-types";
-import { describeError, isLlmUnavailable, MAX_PDF_BYTES, NO_SAVED_ANALYSIS, validatePdf } from "../lib/errors";
+import type { CourseFocus, CourseResponse } from "../api/course-types";
+import { describeError, isLlmUnavailable, MAX_MENTOR_PDF_BYTES, MAX_PDF_BYTES, NO_SAVED_ANALYSIS, validatePdf } from "../lib/errors";
 import { usePrefs } from "../lib/prefs";
 import { btnPrimary, btnSecondary, h1, lead } from "../lib/ui";
 import { Icon } from "../components/Icon";
 
 const mb = (n: number) => `${(n / 1024 / 1024).toFixed(1)} MB`;
 
-interface Props { onCourse: (c: CourseResponse) => void; prerequisite?: string }
+interface Props { onCourse: (c: CourseResponse) => void; focus?: CourseFocus }
 
-export function Upload({ onCourse, prerequisite }: Props) {
+export function Upload({ onCourse, focus }: Props) {
+  const prerequisite = focus?.prerequisite;
+  const byteLimit = focus ? MAX_MENTOR_PDF_BYTES : MAX_PDF_BYTES;
   const uid = useId();
   const { announce } = usePrefs();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -27,7 +29,7 @@ export function Upload({ onCourse, prerequisite }: Props) {
   function choose(f: File | undefined) {
     if (!f || pending) return;
     setCanTryCached(false);
-    const problem = validatePdf(f);
+    const problem = validatePdf(f, byteLimit);
     if (problem) { setFile(null); fail(problem); return; }
     setError(null);
     setFile(f);
@@ -45,11 +47,11 @@ export function Upload({ onCourse, prerequisite }: Props) {
     setPending("upload"); setError(null); setCanTryCached(false);
     announce("Analysing your PDF. This can take up to a minute.");
     try {
-      const course = await uploadCourse(file);
+      const course = await uploadCourse(file, { focus });
       announce("Analysis complete.");
       onCourse(course);
     } catch (e) {
-      fail(describeError(e));
+      fail(focus && e instanceof ApiError && e.code === "pdf_too_large" ? e.message : describeError(e));
       setCanTryCached(isLlmUnavailable(e));
       setPending(null);
     }
@@ -61,10 +63,12 @@ export function Upload({ onCourse, prerequisite }: Props) {
     setPending("cached"); setError(null);
     announce("Looking for a saved analysis of this file.");
     try {
-      onCourse(await uploadCourse(file, { useCached: true }));
+      onCourse(await uploadCourse(file, { useCached: true, focus }));
     } catch (e) {
       // 404 = no saved analysis for this exact file; keep the button so a later retry is possible.
-      fail(e instanceof ApiError && e.status === 404 ? NO_SAVED_ANALYSIS : describeError(e));
+      fail(e instanceof ApiError && e.status === 404
+        ? focus ? "No saved analysis matches this PDF, target, and prerequisite." : NO_SAVED_ANALYSIS
+        : describeError(e));
       setCanTryCached(isLlmUnavailable(e));
       setPending(null);
     }
@@ -78,7 +82,7 @@ export function Upload({ onCourse, prerequisite }: Props) {
         <h1 id={`${uid}-h`} className={h1}>{prerequisite ? `${prerequisite} material` : "Bring your course"}</h1>
         <p className={lead}>
           {prerequisite
-            ? "Add a PDF from a course you took. The analysis shows what the slides cover. Your answers provide separate evidence of what you know."
+            ? `Upload your course PDF. EqualStart will find pages about ${prerequisite} that help you prepare for ${focus.target}.`
             : "Upload the slides your lecturer actually uses. We read them to show their concepts and supporting slide excerpts."}
         </p>
         {!prerequisite && <ol className="mt-8 flex flex-col gap-5">
@@ -125,7 +129,8 @@ export function Upload({ onCourse, prerequisite }: Props) {
           </div>
           <p className="font-display text-xl font-bold">Drop your PDF here</p>
           <p className="-mt-2 text-sm text-muted">
-            Text you can select (slides or a script), up to {mb(MAX_PDF_BYTES)}. A few slides of one topic work best.
+            {focus ? "PDF with selectable text · up to 1,000 pages and 50 MiB"
+              : `Text you can select (slides or a script), up to ${mb(byteLimit)}. A few slides of one topic work best.`}
           </p>
           <input
             ref={inputRef}
@@ -159,7 +164,7 @@ export function Upload({ onCourse, prerequisite }: Props) {
               <div className="indeterminate-bar h-full w-1/4 rounded-full bg-primary" />
             </div>
             <p className="mt-2 text-sm text-muted">
-              {pending === "cached" ? "Looking for a saved analysis…" : "Reading the PDF and finding the concepts. This can take up to a minute."}
+              {pending === "cached" ? "Looking for a saved analysis…" : "Reading the PDF and finding the relevant passages. This may take a moment."}
             </p>
           </div>
         )}

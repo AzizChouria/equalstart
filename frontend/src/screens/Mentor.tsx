@@ -145,7 +145,8 @@ export function Mentor() {
   if (uploadIndex !== null) return (
     <div>
       <button type="button" disabled={busy} className={`mb-5 ${btnSecondary}`} onClick={() => { uploadToken.current++; setUploadIndex(null); }}>Back to my readiness plan</button>
-      <Upload prerequisite={run.prerequisites[uploadIndex].subject} onCourse={async (course) => {
+      <Upload focus={{ target: run.subject, prerequisite: run.prerequisites[uploadIndex].subject,
+        reason: run.prerequisites[uploadIndex].reason }} onCourse={async (course) => {
         if (uploadToken.current !== uploadIndexToken) return;
         if (await update(() => attachMentorMaterial(run.id, uploadIndex, course.course_id))) setMaterial(course);
         setUploadIndex(null);
@@ -188,6 +189,12 @@ export function Mentor() {
         <section className={`mt-4 ${panel}`}>
           <h2 className={h2}>{material.title}</h2>
           <p className="mt-2 text-muted">Coverage from your PDF · {material.analysis_source} analysis</p>
+          {material.analyzed_pages && (
+            <p className="mt-2 text-sm text-muted">
+              Automatically selected {material.analyzed_pages.length} of {material.page_count} pages.
+              {" "}Original PDF pages {material.analyzed_pages.join(", ")}.
+            </p>
+          )}
           <ul className="mt-2 list-disc pl-5">
             {material.concepts.map((c) => <li key={c.id}>{c.label.en}{c.evidence[0] && ` · ${c.evidence[0].source_slide ? "slide " + c.evidence[0].source_slide : "page " + c.evidence[0].pdf_page}`}</li>)}
           </ul>

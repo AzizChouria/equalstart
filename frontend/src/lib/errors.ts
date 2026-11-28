@@ -10,6 +10,8 @@ const BY_CODE: Record<string, string> = {
   pdf_invalid: "That file doesn't look like a valid PDF. Please check it opens on your computer and try again.",
   pdf_no_text: "We couldn't find any text in that PDF — it may be scanned images. Please upload a PDF with selectable text.",
   pdf_encrypted: "That PDF is password-protected. Please remove the protection and upload it again.",
+  pdf_no_relevant_text: "We couldn't find passages for this prerequisite. Try material that covers it and has selectable text.",
+  pdf_invalid_focus: "Choose a target course and prerequisite before uploading a full PDF.",
   invalid_question: "That question is no longer active. Please reload to continue from where you were.",
   module_unavailable: "You can start a learning module for a concept listed in your priorities. Please choose one from the Priorities step.",
   reflection_required: "Please write a short reflection first.",
@@ -42,11 +44,12 @@ export const isLlmUnavailable = (e: unknown) => e instanceof ApiError && (e.code
 
 /** Backend limit: 8 MiB (and 20 pages / 40 000 characters, checked server-side). */
 export const MAX_PDF_BYTES = 8 * 1024 * 1024;
+export const MAX_MENTOR_PDF_BYTES = 50 * 1024 * 1024;
 /** Message for a PDF that fails the client-side check, or null if it's fine. */
-export function validatePdf(file: File): string | null {
+export function validatePdf(file: File, limit = MAX_PDF_BYTES): string | null {
   const looksPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
   if (!looksPdf) return "Please choose a PDF file (.pdf).";
   if (file.size === 0) return "That file is empty.";
-  if (file.size > MAX_PDF_BYTES) return BY_CODE.pdf_too_large;
+  if (file.size > limit) return `Choose a PDF up to ${limit / (1024 * 1024)} MiB.`;
   return null;
 }

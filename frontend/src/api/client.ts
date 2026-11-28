@@ -3,7 +3,7 @@
 // except the UI that must *show* the "Demo fixtures" badge (reads `usingFixtures`).
 import type { CourseQuestion, CourseResponse, CourseSubmission, CreateStudent, DiagnosticResult, ModuleAttemptResult, ModuleResponse, NextQuestionResponse, PrioritiesResponse, ProgressResponse, ReassessmentResult, ReflectionRequest, ReflectionResult, StudentResponse } from "./course-types";
 import type { ErrorResponse } from "./types";
-import type { MentorQuestionId, MentorRun } from "./course-types";
+import type { CourseFocus, MentorQuestionId, MentorRun } from "./course-types";
 import { FIXTURE_COURSE } from "./fixtures/course";
 import { fixtureAnswer, fixtureCreateStudent, fixtureGetStudent, fixtureNext, fixturePriorities } from "./fixtures/diagnostic";
 import { fixtureAttempt, fixtureCreateModule, fixtureGetModule, fixtureProgress, fixtureReassess, fixtureReflection } from "./fixtures/learning";
@@ -59,7 +59,7 @@ const ERROR_STATUS: Record<string, number> = {
  * With `useCached`, POST /courses?use_cached=true: the backend looks for a saved analysis of
  * the byte-identical PDF (no course id needed) and answers with analysis_source "cached", or 404 not_found.
  */
-export async function uploadCourse(file: File, opts: { useCached?: boolean } = {}): Promise<CourseResponse> {
+export async function uploadCourse(file: File, opts: { useCached?: boolean; focus?: CourseFocus } = {}): Promise<CourseResponse> {
   if (usingFixtures) {
     await sleep(1400);
     const m = /err-([a-z_]+)/i.exec(file.name);
@@ -74,7 +74,10 @@ export async function uploadCourse(file: File, opts: { useCached?: boolean } = {
   }
   const form = new FormData();
   form.append("pdf", file);
-  return request<CourseResponse>(`/courses${opts.useCached ? "?use_cached=true" : ""}`, { method: "POST", body: form });
+  const params = new URLSearchParams(opts.focus ? { ...opts.focus } : {});
+  if (opts.useCached) params.set("use_cached", "true");
+  const query = params.toString();
+  return request<CourseResponse>(`/courses${query ? "?" + query : ""}`, { method: "POST", body: form });
 }
 
 /** GET /courses/{course_id} → CourseResponse */

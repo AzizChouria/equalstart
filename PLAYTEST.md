@@ -21,6 +21,13 @@ verify the cited page or slide and excerpt against the uploaded document. Check 
 AI-generated questions and answer choices against the material before using them
 as demo evidence.
 
+For the 500-page walkthrough, choose **Machine learning**, then **Add prior
+course PDF** under **Linear algebra**. Upload the whole selectable-text PDF.
+The material panel shows the pages EqualStart selected. With the synthetic
+demo file `equalstart-demo-500-pages.pdf`, those pages should come from
+482–485. Select **Build a check from this PDF**, answer the initial questions,
+and verify that the source points to one of those original pages.
+
 ## Java course-material demo
 
 Ask someone who did not build the app to run each path end to end. Use a fresh browser

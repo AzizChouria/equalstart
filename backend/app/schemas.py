@@ -472,6 +472,7 @@ class CourseResponse(CourseAnalysis):
     course_id: str
     document_sha256: str
     page_count: int
+    analyzed_pages: list[int] | None = None
     analysis_source: Literal["live", "mock", "cached"]
     analyzed_at: str
     session_cost_eur: float

@@ -29,10 +29,12 @@ export interface CourseResponse extends CourseAnalysis {
   course_id: string;
   document_sha256: string;
   page_count: number;
+  analyzed_pages?: number[] | null;
   analysis_source: "live" | "mock" | "cached";
   analyzed_at: string;
   session_cost_eur: number;
 }
+export interface CourseFocus { target: string; prerequisite: string; reason: string }
 export interface Accessibility { font_scale?: number; high_contrast?: boolean }
 export interface CreateStudent {
   course_id: string;

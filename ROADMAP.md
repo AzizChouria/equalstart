@@ -10,6 +10,8 @@ The learner chooses a target subject. The mentor suggests three or four prerequi
 
 Every new plan uses AI-generated prerequisite suggestions. Machine learning and French Pascal to German Java offer reviewed checks when the generated plan includes a matching prerequisite. Learners can also build a check from a selected PDF concept. Each plan samples one prerequisite. Next, validate the recommendations with learners, add follow-up evidence to separate terminology and notation reliably, and allow the same learner to assess multiple prerequisites on one graph.
 
+Mentor uploads can search up to 1,000 pages of selectable text automatically. The target and prerequisite guide multilingual search terms. Analysis receives only selected passages, with citations to original PDF pages.
+
 ### Next delivery sequence
 
 ### Implementation checkpoint — approved API, first backend slice
