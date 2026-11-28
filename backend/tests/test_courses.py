@@ -4,7 +4,7 @@ from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
 from app.course_schemas import CourseAnalysis
-from app.courses import extract_pdf, validate_analysis
+from app.courses import AnalysisDraft, extract_pdf, resolve_evidence, validate_analysis
 from app.llm import Router, LLMUnavailable
 from app.main import create_app
 
@@ -71,7 +71,10 @@ def test_upload_persist_cache_and_failure(tmp_path, monkeypatch):
     calls = []
     def call(self, role, messages, mode, result_type, session_id, **kwargs):
         calls.append(role)
-        value = analysis()
+        assert result_type is AnalysisDraft
+        payload = analysis().model_dump()
+        payload["concepts"][0]["evidence"] = [1]
+        value = result_type.model_validate(payload)
         kwargs["validate"](value)
         return value
     monkeypatch.setattr(Router, "call", call)
@@ -85,6 +88,7 @@ def test_upload_persist_cache_and_failure(tmp_path, monkeypatch):
     assert course["concepts"][0]["role"] == "taught"
     assert course["concepts"][0]["label"]["fr"] is None
     assert course["terms"][0]["fr"] == "affectation"
+    assert course["concepts"][0]["evidence"][0]["excerpt"].startswith("Assignment changes")
     restarted = TestClient(create_app(database))
     assert restarted.get(f'/api/courses/{course["course_id"]}').json() == course
     response = restarted.post("/api/courses?use_cached=true", files={"pdf": ("course.pdf", file)})
@@ -102,3 +106,18 @@ def test_upload_persist_cache_and_failure(tmp_path, monkeypatch):
     assert failed.json()["error"] == "llm_unavailable"
     # Provider failure must never silently return a previous result.
     assert client.post("/api/courses?use_cached=true", files={"pdf": ("course.pdf", file)}).status_code == 200
+
+
+def test_model_cannot_supply_unknown_evidence_id():
+    payload = analysis().model_dump()
+    payload["concepts"][0]["evidence"] = [99]
+    with pytest.raises(ValueError, match="source passage"):
+        resolve_evidence(AnalysisDraft.model_validate(payload), {})
+
+
+def test_missing_generated_title_uses_neutral_display_title():
+    payload = analysis().model_dump(exclude={"title"})
+    payload["concepts"][0]["evidence"] = [1]
+    evidence = {1: analysis().concepts[0].evidence[0].model_dump()}
+    draft = AnalysisDraft.model_validate(payload)
+    assert resolve_evidence(draft, evidence).title == "Uploaded course material"

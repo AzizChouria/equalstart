@@ -22,6 +22,7 @@ from .agents.diagnostician import diagnose
 from .agents.guard import guard
 from .state import require_phase
 from .courses import course_routes
+from .students import student_routes
 
 
 def create_app(db_path: str | None = None, content_root: Path = ROOT) -> FastAPI:
@@ -170,6 +171,7 @@ def create_app(db_path: str | None = None, content_root: Path = ROOT) -> FastAPI
             return await run_in_threadpool(process_attempt, session_id, text, demo_id, image)
 
     app.include_router(course_routes(database, router))
+    app.include_router(student_routes(database))
     return app
 
 
