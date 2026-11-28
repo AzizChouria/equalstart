@@ -1,0 +1,63 @@
+{
+  "session_id": "s_demo1",
+  "phase": "teach_max",
+  "graph": {
+    "nodes": [
+      {
+        "id": "vec_ops",
+        "state": "unknown"
+      },
+      {
+        "id": "mat_vec",
+        "state": "unknown"
+      },
+      {
+        "id": "mat_mul",
+        "state": "unknown"
+      },
+      {
+        "id": "identity",
+        "state": "shaky"
+      },
+      {
+        "id": "det2",
+        "state": "unknown"
+      },
+      {
+        "id": "quad",
+        "state": "unknown"
+      },
+      {
+        "id": "eigen_def",
+        "state": "unknown"
+      },
+      {
+        "id": "char_poly",
+        "state": "on_path"
+      },
+      {
+        "id": "eigval",
+        "state": "on_path"
+      }
+    ],
+    "backtrack_path": [
+      "eigval",
+      "char_poly",
+      "identity"
+    ]
+  },
+  "session_cost_eur": 0.0121,
+  "leaks_blocked": 0,
+  "fixed": false,
+  "attempt": 1,
+  "scores": {
+    "correctness": 1,
+    "clarity": 2,
+    "terminology": 0
+  },
+  "evidence_quotes": [
+    "you just have to be careful with λ"
+  ],
+  "terms_used_correctly": [],
+  "verdict_md": "Max is still confused: you told him to be careful, but not **which** entries λ is subtracted from. Try again."
+}

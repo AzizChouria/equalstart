@@ -1,0 +1,54 @@
+{
+  "session_id": "s_demo1",
+  "phase": "retry_original",
+  "graph": {
+    "nodes": [
+      {
+        "id": "vec_ops",
+        "state": "unknown"
+      },
+      {
+        "id": "mat_vec",
+        "state": "unknown"
+      },
+      {
+        "id": "mat_mul",
+        "state": "unknown"
+      },
+      {
+        "id": "identity",
+        "state": "mastered"
+      },
+      {
+        "id": "det2",
+        "state": "unknown"
+      },
+      {
+        "id": "quad",
+        "state": "unknown"
+      },
+      {
+        "id": "eigen_def",
+        "state": "unknown"
+      },
+      {
+        "id": "char_poly",
+        "state": "on_path"
+      },
+      {
+        "id": "eigval",
+        "state": "on_path"
+      }
+    ],
+    "backtrack_path": [
+      "eigval",
+      "char_poly",
+      "identity"
+    ]
+  },
+  "session_cost_eur": 0.0124,
+  "leaks_blocked": 0,
+  "correct": false,
+  "proof": null,
+  "feedback_md": "Close — your $A-\\lambda I$ is right now. Re-check the expansion of the determinant and solve the quadratic for **all** roots."
+}

@@ -1,0 +1,61 @@
+{
+  "session_id": "s_demo1",
+  "phase": "teach_max",
+  "graph": {
+    "nodes": [
+      {
+        "id": "vec_ops",
+        "state": "unknown"
+      },
+      {
+        "id": "mat_vec",
+        "state": "unknown"
+      },
+      {
+        "id": "mat_mul",
+        "state": "unknown"
+      },
+      {
+        "id": "identity",
+        "state": "shaky"
+      },
+      {
+        "id": "det2",
+        "state": "unknown"
+      },
+      {
+        "id": "quad",
+        "state": "unknown"
+      },
+      {
+        "id": "eigen_def",
+        "state": "unknown"
+      },
+      {
+        "id": "char_poly",
+        "state": "on_path"
+      },
+      {
+        "id": "eigval",
+        "state": "on_path"
+      }
+    ],
+    "backtrack_path": [
+      "eigval",
+      "char_poly",
+      "identity"
+    ]
+  },
+  "session_cost_eur": 0.0081,
+  "leaks_blocked": 0,
+  "mood": "wavering",
+  "turn": 1,
+  "reply": "Wait… so for A − λI the 1 and the 2 just stay? Why does I have zeros there?",
+  "reply_native": "لحظة… يعني في A − λI يبقى الـ1 والـ2 كما هما؟ لماذا توجد أصفار في I هناك؟",
+  "terms_highlighted": [
+    {
+      "de": "Einheitsmatrix",
+      "en": "identity matrix"
+    }
+  ]
+}

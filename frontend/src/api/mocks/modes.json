@@ -1,0 +1,26 @@
+[
+  {
+    "mode": "tum",
+    "pack_id": "linalg_tum",
+    "title": {
+      "de": "EqualStart · TUM",
+      "en": "EqualStart · TUM"
+    },
+    "branding": {
+      "primary": "#3070B3",
+      "logo_text": "EqualStart · Campus"
+    }
+  },
+  {
+    "mode": "charity",
+    "pack_id": "math_charity",
+    "title": {
+      "de": "EqualStart · Gemeinnützig",
+      "en": "EqualStart · Charity"
+    },
+    "branding": {
+      "primary": "#1D9E75",
+      "logo_text": "EqualStart · Community"
+    }
+  }
+]

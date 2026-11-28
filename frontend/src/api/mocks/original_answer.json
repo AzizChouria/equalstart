@@ -1,0 +1,70 @@
+{
+  "session_id": "s_demo1",
+  "phase": "done",
+  "graph": {
+    "nodes": [
+      {
+        "id": "vec_ops",
+        "state": "unknown"
+      },
+      {
+        "id": "mat_vec",
+        "state": "unknown"
+      },
+      {
+        "id": "mat_mul",
+        "state": "unknown"
+      },
+      {
+        "id": "identity",
+        "state": "mastered"
+      },
+      {
+        "id": "det2",
+        "state": "unknown"
+      },
+      {
+        "id": "quad",
+        "state": "unknown"
+      },
+      {
+        "id": "eigen_def",
+        "state": "unknown"
+      },
+      {
+        "id": "char_poly",
+        "state": "mastered"
+      },
+      {
+        "id": "eigval",
+        "state": "mastered"
+      }
+    ],
+    "backtrack_path": [
+      "eigval",
+      "char_poly",
+      "identity"
+    ]
+  },
+  "session_cost_eur": 0.0124,
+  "leaks_blocked": 0,
+  "correct": true,
+  "feedback_md": "Solved! You built $A-\\lambda I$ correctly and found every eigenvalue.",
+  "proof": {
+    "session_id": "s_demo1",
+    "pack_id": "linalg_tum",
+    "root_node_id": "identity",
+    "misconception_text": "You subtracted λ from every entry of A, not only from the diagonal.",
+    "evidence_quotes": [
+      "λI only has λ on the diagonal, the off-diagonal entries are 0",
+      "I is the Einheitsmatrix, so it has 1 on the Diagonale and 0 everywhere else. That's why the 1 and the 2 stay the same in A − λI"
+    ],
+    "scores": {
+      "correctness": 3,
+      "clarity": 2,
+      "terminology": 2
+    },
+    "original_solved": true,
+    "issued_at": "2026-11-28T17:42:00Z"
+  }
+}

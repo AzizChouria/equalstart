@@ -1,0 +1,80 @@
+{
+  "session_id": "s_demo1",
+  "phase": "challenge",
+  "graph": {
+    "nodes": [
+      {
+        "id": "vec_ops",
+        "state": "unknown"
+      },
+      {
+        "id": "mat_vec",
+        "state": "unknown"
+      },
+      {
+        "id": "mat_mul",
+        "state": "unknown"
+      },
+      {
+        "id": "identity",
+        "state": "root_gap"
+      },
+      {
+        "id": "det2",
+        "state": "unknown"
+      },
+      {
+        "id": "quad",
+        "state": "unknown"
+      },
+      {
+        "id": "eigen_def",
+        "state": "unknown"
+      },
+      {
+        "id": "char_poly",
+        "state": "on_path"
+      },
+      {
+        "id": "eigval",
+        "state": "on_path"
+      }
+    ],
+    "backtrack_path": [
+      "eigval",
+      "char_poly",
+      "identity"
+    ]
+  },
+  "session_cost_eur": 0.0061,
+  "leaks_blocked": 0,
+  "diagnosis": {
+    "root_node_id": "identity",
+    "misconception_id": "identity_all_entries",
+    "misconception_text": "You subtracted λ from every entry of A, not only from the diagonal.",
+    "evidence_step_index": 0,
+    "evidence_quote": "[[4-λ, 1-λ], [2-λ, 3-λ]]",
+    "confidence": 0.91,
+    "explanation_md": "Your determinant work is fine — the problem starts one step earlier, when you built $A-\\lambda I$. Look at what happened to the entries $1$ and $2$ that are **not** on the diagonal.",
+    "alternatives": [
+      {
+        "root_node_id": "char_poly",
+        "misconception_id": "char_poly_det_minus_lambda",
+        "confidence": 0.06
+      },
+      {
+        "root_node_id": "det2",
+        "misconception_id": "det_swapped",
+        "confidence": 0.03
+      }
+    ]
+  },
+  "challenge": {
+    "challenge_id": "identity_1",
+    "node_id": "identity",
+    "prompt_md": "Let $B=\\begin{pmatrix}5&2\\\\1&4\\end{pmatrix}$. Write down $B-3I$.",
+    "answer_format": "matrix",
+    "choices": null,
+    "hint_md": null
+  }
+}

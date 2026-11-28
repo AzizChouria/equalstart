@@ -1,0 +1,55 @@
+{
+  "session_id": "s_demo1",
+  "phase": "teach_max",
+  "graph": {
+    "nodes": [
+      {
+        "id": "vec_ops",
+        "state": "unknown"
+      },
+      {
+        "id": "mat_vec",
+        "state": "unknown"
+      },
+      {
+        "id": "mat_mul",
+        "state": "unknown"
+      },
+      {
+        "id": "identity",
+        "state": "shaky"
+      },
+      {
+        "id": "det2",
+        "state": "unknown"
+      },
+      {
+        "id": "quad",
+        "state": "unknown"
+      },
+      {
+        "id": "eigen_def",
+        "state": "unknown"
+      },
+      {
+        "id": "char_poly",
+        "state": "on_path"
+      },
+      {
+        "id": "eigval",
+        "state": "on_path"
+      }
+    ],
+    "backtrack_path": [
+      "eigval",
+      "char_poly",
+      "identity"
+    ]
+  },
+  "session_cost_eur": 0.0072,
+  "leaks_blocked": 0,
+  "mood": "confused",
+  "turn": 0,
+  "reply": "Okay, for A − λI I just take λ away from every number in A, right? So [[4−λ, 1−λ],[2−λ, 3−λ]] — why would the 1 and the 2 be any different?",
+  "reply_native": "طيب، في A − λI أطرح λ من كل عدد في A، صح؟ يعني [[4−λ, 1−λ],[2−λ, 3−λ]] — لماذا يكون الـ1 والـ2 مختلفين؟"
+}

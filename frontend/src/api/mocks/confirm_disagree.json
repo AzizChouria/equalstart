@@ -1,0 +1,67 @@
+{
+  "session_id": "s_demo1",
+  "phase": "confirm",
+  "graph": {
+    "nodes": [
+      {
+        "id": "vec_ops",
+        "state": "unknown"
+      },
+      {
+        "id": "mat_vec",
+        "state": "unknown"
+      },
+      {
+        "id": "mat_mul",
+        "state": "unknown"
+      },
+      {
+        "id": "identity",
+        "state": "unknown"
+      },
+      {
+        "id": "det2",
+        "state": "unknown"
+      },
+      {
+        "id": "quad",
+        "state": "unknown"
+      },
+      {
+        "id": "eigen_def",
+        "state": "unknown"
+      },
+      {
+        "id": "char_poly",
+        "state": "root_gap"
+      },
+      {
+        "id": "eigval",
+        "state": "on_path"
+      }
+    ],
+    "backtrack_path": [
+      "eigval",
+      "char_poly"
+    ]
+  },
+  "session_cost_eur": 0.0061,
+  "leaks_blocked": 0,
+  "diagnosis": {
+    "root_node_id": "char_poly",
+    "misconception_id": "char_poly_det_minus_lambda",
+    "misconception_text": "You computed det(A) − λ instead of det(A − λI).",
+    "evidence_step_index": 0,
+    "evidence_quote": "det(A - λ)",
+    "confidence": 0.06,
+    "explanation_md": "Another possibility: you treated $\\det(A)-\\lambda$ as the characteristic polynomial. Check how $\\lambda$ enters the matrix **before** you take the determinant.",
+    "alternatives": [
+      {
+        "root_node_id": "identity",
+        "misconception_id": "identity_all_entries",
+        "confidence": 0.91
+      }
+    ]
+  },
+  "challenge": null
+}
