@@ -1,0 +1,90 @@
+@import "tailwindcss";
+
+/* Design tokens as CSS variables so text size / high contrast can swap them at runtime. */
+:root {
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --text: #0f172a;
+  --muted: #475569;
+  --border: #cbd5e1;
+  --primary: #4338ca;
+  --primary-hover: #3730a3;
+  --primary-fg: #ffffff;
+  --primary-soft: #eef2ff;
+  --ok-bg: #d1fae5;   /* emerald = demonstrated */
+  --ok-fg: #065f46;
+  --ok-border: #059669;
+  --warn-bg: #fef3c7; /* amber = needs practice */
+  --warn-fg: #92400e;
+  --warn-border: #d97706;
+  --idle-bg: #f1f5f9; /* gray = not assessed */
+  --idle-fg: #334155;
+  --idle-border: #94a3b8;
+  --danger-bg: #fee2e2;
+  --danger-fg: #991b1b;
+  --focus: #1d4ed8;
+}
+
+:root[data-contrast="high"] {
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --text: #000000;
+  --muted: #000000;
+  --border: #000000;
+  --primary: #1e1b8b;
+  --primary-hover: #000000;
+  --primary-soft: #ffffff;
+  --ok-bg: #ffffff;
+  --ok-fg: #014737;
+  --ok-border: #014737;
+  --warn-bg: #ffffff;
+  --warn-fg: #7a2e00;
+  --warn-border: #7a2e00;
+  --idle-bg: #ffffff;
+  --idle-fg: #000000;
+  --idle-border: #000000;
+  --danger-bg: #ffffff;
+  --danger-fg: #7f0000;
+  --focus: #000000;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-ink: var(--text);
+  --color-muted: var(--muted);
+  --color-line: var(--border);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-fg: var(--primary-fg);
+  --color-primary-soft: var(--primary-soft);
+  --color-ok-bg: var(--ok-bg);
+  --color-ok-fg: var(--ok-fg);
+  --color-ok-line: var(--ok-border);
+  --color-warn-bg: var(--warn-bg);
+  --color-warn-fg: var(--warn-fg);
+  --color-warn-line: var(--warn-border);
+  --color-idle-bg: var(--idle-bg);
+  --color-idle-fg: var(--idle-fg);
+  --color-idle-line: var(--idle-border);
+  --color-danger-bg: var(--danger-bg);
+  --color-danger-fg: var(--danger-fg);
+  --color-focus: var(--focus);
+}
+
+html { font-size: 100%; }
+html[data-text="1"] { font-size: 118%; }
+html[data-text="2"] { font-size: 136%; }
+
+body { background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+
+/* Visible focus for every interactive element. */
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+main:focus { outline: none; }
+
+/* Screen-reader only. */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+
+@media (prefers-reduced-motion: reduce) { * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
+@keyframes indeterminate { 0% { transform: translateX(-100%); } 100% { transform: translateX(350%); } }
+.indeterminate-bar { animation: indeterminate 1.4s ease-in-out infinite; }

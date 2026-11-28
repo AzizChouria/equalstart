@@ -1,0 +1,113 @@
+// Step 3: what the PDF teaches. Concepts with evidence, terms table, dependency graph.
+import { useId } from "react";
+import { usingFixtures } from "../api/client";
+import type { Concept, CourseAnalysis, Evidence } from "../api/draft-types";
+import { ConceptGraph } from "../components/ConceptGraph";
+
+const when = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+
+/** "Slide 23" when the slide number is known, else "Page 3". */
+const where = (e: Evidence) => (e.source_slide != null ? `Slide ${e.source_slide}` : `Page ${e.pdf_page}`);
+
+function Badge({ children, tone }: { children: string; tone: "primary" | "idle" | "ok" }) {
+  const cls =
+    tone === "primary" ? "border-primary bg-primary-soft text-ink"
+    : tone === "ok" ? "border-ok-line bg-ok-bg text-ok-fg"
+    : "border-idle-line bg-idle-bg text-idle-fg";
+  return <span className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${cls}`}>{children}</span>;
+}
+
+function ConceptCard({ c, buildsOn }: { c: Concept; buildsOn: string[] }) {
+  return (
+    <li className="rounded-lg border border-line bg-surface p-4">
+      <h3 className="text-lg font-bold leading-tight">{c.label.de}</h3>
+      <p className="text-sm text-muted">{c.label.en}</p>
+      <div className="mt-2 flex flex-wrap gap-2">
+        <Badge tone={c.role === "taught" ? "primary" : "idle"}>{c.role === "taught" ? "Taught in the slides" : "Prerequisite"}</Badge>
+        <Badge tone={c.origin === "explicit" ? "ok" : "idle"}>{c.origin === "explicit" ? "From the course" : "AI-inferred"}</Badge>
+      </div>
+      <p className="mt-3">{c.description}</p>
+      {buildsOn.length > 0 && (
+        <p className="mt-2 text-sm"><strong>Builds on:</strong> {buildsOn.join(", ")}</p>
+      )}
+      {c.evidence.length > 0 && (
+        <ul className="mt-3 flex flex-col gap-1 border-t border-line pt-3 text-sm">
+          {c.evidence.map((e, i) => (
+            <li key={i}><strong>{where(e)}:</strong> <span lang="de">{e.excerpt}</span></li>
+          ))}
+        </ul>
+      )}
+    </li>
+  );
+}
+
+export function Analysis({ course }: { course: CourseAnalysis }) {
+  const uid = useId();
+  const label = new Map(course.concepts.map((c) => [c.id, c.label.en]));
+  const buildsOn = (id: string) => course.edges.filter((e) => e.target === id).map((e) => label.get(e.source) ?? e.source);
+  const hasFr = course.terms.some((t) => t.fr);
+
+  return (
+    <section aria-labelledby={`${uid}-h`}>
+      <h1 id={`${uid}-h`} className="text-2xl font-bold">{course.title}</h1>
+
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        {course.source === "cached" ? (
+          <Badge tone="idle">{`Cached analysis from ${when(course.analyzed_at)}`}</Badge>
+        ) : (
+          <Badge tone="ok">{`Live analysis · ${when(course.analyzed_at)}`}</Badge>
+        )}
+      </div>
+
+      {usingFixtures && (
+        <p className="mt-3 max-w-3xl rounded-md border-2 border-warn-line bg-warn-bg px-3 py-2 text-sm font-semibold text-warn-fg" role="note">
+          Demo fixture — this is canned sample data, not a real analysis of your PDF.
+        </p>
+      )}
+
+      <p className="mt-3 max-w-3xl text-muted">
+        These are the concepts found in your PDF. Nothing has been assessed yet — the next steps will find out what you already know.
+      </p>
+
+      <h2 className="mt-8 text-xl font-bold">Concepts</h2>
+      <ul className="mt-3 grid gap-4 md:grid-cols-2">
+        {course.concepts.map((c) => (
+          <ConceptCard key={c.id} c={c} buildsOn={buildsOn(c.id)} />
+        ))}
+      </ul>
+
+      <h2 className="mt-8 text-xl font-bold">How the concepts depend on each other</h2>
+      <p className="mt-1 text-sm text-muted">Arrows point from a prerequisite to the concept that builds on it.</p>
+      <div className="mt-3">
+        <ConceptGraph concepts={course.concepts} edges={course.edges} />
+      </div>
+
+      {course.terms.length > 0 && (
+        <>
+          <h2 className="mt-8 text-xl font-bold">Key terms</h2>
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full max-w-3xl border-collapse text-left">
+              <caption className="sr-only">Key terms in German, English{hasFr ? " and French" : ""}</caption>
+              <thead>
+                <tr className="border-b-2 border-line">
+                  <th scope="col" className="py-2 pr-4">Deutsch</th>
+                  <th scope="col" className="py-2 pr-4">English</th>
+                  {hasFr && <th scope="col" className="py-2">Français</th>}
+                </tr>
+              </thead>
+              <tbody>
+                {course.terms.map((t) => (
+                  <tr key={t.de} className="border-b border-line">
+                    <td className="py-2 pr-4 font-semibold" lang="de">{t.de}</td>
+                    <td className="py-2 pr-4" lang="en">{t.en}</td>
+                    {hasFr && <td className="py-2" lang="fr">{t.fr ?? "—"}</td>}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}

@@ -1,0 +1,80 @@
+// FIXTURE — not real analysis
+// Canned CourseAnalysis for the demo excerpt: TUM "Informatik 1", WS 2020/21, Prof. Helmut Seidl
+// (slides 20, 22, 23, 28, 32, 33 → PDF pages 1–6). Used only when VITE_FIXTURES=1 (see ../client.ts).
+//
+// TODO(verbatim): only the slide 23 excerpt is a verbatim quote. The other excerpts are marked
+// placeholders — replace them with text copied from the real slides before any demo.
+import type { CourseAnalysis } from "../draft-types";
+
+const todo = (slide: number) => `[TODO: verbatim excerpt from slide ${slide} — paste from the PDF]`;
+
+export const FIXTURE_COURSE: CourseAnalysis = {
+  course_id: "fixture-informatik1-excerpt",
+  content_hash: "fixture-not-a-real-hash",
+  title: "Informatik 1 — Grundlagen (Auszug)",
+  source: "live",
+  analyzed_at: "2026-11-28T10:00:00Z",
+  concepts: [
+    {
+      id: "variables_declaration",
+      label: { de: "Variablen und Deklaration", en: "Variables and declaration" },
+      description: "A variable is declared with a type before it is used; it holds a value that can change.",
+      role: "taught", origin: "explicit",
+      evidence: [{ pdf_page: 1, source_slide: 20, excerpt: todo(20) }],
+    },
+    {
+      id: "assignment",
+      label: { de: "Zuweisung", en: "Assignment" },
+      description: "An assignment stores the value of an expression in a variable. Java writes it with “=”, not Pascal's “:=”.",
+      role: "taught", origin: "explicit",
+      evidence: [
+        { pdf_page: 2, source_slide: 22, excerpt: todo(22) },
+        { pdf_page: 3, source_slide: 23, excerpt: "Java bezeichnet die Zuweisung mit “=” anstelle von “:=”" },
+      ],
+    },
+    {
+      id: "selection_if_else",
+      label: { de: "Bedingte Anweisung (if/else)", en: "Conditional statement (if/else)" },
+      description: "if/else runs one of two statements depending on a condition.",
+      role: "taught", origin: "explicit",
+      evidence: [{ pdf_page: 4, source_slide: 28, excerpt: todo(28) }],
+    },
+    {
+      id: "iteration_while",
+      label: { de: "Schleife (while)", en: "Loop (while)" },
+      description: "A while loop repeats its body as long as its condition holds; tracing it means following the variable values step by step.",
+      role: "taught", origin: "explicit",
+      evidence: [
+        { pdf_page: 5, source_slide: 32, excerpt: todo(32) },
+        { pdf_page: 6, source_slide: 33, excerpt: todo(33) },
+      ],
+    },
+    {
+      id: "integer_arithmetic",
+      label: { de: "Ganzzahl-Arithmetik", en: "Integer arithmetic" },
+      description: "Computing with whole numbers (+, −, *, /, %), including integer division.",
+      role: "prerequisite", origin: "inferred", evidence: [],
+    },
+    {
+      id: "comparison_operators",
+      label: { de: "Vergleichsoperatoren", en: "Comparison operators" },
+      description: "Operators such as ==, !=, <, <= that produce true or false and drive conditions.",
+      role: "prerequisite", origin: "inferred", evidence: [],
+    },
+  ],
+  edges: [
+    { source: "variables_declaration", target: "assignment" },
+    { source: "integer_arithmetic", target: "assignment" },
+    { source: "assignment", target: "selection_if_else" },
+    { source: "comparison_operators", target: "selection_if_else" },
+    { source: "assignment", target: "iteration_while" },
+    { source: "comparison_operators", target: "iteration_while" },
+  ],
+  terms: [
+    { de: "Zuweisung", en: "assignment", fr: "affectation" },
+    { de: "Bedingung", en: "condition", fr: "condition" },
+    { de: "Rumpf", en: "body", fr: "corps" },
+    { de: "Deklaration", en: "declaration", fr: "déclaration" },
+    { de: "Iteration", en: "loop", fr: "boucle" },
+  ],
+};

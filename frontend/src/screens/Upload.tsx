@@ -1,0 +1,149 @@
+// Step 2: upload one course PDF → POST /courses. Handles every documented error code.
+import { useId, useRef, useState, type DragEvent } from "react";
+import { ApiError, getCourse, uploadCourse } from "../api/client";
+import type { CourseAnalysis } from "../api/draft-types";
+import { describeError, MAX_PDF_BYTES, validatePdf } from "../lib/errors";
+import { usePrefs } from "../lib/prefs";
+
+const mb = (n: number) => `${(n / 1024 / 1024).toFixed(1)} MB`;
+
+interface Props { onCourse: (c: CourseAnalysis) => void }
+
+export function Upload({ onCourse }: Props) {
+  const uid = useId();
+  const { announce } = usePrefs();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const [pending, setPending] = useState<null | "upload" | "cached">(null);
+  const [error, setError] = useState<string | null>(null);
+  const [cachedId, setCachedId] = useState<string | null>(null);
+
+  function fail(msg: string) { setError(msg); announce(msg, "assertive"); }
+
+  function choose(f: File | undefined) {
+    if (!f || pending) return;
+    setCachedId(null);
+    const problem = validatePdf(f);
+    if (problem) { setFile(null); fail(problem); return; }
+    setError(null);
+    setFile(f);
+    announce(`Selected ${f.name}, ${mb(f.size)}.`);
+  }
+
+  function onDrop(e: DragEvent) {
+    e.preventDefault();
+    setDragging(false);
+    choose(e.dataTransfer.files[0]);
+  }
+
+  async function analyze() {
+    if (!file || pending) return;
+    setPending("upload"); setError(null); setCachedId(null);
+    announce("Analysing your PDF. This can take up to a minute.");
+    try {
+      const course = await uploadCourse(file);
+      announce("Analysis complete.");
+      onCourse(course);
+    } catch (e) {
+      fail(describeError(e));
+      if (e instanceof ApiError && e.cachedAvailable && e.courseId) setCachedId(e.courseId);
+      setPending(null);
+    }
+  }
+
+  async function loadCached() {
+    if (!cachedId || pending) return;
+    setPending("cached"); setError(null);
+    announce("Loading the previous analysis.");
+    try {
+      onCourse(await getCourse(cachedId));
+    } catch (e) {
+      fail(describeError(e));
+      setPending(null);
+    }
+  }
+
+  const busy = pending !== null;
+
+  return (
+    <section aria-labelledby={`${uid}-h`}>
+      <h1 id={`${uid}-h`} className="text-2xl font-bold">Upload your course PDF</h1>
+      <p className="mt-2 max-w-2xl text-muted">
+        One PDF with text you can select (lecture slides or a script excerpt), up to {mb(MAX_PDF_BYTES)}. A few slides of one topic work best.
+      </p>
+
+      <div
+        onDragOver={(e) => { e.preventDefault(); if (!busy) setDragging(true); }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={onDrop}
+        className={`mt-6 flex max-w-2xl flex-col items-center gap-3 rounded-lg border-2 border-dashed px-6 py-10 text-center ${
+          dragging ? "border-primary bg-primary-soft" : "border-line bg-surface"
+        }`}
+      >
+        <p className="font-medium">Drag and drop a PDF here, or</p>
+        <input
+          ref={inputRef}
+          id={`${uid}-file`}
+          type="file"
+          accept="application/pdf,.pdf"
+          className="sr-only"
+          tabIndex={-1}
+          aria-label="PDF file"
+          onChange={(e) => { choose(e.target.files?.[0]); e.target.value = ""; }}
+        />
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => inputRef.current?.click()}
+          className="rounded-md border-2 border-primary bg-surface px-5 py-2.5 font-semibold text-primary hover:bg-primary-soft disabled:opacity-60"
+        >
+          Choose a PDF file
+        </button>
+        {file && (
+          <p className="text-sm">
+            Selected: <strong>{file.name}</strong> ({mb(file.size)})
+          </p>
+        )}
+      </div>
+
+      <div className="mt-4 flex max-w-2xl flex-wrap items-center gap-3">
+        <button
+          type="button"
+          onClick={analyze}
+          disabled={!file || busy}
+          className="rounded-md bg-primary px-5 py-2.5 font-semibold text-primary-fg hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {pending === "upload" ? "Analysing…" : "Analyse this PDF"}
+        </button>
+      </div>
+
+      {busy && (
+        <div className="mt-4 max-w-2xl" aria-busy="true">
+          <div className="h-2 overflow-hidden rounded-full bg-idle-bg border border-line">
+            <div className="indeterminate-bar h-full w-1/4 rounded-full bg-primary" />
+          </div>
+          <p className="mt-2 text-sm text-muted">
+            {pending === "cached" ? "Loading the previous analysis…" : "Reading the PDF and finding the concepts. This can take up to a minute."}
+          </p>
+        </div>
+      )}
+
+      {error && (
+        <div className="mt-4 max-w-2xl rounded-md border border-line bg-danger-bg px-4 py-3 text-danger-fg" role="group" aria-label="Upload problem">
+          <p className="font-semibold">{error}</p>
+          {cachedId && (
+            <button
+              type="button"
+              onClick={loadCached}
+              disabled={busy}
+              className="mt-3 rounded-md bg-primary px-4 py-2 font-semibold text-primary-fg hover:bg-primary-hover disabled:opacity-60"
+            >
+              Load previously analyzed results for this document
+            </button>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
