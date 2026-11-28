@@ -10,6 +10,7 @@ interface Props {
   reachable: (id: StepId) => boolean;
   onGo: (id: StepId) => void;
   children: ReactNode;
+  learningDone?: boolean;
 }
 
 /** The "equals" mark: two bars, drawn as geometry. */
@@ -23,7 +24,7 @@ function BrandMark() {
   );
 }
 
-export function Shell({ step, reachable, onGo, children }: Props) {
+export function Shell({ step, reachable, onGo, children, learningDone = false }: Props) {
   const mainRef = useRef<HTMLElement>(null);
   const first = useRef(true);
 
@@ -52,7 +53,7 @@ export function Shell({ step, reachable, onGo, children }: Props) {
           <A11yControls />
         </div>
         <div className="mx-auto max-w-5xl px-4 pb-2 pt-1">
-          <StepBar current={step} reachable={reachable} onGo={onGo} />
+          <StepBar current={step} reachable={reachable} onGo={onGo} learningDone={learningDone} />
         </div>
       </header>
       <main id="main" ref={mainRef} tabIndex={-1} className="mx-auto max-w-5xl px-4 pb-16 pt-8">

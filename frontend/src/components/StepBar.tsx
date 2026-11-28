@@ -8,9 +8,10 @@ interface Props {
   current: StepId;
   reachable: (id: StepId) => boolean;
   onGo: (id: StepId) => void;
+  learningDone: boolean;
 }
 
-export function StepBar({ current, reachable, onGo }: Props) {
+export function StepBar({ current, reachable, onGo, learningDone }: Props) {
   const currentIndex = STEPS.findIndex((s) => s.id === current);
   return (
     <nav aria-label="Progress through the journey">
@@ -22,7 +23,7 @@ export function StepBar({ current, reachable, onGo }: Props) {
         {STEPS.map((s, i) => {
           const isCurrent = s.id === current;
           const ok = reachable(s.id);
-          const done = ok && i < currentIndex;
+          const done = ok && i < currentIndex && (s.id !== "learn" || learningDone);
           const circle = isCurrent
             ? "border-primary bg-primary text-primary-fg"
             : done
