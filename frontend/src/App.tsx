@@ -1,8 +1,8 @@
 // Course-first app: Onboarding → Upload → Analysis → Diagnostic (built); Priorities → Learn → Progress (placeholders).
 // The current step lives in the URL hash (Back/Forward work), and ids are kept in sessionStorage so a reload resumes.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getCourse, getStudent } from "./api/client";
-import type { CourseResponse, StudentResponse } from "./api/course-types";
+import { getCourse, getModule, getStudent } from "./api/client";
+import type { CourseResponse, ModuleResponse, StudentResponse } from "./api/course-types";
 import { Shell } from "./components/Shell";
 import type { Profile } from "./lib/profile";
 import { clearSession, loadSession, saveSession } from "./lib/session";
@@ -12,11 +12,11 @@ import { Analysis } from "./screens/Analysis";
 import { Diagnostic } from "./screens/Diagnostic";
 import { Onboarding } from "./screens/Onboarding";
 import { Placeholder } from "./screens/Placeholder";
+import { Learn } from "./screens/Learn";
 import { Priorities } from "./screens/Priorities";
 import { Upload } from "./screens/Upload";
 
 const PLACEHOLDERS: Record<string, { title: string; blurb: string }> = {
-  learn: { title: "Learn", blurb: "One module: explanation, example, exercise, progressive hints, feedback, reflection and a fresh reassessment." },
   progress: { title: "Progress", blurb: "Your saved progress across diagnostic, modules and reassessment." },
 };
 
@@ -45,6 +45,8 @@ export default function App() {
   const [course, setCourse] = useState<CourseResponse | null>(null);
   // Created once by the explicit "Start diagnostic" click; dropped when a different course is loaded.
   const [student, setStudent] = useState<StudentResponse | null>(null);
+  // The learning module, created by the explicit "Start with …" click on Priorities (or restored on reload).
+  const [module, setModule] = useState<ModuleResponse | null>(null);
   const live = useRef({ profile, course, student });
   live.current = { profile, course, student };
 
@@ -60,17 +62,18 @@ export default function App() {
     let cancelled = false;
     (async () => {
       const saved = loadSession();
-      let p = saved.profile, c: CourseResponse | null = null, s: StudentResponse | null = null;
+      let p = saved.profile, c: CourseResponse | null = null, s: StudentResponse | null = null, m: ModuleResponse | null = null;
       try {
         if (p && saved.courseId) c = await getCourse(saved.courseId);
         if (p && c && saved.studentId) s = await getStudent(saved.studentId, { courseId: c.course_id, profile: p });
+        if (s?.current_module_id) m = await getModule(s.current_module_id);
       } catch {
         // Stale ids (e.g. the server was reset): start over rather than show a broken screen.
-        clearSession(); p = null; c = null; s = null;
+        clearSession(); p = null; c = null; s = null; m = null;
         announce("We couldn't restore your previous session, so we started over.", "assertive");
       }
       if (cancelled) return;
-      setProfile(p); setCourse(c); setStudent(s);
+      setProfile(p); setCourse(c); setStudent(s); setModule(m);
       const wanted = hashStep();
       setStep(wanted && isReachable(wanted, p, c, s) ? wanted : landing(p, c), true);
       setBooting(false);
@@ -118,6 +121,7 @@ export default function App() {
         <Upload
           onCourse={(c) => {
             setStudent((s) => (s?.course_id === c.course_id ? s : null));
+            setModule((m) => (student?.course_id === c.course_id ? m : null));
             setCourse(c);
             setStep("analysis");
           }}
@@ -144,7 +148,17 @@ export default function App() {
           studentId={student.student_id}
           concepts={course.concepts}
           edges={course.edges}
+          module={module}
+          onModule={(m) => { setModule(m); setStep("learn"); }}
           onContinue={() => setStep("learn")}
+        />
+      )}
+      {step === "learn" && student && course && (
+        <Learn
+          key={module?.module_id ?? "none"}
+          module={module}
+          concept={course.concepts.find((c) => c.id === module?.concept_id)}
+          onPriorities={() => setStep("priorities")}
         />
       )}
       {PLACEHOLDERS[step] && <Placeholder {...PLACEHOLDERS[step]} />}

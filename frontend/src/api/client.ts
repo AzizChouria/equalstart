@@ -1,10 +1,11 @@
 // The ONLY place that decides between canned fixtures and the real backend (VITE_FIXTURES=1).
 // Everything else in the app calls these functions and never checks the flag itself,
 // except the UI that must *show* the "Demo fixtures" badge (reads `usingFixtures`).
-import type { CourseQuestion, CourseResponse, CourseSubmission, CreateStudent, DiagnosticResult, NextQuestionResponse, PrioritiesResponse, StudentResponse } from "./course-types";
+import type { CourseQuestion, CourseResponse, CourseSubmission, CreateStudent, DiagnosticResult, ModuleAttemptResult, ModuleResponse, NextQuestionResponse, PrioritiesResponse, StudentResponse } from "./course-types";
 import type { ErrorResponse } from "./types";
 import { FIXTURE_COURSE } from "./fixtures/course";
 import { fixtureAnswer, fixtureCreateStudent, fixtureGetStudent, fixtureNext, fixturePriorities } from "./fixtures/diagnostic";
+import { fixtureAttempt, fixtureCreateModule, fixtureGetModule } from "./fixtures/learning";
 import type { Profile } from "../lib/profile";
 
 export const usingFixtures = import.meta.env.VITE_FIXTURES === "1";
@@ -144,4 +145,42 @@ export async function getPriorities(studentId: string): Promise<PrioritiesRespon
     return fixturePriorities();
   }
   return request<PrioritiesResponse>(`/students/${encodeURIComponent(studentId)}/priorities`);
+}
+
+// ---- Learning module ----
+/** Fixture helpers throw plain Errors tagged with status/code; wrap them like real API errors. */
+function fixtureCall<T>(fn: () => T): T {
+  try {
+    return fn();
+  } catch (e) {
+    const err = e as Error & { status?: number; code?: string };
+    throw new ApiError(err.status ?? 400, { error: err.code ?? "bad_request", message: err.message });
+  }
+}
+
+/** POST /students/{sid}/module — start the practice module for a concept from the priorities. */
+export async function createModule(studentId: string, body: { submission_id: string; concept_id: string }): Promise<ModuleResponse> {
+  if (usingFixtures) {
+    await sleep(500);
+    return fixtureCall(() => fixtureCreateModule(body.concept_id, body.submission_id));
+  }
+  return request<ModuleResponse>(`/students/${encodeURIComponent(studentId)}/module`, json(body));
+}
+
+/** GET /modules/{mid} — resume. */
+export async function getModule(moduleId: string): Promise<ModuleResponse> {
+  if (usingFixtures) {
+    await sleep(300);
+    return fixtureCall(() => fixtureGetModule(moduleId));
+  }
+  return request<ModuleResponse>(`/modules/${encodeURIComponent(moduleId)}`);
+}
+
+/** POST /modules/{mid}/attempt — one practice attempt. A NEW submission_id for every genuinely new attempt. */
+export async function submitAttempt(moduleId: string, sub: CourseSubmission): Promise<ModuleAttemptResult> {
+  if (usingFixtures) {
+    await sleep(500);
+    return fixtureCall(() => fixtureAttempt(moduleId, sub));
+  }
+  return request<ModuleAttemptResult>(`/modules/${encodeURIComponent(moduleId)}/attempt`, json(sub));
 }

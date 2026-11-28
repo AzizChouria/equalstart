@@ -8,6 +8,7 @@ import type {
 } from "../course-types";
 import type { Profile } from "../../lib/profile";
 import { FIXTURE_COURSE } from "./course";
+import { fixtureModuleId } from "./learning";
 
 export const FIXTURE_STUDENT_ID = "fixture-student";
 const KEY = "equalstart.fixture.diagnostic.v1";
@@ -117,12 +118,13 @@ const toStudent = (s: State): StudentResponse => ({
   explanation_lang: s.profile.explanationLang,
   phase: s.current ? "diagnostic" : "learning",
   current_question: s.current ? toQuestion(s.current) : null,
-  current_module_id: null,
+  current_module_id: fixtureModuleId(),
 });
 
 const startState = (courseId: string, profile: Profile): State => {
   const s: State = { support: profile.explanationLang === "fr" ? "fr" : "en", profile, courseId, answers: [], current: "term", submissions: {} };
   save(s);
+  try { window.sessionStorage.removeItem("equalstart.fixture.module.v1"); } catch { /* ignore */ } // a new student starts without a module
   return s;
 };
 
@@ -201,4 +203,10 @@ export function fixturePriorities(): PrioritiesResponse {
       builds_on: prereqs[id].filter((d) => demonstrated.has(d)),
     }));
   return { graph: { nodes }, priorities };
+}
+
+/** The assignment finding's gap type for the stored fixture student, or null if there is no finding yet. */
+export function fixtureAssignmentGap(): GapFinding["gap_type"] | null {
+  const s = load();
+  return s ? assignmentFinding(s.answers)?.gap_type ?? null : null;
 }
