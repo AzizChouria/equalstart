@@ -1,12 +1,14 @@
-// Step 7: your saved progress — what you showed at the start, your practice, your reflection, the fresh
-// question, and what is still left to work on. Everything comes from GET /students/{sid}/progress.
+// Progress combines the saved activities with the same concept states as Priorities.
 import { useEffect, useId, useState } from "react";
-import { getProgress, usingFixtures } from "../api/client";
-import type { CourseConcept, ProgressResponse } from "../api/course-types";
+import { getPriorities, getProgress, usingFixtures } from "../api/client";
+import type { CourseConcept, ModuleResponse, PrioritiesResponse, ProgressResponse } from "../api/course-types";
+import type { PackEdge } from "../api/types";
+import { ConceptGraph } from "../components/ConceptGraph";
 import { Icon } from "../components/Icon";
+import { STATE_CLASS, STATE_LABEL } from "../lib/conceptState";
 import { describeError } from "../lib/errors";
 import { usePrefs } from "../lib/prefs";
-import { btnPrimary, h1, h2, panel } from "../lib/ui";
+import { btnPrimary, btnSecondary, h1, h2, panel } from "../lib/ui";
 
 const when = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 
@@ -21,37 +23,58 @@ function tally(records: { correct: boolean | null }[]) {
 interface Props {
   studentId: string;
   concepts: CourseConcept[];
+  edges: PackEdge[];
+  module: ModuleResponse | null;
   onPriorities: () => void;
   onLearn: () => void;
+  onNewRun: () => void;
 }
 
-export function Progress({ studentId, concepts, onPriorities, onLearn }: Props) {
+export function Progress({ studentId, concepts, edges, module, onPriorities, onLearn, onNewRun }: Props) {
   const uid = useId();
   const { announce } = usePrefs();
-  const [data, setData] = useState<ProgressResponse | undefined>(undefined);
+  const [snapshot, setSnapshot] = useState<{ data: ProgressResponse; graph: PrioritiesResponse["graph"] }>();
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const name = (id: string) => concepts.find((c) => c.id === id)?.label.en ?? id;
 
   useEffect(() => {
     let live = true;
-    setError(null); setData(undefined);
-    getProgress(studentId)
-      .then((d) => live && setData(d))
+    setError(null); setSnapshot(undefined);
+    Promise.all([getProgress(studentId), getPriorities(studentId)])
+      .then(([data, { graph }]) => { if (live) setSnapshot({ data, graph }); })
       .catch((e) => { if (live) { const m = describeError(e); setError(m); announce(m, "assertive"); } });
     return () => { live = false; };
   }, [studentId, attempt, announce]);
 
+  const data = snapshot?.data;
   const reflection = data?.reflections[0];
   const fresh = data?.reassessment.filter((r) => r.correct !== null).at(-1);
-  const moduleConcept = reflection?.concept_id ?? data?.practised[0]?.concept_id ?? data?.reassessment[0]?.concept_id;
+  const moduleConcept = module?.concept_id;
   const byConcept = new Map<string, { correct: boolean | null }[]>();
   data?.initial_evidence.forEach((r) => byConcept.set(r.concept_id, [...(byConcept.get(r.concept_id) ?? []), r]));
+  const states = Object.fromEntries(snapshot?.graph.nodes.map(({ concept_id, state }) => [concept_id, state]) ?? []);
+  const evidence = concepts.map((concept) => {
+    const diagnostic = byConcept.get(concept.id) ?? [];
+    const practice = data?.practised.filter((r) => r.concept_id === concept.id) ?? [];
+    const reassessment = data?.reassessment.filter((r) => r.concept_id === concept.id) ?? [];
+    const graded = reassessment.filter((r) => r.correct !== null).at(-1);
+    const savedReflection = data?.reflections.some((r) => r.concept_id === concept.id);
+    const milestone = graded ? (graded.correct ? "Fresh question passed" : "Fresh question missed")
+      : reassessment.length ? "Fresh question still open"
+      : savedReflection ? "Reflection saved"
+      : practice.length ? "Practice recorded"
+      : concept.id === moduleConcept ? "Module opened"
+      : diagnostic.length ? "Diagnostic recorded"
+      : "No activity yet";
+    return { concept, diagnostic, practice, reassessment, milestone, state: states[concept.id] ?? "not_assessed" as const };
+  });
 
   return (
     <section aria-labelledby={`${uid}-h`}>
       <h1 id={`${uid}-h`} className={h1}>Your progress</h1>
       <p className="mt-2 max-w-prose text-muted">Everything here is what you actually answered and wrote, saved with the time you did it.</p>
+      <button type="button" onClick={onNewRun} className={`mt-3 ${btnSecondary}`}>Try another learner</button>
       {usingFixtures && (
         <p className="mt-3 max-w-3xl rounded-lg border-2 border-warn-line bg-warn-bg px-3 py-2 text-sm font-semibold text-warn-fg" role="note">
           Demo fixture — progress from canned questions, not a real assessment.
@@ -72,6 +95,30 @@ export function Progress({ studentId, concepts, onPriorities, onLearn }: Props) 
       )}
 
       {data && (
+        <>
+        <section aria-labelledby={`${uid}-map`} className="mt-6">
+          <h2 id={`${uid}-map`} className={h2}>Your learning graph</h2>
+          <p className="mb-3 mt-1 max-w-prose text-sm text-muted">
+            Each node shows the current assessment and the latest saved activity. Practice and reflection show what you have worked on.
+            The fresh question updates the assessment for that concept. Arrows show which concepts build on others.
+          </p>
+          <ConceptGraph concepts={concepts} edges={edges} states={states}
+            milestones={Object.fromEntries(evidence.map(({ concept, milestone }) => [concept.id, milestone]))} />
+          <details className="mt-3 rounded-lg border border-line bg-surface p-3">
+            <summary className="cursor-pointer font-semibold">Evidence by concept</summary>
+            <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+              {evidence.map(({ concept, diagnostic, practice, reassessment, milestone, state }) => (
+                <li key={concept.id} className="rounded-lg border border-line p-3">
+                  <h3 className="font-semibold">{concept.label.en}</h3>
+                  <p className="mt-1 text-sm"><span className={`rounded border px-1.5 py-0.5 font-semibold ${STATE_CLASS[state]}`}>{STATE_LABEL[state]}</span> · {milestone}</p>
+                  {diagnostic.length > 0 && <p className="mt-2 text-sm">Diagnostic · {tally(diagnostic)}</p>}
+                  {practice.length > 0 && <p className="text-sm">Practice · {tally(practice)}</p>}
+                  {reassessment.length > 0 && <p className="text-sm">Fresh question · {tally(reassessment)}</p>}
+                </li>
+              ))}
+            </ul>
+          </details>
+        </section>
         <ol className="relative mt-8 ml-4 flex max-w-3xl flex-col gap-6 border-l-2 border-line pl-8">
           <li className={`relative ${panel}`}>
             <span aria-hidden="true" className="absolute -left-[3.05rem] top-6 h-5 w-5 rounded-full border-4 border-bg bg-primary" />
@@ -97,7 +144,8 @@ export function Progress({ studentId, concepts, onPriorities, onLearn }: Props) 
             ) : (
               <p className="mt-2">
                 {data.practised.length} attempt{data.practised.length === 1 ? "" : "s"}: {tally(data.practised)}.
-                {" "}{data.practised.some((r) => r.correct === true) ? "You solved it." : "You used all the hints."}
+                {" "}{data.practised.some((r) => r.correct === true) ? "You solved it." : module?.phase === "practice" ? "Practice is still open." : "Practice finished."}
+                {module?.hints_used != null && ` Hints used: ${module.hints_used} of 3.`}
               </p>
             )}
           </li>
@@ -124,7 +172,7 @@ export function Progress({ studentId, concepts, onPriorities, onLearn }: Props) 
                 </p>
                 <p className="mt-1 text-sm text-muted">Answered {when(fresh.recorded_at)}, on a new question with no hints.</p>
               </>
-            ) : <p className="mt-2 text-muted">Not answered yet.</p>}
+            ) : <p className="mt-2 text-muted">{data.reassessment.length ? "Your answer could not be evaluated. The question is still open." : "Not answered yet."}</p>}
           </li>
 
           <li className={`relative ${panel}`}>
@@ -143,6 +191,7 @@ export function Progress({ studentId, concepts, onPriorities, onLearn }: Props) 
             </div>
           </li>
         </ol>
+        </>
       )}
     </section>
   );

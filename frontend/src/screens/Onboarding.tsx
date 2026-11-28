@@ -20,9 +20,10 @@ const splitOther = (s: string) => s.split(",").map((x) => x.trim()).filter(Boole
 interface Props {
   initial: Profile | null;
   onDone: (p: Profile) => void;
+  courseTitle?: string;
 }
 
-export function Onboarding({ initial, onDone }: Props) {
+export function Onboarding({ initial, onDone, courseTitle }: Props) {
   const uid = useId();
   const { announce } = usePrefs();
   const [background, setBackground] = useState(initial?.background ?? "");
@@ -154,8 +155,9 @@ export function Onboarding({ initial, onDone }: Props) {
         </fieldset>
 
         <div>
+          {courseTitle && <p className="mb-2 text-sm text-muted">Course for this learner · {courseTitle}</p>}
           <button type="submit" className={`w-full sm:w-auto ${btnPrimary}`}>
-            Continue to upload
+            {courseTitle ? "Continue with this course" : "Continue to upload"}
           </button>
         </div>
       </form>

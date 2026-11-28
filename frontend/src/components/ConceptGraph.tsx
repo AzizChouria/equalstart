@@ -12,7 +12,7 @@ const NODE_H = 78;
 const GAP_X = 90;
 const GAP_Y = 36;
 
-type ConceptNodeData = { label: string; sub: string; state: ConceptStateName; role: CourseConcept["role"] };
+type ConceptNodeData = { label: string; sub: string; state: ConceptStateName; milestone?: string };
 
 function ConceptNode({ data }: NodeProps<Node<ConceptNodeData>>) {
   return (
@@ -24,6 +24,7 @@ function ConceptNode({ data }: NodeProps<Node<ConceptNodeData>>) {
         <Icon name={STATE_ICON[data.state]} size={14} />
         {STATE_LABEL[data.state]}
       </div>
+      {data.milestone && <div className="mt-1 border-t pt-1 text-xs">{data.milestone}</div>}
       <Handle type="source" position={Position.Right} isConnectable={false} />
     </div>
   );
@@ -56,10 +57,12 @@ interface Props {
   concepts: CourseConcept[];
   edges: PackEdge[];
   states?: Record<string, ConceptStateName>;
+  milestones?: Record<string, string>;
 }
 
-export function ConceptGraph({ concepts, edges, states = {} }: Props) {
+export function ConceptGraph({ concepts, edges, states = {}, milestones }: Props) {
   const { nodes, flowEdges, height } = useMemo(() => {
+    const nodeHeight = milestones ? NODE_H + 28 : NODE_H;
     const layer = layers(concepts, edges);
     const byLayer = new Map<number, CourseConcept[]>();
     for (const c of concepts) {
@@ -67,16 +70,16 @@ export function ConceptGraph({ concepts, edges, states = {} }: Props) {
       byLayer.set(l, [...(byLayer.get(l) ?? []), c]);
     }
     const tallest = Math.max(...[...byLayer.values()].map((v) => v.length), 1);
-    const colHeight = tallest * NODE_H + (tallest - 1) * GAP_Y;
+    const colHeight = tallest * nodeHeight + (tallest - 1) * GAP_Y;
     const ns: Node<ConceptNodeData>[] = [];
     for (const [l, cs] of byLayer) {
-      const h = cs.length * NODE_H + (cs.length - 1) * GAP_Y;
+      const h = cs.length * nodeHeight + (cs.length - 1) * GAP_Y;
       cs.forEach((c, i) =>
         ns.push({
           id: c.id,
           type: "concept",
-          position: { x: l * (NODE_W + GAP_X), y: (colHeight - h) / 2 + i * (NODE_H + GAP_Y) },
-          data: { label: c.label.en, sub: c.label.de, state: states[c.id] ?? "not_assessed", role: c.role },
+          position: { x: l * (NODE_W + GAP_X), y: (colHeight - h) / 2 + i * (nodeHeight + GAP_Y) },
+          data: { label: c.label.en, sub: c.label.de, state: states[c.id] ?? "not_assessed", milestone: milestones?.[c.id] },
           draggable: false,
           selectable: false,
           focusable: false,
@@ -91,12 +94,12 @@ export function ConceptGraph({ concepts, edges, states = {} }: Props) {
       style: { strokeWidth: 2 },
     }));
     return { nodes: ns, flowEdges: es, height: Math.min(Math.max(colHeight + 60, 260), 520) };
-  }, [concepts, edges, states]);
+  }, [concepts, edges, milestones, states]);
 
   return (
     <div
       role="img"
-      aria-label={`Dependency graph of ${concepts.length} concepts. Arrows point from a prerequisite to the concept that builds on it. The same information is listed in the concept cards under “Builds on”.`}
+      aria-label={`Dependency graph of ${concepts.length} concepts. Arrows point from a prerequisite to the concept that builds on it.`}
       className="overflow-hidden rounded-xl border border-line bg-surface"
       style={{ height }}
     >

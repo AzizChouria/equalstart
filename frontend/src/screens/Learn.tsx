@@ -1,7 +1,7 @@
 // Step 6: the learning module — practice with progressive hints → reflection → a fresh reassessment question.
 // The phase comes from the server (module.phase); this screen only renders it. Answers never reach the browser.
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
-import { getModule, submitAttempt, submitReassessment, submitReflection, usingFixtures } from "../api/client";
+import { getProgress, submitAttempt, submitReassessment, submitReflection, usingFixtures } from "../api/client";
 import type { CourseConcept, CourseQuestion, ModuleAttemptResult, ModuleResponse, ReassessmentResult } from "../api/course-types";
 import { AnswerInput } from "../components/AnswerInput";
 import { Icon } from "../components/Icon";
@@ -39,13 +39,20 @@ interface Props {
   concept: CourseConcept | undefined;
   onPriorities: () => void;
   onProgress: () => void;
+  onNewRun: () => void;
+  onModuleChange: (module: ModuleResponse) => void;
 }
 
-export function Learn({ module: initial, concept, onPriorities, onProgress }: Props) {
+const stage = {
+  practice: "Practice is open. Enter your answer under Your turn.",
+  reflect: "Practice is finished. Write your reflection to unlock a fresh question.",
+  reassess: "Your reflection is saved. Answer the fresh question below.",
+  done: "This module is complete. Open Progress to review your results or try another learner.",
+};
+
+export function Learn({ module: mod, concept, onPriorities, onProgress, onNewRun, onModuleChange }: Props) {
   const uid = useId();
   const { announce } = usePrefs();
-  const [mod, setMod] = useState<ModuleResponse | null>(initial);
-  const [loadError, setLoadError] = useState<string | null>(null);
 
   // Practice
   const [answer, setAnswer] = useState("");
@@ -54,19 +61,20 @@ export function Learn({ module: initial, concept, onPriorities, onProgress }: Pr
   const [pending, setPending] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [last, setLast] = useState<ModuleAttemptResult | null>(null);
-  const [hints, setHints] = useState<string[]>(() => (initial ? loadHints(initial.module_id) : []));
+  const [hints, setHints] = useState<string[]>(() => (mod ? loadHints(mod.module_id) : []));
   // Reflection
   const [reflection, setReflection] = useState("");
   const [reflectError, setReflectError] = useState<string | null>(null);
   const [reflecting, setReflecting] = useState(false);
   const [ack, setAck] = useState<string | null>(null);
   // Reassessment
-  const [reQuestion, setReQuestion] = useState<CourseQuestion | null>(initial?.reassessment ?? null);
+  const reQuestion = mod?.reassessment;
   const [reAnswer, setReAnswer] = useState("");
   const [reFieldError, setReFieldError] = useState<string | null>(null);
   const [reassessing, setReassessing] = useState(false);
   const [reError, setReError] = useState<string | null>(null);
   const [reResult, setReResult] = useState<ReassessmentResult | null>(null);
+  const [savedGrade, setSavedGrade] = useState<boolean | undefined>();
 
   // A new submission_id for every genuinely new submit (the backend replays the old result for a reused id);
   // reused only when the SAME payload is retried after an error.
@@ -77,34 +85,39 @@ export function Learn({ module: initial, concept, onPriorities, onProgress }: Pr
   const reflectInput = useRef<HTMLTextAreaElement>(null);
   const reassessInput = useRef<HTMLInputElement>(null);
   const reassessHeading = useRef<HTMLHeadingElement>(null);
+  const completeHeading = useRef<HTMLHeadingElement>(null);
 
-  // Always ask the server for the current phase (and the fresh question once it exists).
-  const moduleId = initial?.module_id;
+  const moduleId = mod?.module_id;
+  const studentId = mod?.student_id;
+  const reassessmentId = reQuestion?.question_id;
   useEffect(() => {
-    if (!moduleId) return;
+    if (!studentId || !reassessmentId) return;
     let live = true;
-    getModule(moduleId)
-      .then((m) => { if (live) { setMod(m); setReQuestion(m.reassessment ?? null); } })
-      .catch((e) => { if (live) { const msg = describeError(e); setLoadError(msg); announce(msg, "assertive"); } });
+    // A reload restores the module from the server; fetch its saved summaries as well.
+    getProgress(studentId)
+      .then((progress) => {
+        if (!live) return;
+        const saved = progress.reflections.find((r) => r.module_id === moduleId);
+        if (saved) setReflection(saved.text);
+        const grade = progress.reassessment.find((r) => r.question_id === reassessmentId && r.correct !== null);
+        if (grade?.correct != null) setSavedGrade(grade.correct);
+      })
+      .catch(() => { /* Saved summaries are optional for answering the current question. */ });
     return () => { live = false; };
-  }, [moduleId, announce]);
+  }, [moduleId, studentId, reassessmentId]);
 
-  if (!initial || !mod) {
+  if (!mod) {
     return (
       <section aria-labelledby={`${uid}-h`}>
         <h1 id={`${uid}-h`} className={h1}>Learn</h1>
-        {!initial ? (
-          <>
-            <p className="mt-2 max-w-prose text-muted">Pick a concept from your priorities to start its learning module.</p>
-            <button type="button" onClick={onPriorities} className={`mt-6 ${btnSecondary}`}>Back to priorities</button>
-          </>
-        ) : loadError ? <p className="mt-4 max-w-2xl rounded-xl border border-danger-fg bg-danger-bg px-4 py-3 font-semibold text-danger-fg" role="alert">{loadError}</p>
-        : <p className="mt-4 text-muted" role="status">Loading your module…</p>}
+        <p className="mt-2 max-w-prose text-muted">Pick a concept from your priorities to start its learning module.</p>
+        <button type="button" onClick={onPriorities} className={`mt-6 ${btnSecondary}`}>Back to priorities</button>
       </section>
     );
   }
 
-  const q = mod.challenge;
+  const current = mod;
+  const q = current.challenge;
   const phase = order[mod.phase];
   const name = concept?.label.en ?? mod.concept_id;
   const german = concept?.label.de;
@@ -137,11 +150,11 @@ export function Learn({ module: initial, concept, onPriorities, onProgress }: Pr
       practiceSub.current = null; // the next attempt is a new one, even with the same answer
       setLast(r);
       if (r.hint_md) setHints((h) => { const next = [...h, r.hint_md as string]; saveHints(mid, next); return next; });
+      onModuleChange({ ...current, phase: r.next === "reflect" ? "reflect" : "practice", hints_used: r.hints_used });
       if (r.next === "reflect") {
-        setMod((m) => (m ? { ...m, phase: "reflect", hints_used: r.hints_used } : m));
         window.setTimeout(() => reflectInput.current?.focus(), 0);
       } else { setAnswer(""); window.setTimeout(() => practiceInput.current?.focus(), 0); }
-      announce(r.correct === true ? "Correct. Next, write a short reflection." : r.correct === false ? "Not quite yet. A hint is shown." : "We couldn't evaluate that answer.");
+      announce(r.next === "reflect" ? "Practice finished. Next, write a short reflection." : r.correct === false ? "Not quite yet. A hint is shown." : "We couldn't evaluate that answer.");
     } catch (err) {
       const m = describeError(err);
       setSubmitError(m); announce(m, "assertive");
@@ -160,8 +173,7 @@ export function Learn({ module: initial, concept, onPriorities, onProgress }: Pr
     try {
       const r = await submitReflection(mid, { submission_id: reflectSub.current.id, text });
       setAck(r.ack_md);
-      setReQuestion(r.reassessment);
-      setMod((m) => (m ? { ...m, phase: "reassess", reassessment: r.reassessment } : m));
+      onModuleChange({ ...current, phase: "reassess", reassessment: r.reassessment });
       announce("Reflection saved. A fresh question is ready.");
       window.setTimeout(() => reassessHeading.current?.focus(), 0);
     } catch (err) {
@@ -188,8 +200,9 @@ export function Learn({ module: initial, concept, onPriorities, onProgress }: Pr
         reassessSub.current = null; // ungradeable: the same question stays open, a changed answer gets a new id
         announce("We couldn't evaluate that answer. The same question is still open.");
       } else {
-        setMod((m) => (m ? { ...m, phase: "done" } : m));
+        onModuleChange({ ...current, phase: "done" });
         announce(r.correct ? "Correct. The module is complete." : "Not quite yet. The module is complete.");
+        window.setTimeout(() => completeHeading.current?.focus(), 0);
       }
     } catch (err) {
       const m = describeError(err);
@@ -201,11 +214,16 @@ export function Learn({ module: initial, concept, onPriorities, onProgress }: Pr
 
   const practiceDone = phase > order.practice;
   const reflectSaved = phase > order.reflect;
+  const complete = phase === order.done;
+  const grade = reResult?.correct ?? savedGrade;
+  const Practice = practiceDone ? "div" : "form";
 
   return (
     <section aria-labelledby={`${uid}-h`}>
       <h1 id={`${uid}-h`} className={`${h1} break-words`}>Learn: {name}</h1>
       {german && <p className="text-muted" lang="de">{german}</p>}
+      <p className="mt-3 max-w-3xl rounded-lg border border-line bg-primary-soft px-4 py-3 font-semibold">{stage[mod.phase]}</p>
+      {!complete && <button type="button" onClick={onProgress} disabled={pending || reflecting || reassessing} className={`mt-3 ${btnSecondary}`}>View progress so far</button>}
       {usingFixtures && (
         <p className="mt-3 max-w-3xl rounded-lg border-2 border-warn-line bg-warn-bg px-3 py-2 text-sm font-semibold text-warn-fg" role="note">
           Demo fixture — canned explanation, exercises and hints, not a real assessment.
@@ -237,21 +255,23 @@ export function Learn({ module: initial, concept, onPriorities, onProgress }: Pr
         </div>
 
         {/* 1 · Practice */}
-        <form onSubmit={submitPractice} noValidate className={panel}>
+        <Practice {...(!practiceDone ? { onSubmit: submitPractice, noValidate: true } : {})} className={panel}>
           <h2 className={`${h2} !text-lg`}>1 · Your turn</h2>
-          <div className="mt-2 text-lg leading-snug" lang={q.lang}><Markdown text={q.prompt_md} /></div>
-          <div className="mt-4">
-            <AnswerInput question={q} value={answer} onChange={(v) => { setAnswer(v); setFieldError(null); }} disabled={pending || practiceDone} error={fieldError} inputRef={practiceInput} />
-          </div>
-          <div className="mt-4">
-            <label htmlFor={`${uid}-why`} className="font-semibold">How did you get there? <span className="font-normal text-muted">(optional)</span></label>
-            <textarea id={`${uid}-why`} name="reasoning" autoComplete="off" rows={2} value={reasoning} disabled={pending || practiceDone}
-              onChange={(e) => setReasoning(e.target.value)} className={`mt-1 ${field}`} />
-          </div>
           {!practiceDone && (
-            <button type="submit" disabled={pending} className={`mt-5 ${btnPrimary}`}>{pending ? "Checking…" : last ? "Try again" : "Submit answer"}</button>
+            <>
+              <div className="mt-2 text-lg leading-snug" lang={q.lang}><Markdown text={q.prompt_md} /></div>
+              <div className="mt-4">
+                <AnswerInput question={q} value={answer} onChange={(v) => { setAnswer(v); setFieldError(null); }} disabled={pending} error={fieldError} inputRef={practiceInput} />
+              </div>
+              <div className="mt-4">
+                <label htmlFor={`${uid}-why`} className="font-semibold">How did you get there? <span className="font-normal text-muted">(optional)</span></label>
+                <textarea id={`${uid}-why`} name="reasoning" autoComplete="off" rows={2} value={reasoning} disabled={pending}
+                  onChange={(e) => setReasoning(e.target.value)} className={`mt-1 ${field}`} />
+              </div>
+              <button type="submit" disabled={pending} className={`mt-5 ${btnPrimary}`}>{pending ? "Checking…" : last ? "Try again" : "Submit answer"}</button>
+              {submitError && <p className="mt-3 rounded-lg border border-danger-fg bg-danger-bg px-3 py-2 font-semibold text-danger-fg" role="alert">{submitError}</p>}
+            </>
           )}
-          {submitError && <p className="mt-3 rounded-lg border border-danger-fg bg-danger-bg px-3 py-2 font-semibold text-danger-fg" role="alert">{submitError}</p>}
           {last && <ResultBox correct={last.correct}><Markdown text={last.feedback_md} /></ResultBox>}
           {hints.length > 0 && (
             <div className="mt-4">
@@ -267,10 +287,10 @@ export function Learn({ module: initial, concept, onPriorities, onProgress }: Pr
             </div>
           )}
           {practiceDone && <p className="mt-4 flex items-center gap-2 text-sm font-semibold"><Icon name="check" size={18} />Practice finished</p>}
-        </form>
+        </Practice>
 
         {/* 2 · Reflection */}
-        {practiceDone && (
+        {practiceDone && !reflectSaved && (
           <form onSubmit={submitReflectionForm} noValidate className={panel}>
             <h2 className={`${h2} !text-lg`}>2 · Explain it in your own words</h2>
             <p className="mt-2 text-muted">What rule did you use? A sentence or two is enough.</p>
@@ -282,7 +302,7 @@ export function Learn({ module: initial, concept, onPriorities, onProgress }: Pr
               autoComplete="off"
               rows={3}
               value={reflection}
-              disabled={reflecting || reflectSaved}
+              disabled={reflecting}
               onChange={(e) => { setReflection(e.target.value); setReflectError(null); }}
               aria-invalid={reflectError ? true : undefined}
               aria-describedby={reflectError ? `${uid}-rerr` : undefined}
@@ -290,45 +310,47 @@ export function Learn({ module: initial, concept, onPriorities, onProgress }: Pr
               className={`mt-1 ${field}`}
             />
             {reflectError && <p id={`${uid}-rerr`} className="mt-2 rounded-lg border border-danger-fg bg-danger-bg px-3 py-2 text-sm font-semibold text-danger-fg" role="alert">{reflectError}</p>}
-            {!reflectSaved && (
-              <button type="submit" disabled={reflecting} className={`mt-4 ${btnPrimary}`}>{reflecting ? "Saving…" : "Save reflection"}</button>
-            )}
-            {reflectSaved && (
-              <p className="mt-4 flex items-center gap-2 text-sm font-semibold" role="status">
-                <Icon name="check" size={18} />{ack ? <span className="font-normal"><Markdown text={ack} /></span> : "Reflection saved."}
-              </p>
-            )}
+            <button type="submit" disabled={reflecting} className={`mt-4 ${btnPrimary}`}>{reflecting ? "Saving…" : "Save reflection"}</button>
           </form>
+        )}
+        {reflectSaved && (
+          <div className={panel}>
+            <h2 className={`${h2} !text-lg`}>2 · Reflection saved</h2>
+            {reflection && <blockquote className="mt-2 whitespace-pre-wrap break-words text-muted">{reflection}</blockquote>}
+            {ack && <div className="mt-2"><Markdown text={ack} /></div>}
+          </div>
         )}
 
         {/* 3 · Fresh reassessment */}
-        {reflectSaved && reQuestion && (
+        {reflectSaved && !complete && reQuestion && (
           <form onSubmit={submitReassess} noValidate className={panel}>
             <h2 ref={reassessHeading} tabIndex={-1} className={`${h2} !text-lg`}>3 · A fresh question</h2>
             <p className="mt-1 text-sm text-muted">A new question on the same idea — no hints this time.</p>
             <div className="mt-3 text-lg leading-snug" lang={reQuestion.lang}><Markdown text={reQuestion.prompt_md} /></div>
             <div className="mt-4">
-              <AnswerInput question={reQuestion} value={reAnswer} onChange={(v) => { setReAnswer(v); setReFieldError(null); }} disabled={reassessing || phase === order.done} error={reFieldError} inputRef={reassessInput} />
+              <AnswerInput question={reQuestion} value={reAnswer} onChange={(v) => { setReAnswer(v); setReFieldError(null); }} disabled={reassessing} error={reFieldError} inputRef={reassessInput} />
             </div>
-            {phase !== order.done && (
-              <button type="submit" disabled={reassessing} className={`mt-5 ${btnPrimary}`}>{reassessing ? "Checking…" : "Submit answer"}</button>
-            )}
+            <button type="submit" disabled={reassessing} className={`mt-5 ${btnPrimary}`}>{reassessing ? "Checking…" : "Submit answer"}</button>
             {reError && <p className="mt-3 rounded-lg border border-danger-fg bg-danger-bg px-3 py-2 font-semibold text-danger-fg" role="alert">{reError}</p>}
             {reResult && <ResultBox correct={reResult.correct}><Markdown text={reResult.feedback_md} /></ResultBox>}
           </form>
         )}
 
         {/* Done */}
-        {phase === order.done && (
+        {complete && (
           <div className="rounded-xl border-2 border-primary bg-primary-soft p-5">
-            <h2 className={`${h2} !text-lg`}>Module complete</h2>
-            {reResult && (
+            <h2 ref={completeHeading} tabIndex={-1} className={`${h2} !text-lg`}>Module complete</h2>
+            {grade !== undefined && (
               <p className="mt-2 flex items-center gap-2 font-semibold">
-                <Icon name={reResult.concept_state.state === "demonstrated" ? "check" : "alert"} size={20} />
-                {name}: {reResult.concept_state.state === "demonstrated" ? "Demonstrated" : "Needs practice"}
+                <Icon name={grade ? "check" : "alert"} size={20} />
+                {name}: {grade ? "Demonstrated" : "Needs practice"}
               </p>
             )}
-            <button type="button" onClick={onProgress} className={`mt-4 ${btnPrimary}`}>See your progress</button>
+            {reResult && <div className="mt-2"><Markdown text={reResult.feedback_md} /></div>}
+            <div className="mt-4 flex flex-wrap gap-3">
+              <button type="button" onClick={onProgress} className={btnPrimary}>See your progress</button>
+              <button type="button" onClick={onNewRun} className={btnSecondary}>Try another learner</button>
+            </div>
           </div>
         )}
       </div>
