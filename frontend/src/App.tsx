@@ -27,11 +27,14 @@ const isReachable = (id: StepId, p: Profile | null, c: CourseResponse | null, s:
   if (id === "onboarding") return true;
   if (id === "upload") return p !== null;
   if (id === "analysis") return p !== null && c !== null;
-  return p !== null && c !== null && s !== null; // diagnostic and later need a student
+  if (id === "diagnostic") return p !== null && c !== null && s !== null;
+  // Priorities, Learn and Progress open only once the diagnostic is finished (the backend refuses a module before that).
+  return p !== null && c !== null && s !== null && s.phase !== "diagnostic";
 };
 
 /** The furthest sensible step to land on when there is no (valid) hash. */
-const landing = (p: Profile | null, c: CourseResponse | null): StepId => (c ? "analysis" : p ? "upload" : "onboarding");
+const landing = (p: Profile | null, c: CourseResponse | null, s: StudentResponse | null = null): StepId =>
+  s ? (s.phase === "diagnostic" ? "diagnostic" : "priorities") : c ? "analysis" : p ? "upload" : "onboarding";
 
 export default function App() {
   const { announce } = usePrefs();
@@ -71,7 +74,7 @@ export default function App() {
       if (cancelled) return;
       setProfile(p); setCourse(c); setStudent(s); setModule(m);
       const wanted = hashStep();
-      setStep(wanted && isReachable(wanted, p, c, s) ? wanted : landing(p, c), true);
+      setStep(wanted && isReachable(wanted, p, c, s) ? wanted : landing(p, c, s), true);
       setBooting(false);
     })();
     return () => { cancelled = true; };
@@ -89,7 +92,7 @@ export default function App() {
       const { profile: p, course: c, student: s } = live.current;
       const wanted = hashStep();
       if (wanted && isReachable(wanted, p, c, s)) setStepState(wanted);
-      else setStep(landing(p, c), true);
+      else setStep(landing(p, c, s), true);
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
@@ -136,7 +139,11 @@ export default function App() {
         <Diagnostic
           student={student}
           conceptLabels={Object.fromEntries(course.concepts.map((c) => [c.id, c.label.en]))}
-          onDone={() => setStep("priorities")}
+          onDone={() => {
+            // The server moved the student on when the last question was answered; mirror that here.
+            setStudent((s) => (s && s.phase === "diagnostic" ? { ...s, phase: "learning", current_question: null } : s));
+            setStep("priorities");
+          }}
         />
       )}
       {step === "priorities" && student && course && (
