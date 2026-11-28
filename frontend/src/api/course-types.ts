@@ -34,7 +34,7 @@ export interface CourseResponse extends CourseAnalysis {
   analyzed_at: string;
   session_cost_eur: number;
 }
-export interface CourseFocus { target: string; prerequisite: string; reason: string }
+export interface CourseFocus { target: string; prerequisite: string; reason: string; searchTerms?: string[] }
 export interface Accessibility { font_scale?: number; high_contrast?: boolean }
 export interface CreateStudent {
   course_id: string;
@@ -129,7 +129,7 @@ export interface MentorRun {
   id: string;
   subject: string;
   source: "reviewed" | "ai";
-  prerequisites: { subject: string; reason: string }[];
+  prerequisites: { subject: string; reason: string; search_terms?: string[] }[];
   question: { id: MentorQuestionId; prompt: string; choices: string[]; language: string } | null;
   evidence: { question_id: MentorQuestionId; correct: boolean }[];
   review_topic: string | null;

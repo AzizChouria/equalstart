@@ -118,8 +118,10 @@ class Router:
         tier = mode["models"][role]
         if db.session_cost(self.database, session_id) > mode["budget_eur_per_session"]:
             tier = {"large": "mid", "mid": "small", "small": "small"}[tier]
-        mock_mode = os.getenv("MOCK_LLM") == "1" or os.getenv("LLM_PROVIDER") == "mock"
-        providers = ["mock"] if mock_mode else (["openrouter"] if os.getenv("LLM_PROVIDER") == "openrouter" else ["bedrock", "openrouter"])
+        default_provider = os.getenv("LLM_PROVIDER", "bedrock")
+        mock_mode = os.getenv("MOCK_LLM") == "1" or default_provider == "mock"
+        preferred = mode.get("provider") or default_provider
+        providers = ["mock"] if mock_mode else (["openrouter"] if preferred == "openrouter" else ["bedrock", "openrouter"])
         for provider in providers:
             if provider == "mock":
                 if mock is None:

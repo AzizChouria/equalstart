@@ -146,7 +146,7 @@ export function Mentor() {
     <div>
       <button type="button" disabled={busy} className={`mb-5 ${btnSecondary}`} onClick={() => { uploadToken.current++; setUploadIndex(null); }}>Back to my readiness plan</button>
       <Upload focus={{ target: run.subject, prerequisite: run.prerequisites[uploadIndex].subject,
-        reason: run.prerequisites[uploadIndex].reason }} onCourse={async (course) => {
+        reason: run.prerequisites[uploadIndex].reason, searchTerms: run.prerequisites[uploadIndex].search_terms }} onCourse={async (course) => {
         if (uploadToken.current !== uploadIndexToken) return;
         if (await update(() => attachMentorMaterial(run.id, uploadIndex, course.course_id))) setMaterial(course);
         setUploadIndex(null);

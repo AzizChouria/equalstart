@@ -74,7 +74,14 @@ export async function uploadCourse(file: File, opts: { useCached?: boolean; focu
   }
   const form = new FormData();
   form.append("pdf", file);
-  const params = new URLSearchParams(opts.focus ? { ...opts.focus } : {});
+  const params = new URLSearchParams();
+  if (opts.focus) {
+    const { target, prerequisite, reason, searchTerms } = opts.focus;
+    params.set("target", target);
+    params.set("prerequisite", prerequisite);
+    params.set("reason", reason);
+    searchTerms?.forEach((term) => params.append("search_term", term));
+  }
   if (opts.useCached) params.set("use_cached", "true");
   const query = params.toString();
   return request<CourseResponse>(`/courses${query ? "?" + query : ""}`, { method: "POST", body: form });

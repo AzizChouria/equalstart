@@ -374,9 +374,13 @@ class MentorGoal(CourseModel):
     subject: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=120)]
 
 
+MentorSearchTerm = Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=64)]
+
+
 class MentorPrerequisite(CourseModel):
     subject: str = Field(min_length=2, max_length=80)
     reason: str = Field(min_length=10, max_length=260)
+    search_terms: list[MentorSearchTerm] = Field(default_factory=list, max_length=8)
 
 
 class MentorPlan(CourseModel):

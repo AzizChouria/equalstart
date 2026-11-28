@@ -16,7 +16,8 @@ them. TypeScript mirrors are in frontend/src/api/course-types.ts, re-exported by
 
 Uploads are synchronous and bounded to 8 MiB, 20 pages and 40000 extracted characters.
 Mentor uploads pass `target` and `prerequisite` query parameters, with an optional
-`reason`. This entry point accepts selectable-text PDFs up to 1,000 pages and 50 MiB.
+`reason` and repeated `search_term` values generated when the mentor made the plan.
+This entry point accepts selectable-text PDFs up to 1,000 pages and 50 MiB.
 For long documents, the server chooses up to 24 relevant passages. `page_count`
 reports the full PDF length and `analyzed_pages` lists the original PDF pages sent
 for analysis. Same-file recovery for a long document requires the same target and
@@ -119,6 +120,8 @@ Progress returns recorded response IDs and timestamps. The reflection record has
 
 The configured provider suggests three to four prerequisites for every new plan. Java and
 Machine learning can offer a reviewed assessment when the generated list includes its topic.
+Planning also generates multilingual search terms per prerequisite for long-PDF retrieval.
+`MENTOR_FAST_PROVIDER` can override the provider for planning and long-PDF analysis.
 Saved plans retain their original prerequisite lists. Pass an existing course ID
 to attach an analyzed PDF by prerequisite index. A material-based check uses an evidenced taught
 concept tied to a concrete task in the target course. The foundation question samples the same

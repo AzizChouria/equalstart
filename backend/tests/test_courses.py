@@ -4,7 +4,7 @@ from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
 from app.course_schemas import CourseAnalysis
-from app.courses import AnalysisDraft, SearchTerms, extract_pdf, resolve_evidence, validate_analysis
+from app.courses import AnalysisDraft, FocusedAnalysisDraft, SearchTerms, extract_pdf, resolve_evidence, validate_analysis
 from app.llm import Router, LLMUnavailable
 from app.main import create_app
 
@@ -123,8 +123,12 @@ def test_missing_generated_title_uses_neutral_display_title():
     assert resolve_evidence(draft, evidence).title == "Uploaded course material"
 
 
-def test_long_mentor_upload_finds_late_pages_and_scopes_cache(tmp_path, monkeypatch):
+@pytest.mark.parametrize("preplanned", [False, True])
+def test_long_mentor_upload_finds_late_pages_and_scopes_cache(tmp_path, monkeypatch, preplanned):
     context = {"target": "Machine learning", "prerequisite": "Linear algebra", "reason": "Learn how vectors encode data."}
+    if preplanned:
+        context["search_term"] = ["dot product", "Skalarprodukt", "Vektoren"]
+    monkeypatch.setenv("MENTOR_FAST_PROVIDER", "bedrock")
     with pymupdf.open() as document:
         for number in range(1, 501):
             page = document.new_page()
@@ -141,16 +145,18 @@ def test_long_mentor_upload_finds_late_pages_and_scopes_cache(tmp_path, monkeypa
 
     def call(self, role, messages, mode, result_type, session_id, **kwargs):
         calls.append(result_type)
+        assert mode["provider"] == "bedrock"
         if result_type is SearchTerms:
             assert messages["focus"]["prerequisite"] == "Linear algebra"
             return SearchTerms(terms=["dot product", "Skalarprodukt", "Vektoren"])
         selected = messages["pages"]
         assert [page["pdf_page"] for page in selected] == [482]
         passage = selected[0]["passages"][0]
+        assert passage["id"] == 1
         assert "Skalarprodukt" in passage["text"]
-        payload = analysis().model_dump()
+        payload = analysis().model_dump(exclude={"terms", "edges"})
         payload["concepts"][0]["evidence"] = [passage["id"]]
-        value = AnalysisDraft.model_validate(payload)
+        value = FocusedAnalysisDraft.model_validate(payload)
         kwargs["validate"](value)
         return value
 
@@ -168,4 +174,4 @@ def test_long_mentor_upload_finds_late_pages_and_scopes_cache(tmp_path, monkeypa
     assert evidence["pdf_page"] == 482 and evidence["source_slide"] == 470
     assert upload({**context, "use_cached": True, "target": "Computer graphics"}).status_code == 404
     assert upload({**context, "use_cached": True}).raise_for_status().json()["course_id"] == result["course_id"]
-    assert calls == [SearchTerms, AnalysisDraft]
+    assert calls == ([FocusedAnalysisDraft] if preplanned else [SearchTerms, FocusedAnalysisDraft])

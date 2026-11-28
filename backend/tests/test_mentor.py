@@ -18,7 +18,8 @@ def test_retention_transfer_and_fresh_check(tmp_path, monkeypatch, target, found
     def provide(self, role, messages, mode, result_type, session_id, *, validate):
         assert role == "readiness_mentor" and messages["target"] == target
         assert result_type is MentorPlan
-        result = result_type(prerequisites=[{"subject": name, "reason": "A provider-supplied prerequisite reason."}
+        result = result_type(prerequisites=[{"subject": name, "reason": "A provider-supplied prerequisite reason.",
+                                           "search_terms": ["variables", "Skalarprodukt"]}
                                            for name in names])
         validate(result)
         return result
@@ -27,6 +28,7 @@ def test_retention_transfer_and_fresh_check(tmp_path, monkeypatch, target, found
     plan = client.post("/api/mentor", json={"subject": target}).raise_for_status().json()
     url = "/api/mentor/" + plan["id"]
     assert plan["source"] == "ai" and [p["subject"] for p in plan["prerequisites"]] == names
+    assert plan["prerequisites"][1]["search_terms"] == ["variables", "Skalarprodukt"]
     assert plan["assessment_source"] == "reviewed" and plan["assessment_index"] == 1
     assert plan["question"]["id"] == "foundation"
     assert ("linear model" if target == "Machine learning" else "Java") in plan["question"]["prompt"]
@@ -90,7 +92,8 @@ def test_generated_plan_checks_material_and_preserves_verified_excerpt(tmp_path,
                 draft[stage] = {"prompt": f"Which statement applies in this {stage} question?",
                                 "choices": ["One", "Two", "Three"], "answer": 1}
         else:
-            draft = {"prerequisites": [{"subject": name, "reason": "This connects directly to the target course."}
+            draft = {"prerequisites": [{"subject": name, "reason": "This connects directly to the target course.",
+                                        "search_terms": ["variables", "tracing"]}
                                        for name in ("Programming", "Functions", "Control flow")]}
         result = result_type.model_validate(draft)
         validate(result)
