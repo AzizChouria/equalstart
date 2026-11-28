@@ -4,7 +4,7 @@
 // follow it. The real backend keeps answers private — they live here only because fixture mode has no server.
 // State is kept in sessionStorage so a reload resumes the same fixture student.
 import type {
-  CourseQuestion, CourseSubmission, DiagnosticResult, GapFinding, StudentResponse,
+  CourseQuestion, CourseSubmission, DiagnosticResult, GapFinding, PrioritiesResponse, Priority, StudentResponse,
 } from "../course-types";
 import type { Profile } from "../../lib/profile";
 import { FIXTURE_COURSE } from "./course";
@@ -165,4 +165,40 @@ export function fixtureAnswer(sub: CourseSubmission): DiagnosticResult {
   s.submissions[sub.submission_id] = result;
   save(s);
   return result;
+}
+
+/** GET /priorities: concepts that need practice, in dependency order (prerequisites first), with the
+ *  demonstrated direct prerequisites each one builds on. Same rules as the backend. */
+export function fixturePriorities(): PrioritiesResponse {
+  const s = load();
+  if (!s) return { graph: { nodes: conceptStates([], null) }, priorities: [] };
+  const finding = assignmentFinding(s.answers);
+  const nodes = conceptStates(s.answers, finding);
+  const prereqs: Record<string, string[]> = Object.fromEntries(FIXTURE_COURSE.concepts.map((c) => [c.id, [] as string[]]));
+  for (const e of FIXTURE_COURSE.edges) prereqs[e.target].push(e.source);
+  const demonstrated = new Set(nodes.filter((n) => n.state === "demonstrated").map((n) => n.concept_id));
+  const needs = new Set(nodes.filter((n) => n.state === "needs_practice").map((n) => n.concept_id));
+  // Topological order (prerequisites first), restricted to concepts that need practice.
+  const order: string[] = [];
+  const seen = new Set<string>();
+  const visit = (id: string) => {
+    if (seen.has(id)) return;
+    seen.add(id);
+    prereqs[id].forEach(visit);
+    order.push(id);
+  };
+  FIXTURE_COURSE.concepts.forEach((c) => visit(c.id));
+  const knowsPascal = s.profile.programmingLanguages.some((l) => l.trim().toLowerCase() === "pascal");
+  const priorities: Priority[] = order
+    .filter((id) => needs.has(id))
+    .map((id, i) => ({
+      concept_id: id,
+      order: i + 1,
+      why_md:
+        finding?.concept_id === id && finding.gap_type === "terminology"
+          ? "You traced the update correctly. Focus on the course's assignment terminology and Java notation." + (knowsPascal ? " Compare Pascal’s `:=` with Java’s `=`." : "")
+          : "Practise this course concept using short traces and explain how each step changes the result.",
+      builds_on: prereqs[id].filter((d) => demonstrated.has(d)),
+    }));
+  return { graph: { nodes }, priorities };
 }

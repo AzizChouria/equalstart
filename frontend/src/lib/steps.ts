@@ -4,7 +4,7 @@ export const STEPS = [
   { id: "upload", label: "Upload", built: true },
   { id: "analysis", label: "Analysis", built: true },
   { id: "diagnostic", label: "Diagnostic", built: true },
-  { id: "priorities", label: "Priorities", built: false },
+  { id: "priorities", label: "Priorities", built: true },
   { id: "learn", label: "Learn", built: false },
   { id: "progress", label: "Progress", built: false },
 ] as const;

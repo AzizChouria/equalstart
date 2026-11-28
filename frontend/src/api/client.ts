@@ -1,10 +1,10 @@
 // The ONLY place that decides between canned fixtures and the real backend (VITE_FIXTURES=1).
 // Everything else in the app calls these functions and never checks the flag itself,
 // except the UI that must *show* the "Demo fixtures" badge (reads `usingFixtures`).
-import type { CourseQuestion, CourseResponse, CourseSubmission, CreateStudent, DiagnosticResult, NextQuestionResponse, StudentResponse } from "./course-types";
+import type { CourseQuestion, CourseResponse, CourseSubmission, CreateStudent, DiagnosticResult, NextQuestionResponse, PrioritiesResponse, StudentResponse } from "./course-types";
 import type { ErrorResponse } from "./types";
 import { FIXTURE_COURSE } from "./fixtures/course";
-import { fixtureAnswer, fixtureCreateStudent, fixtureGetStudent, fixtureNext } from "./fixtures/diagnostic";
+import { fixtureAnswer, fixtureCreateStudent, fixtureGetStudent, fixtureNext, fixturePriorities } from "./fixtures/diagnostic";
 import type { Profile } from "../lib/profile";
 
 export const usingFixtures = import.meta.env.VITE_FIXTURES === "1";
@@ -135,4 +135,13 @@ export async function getNextQuestion(studentId: string): Promise<CourseQuestion
   }
   const r = await request<NextQuestionResponse>(`/students/${encodeURIComponent(studentId)}/diagnostic/next`, { method: "POST" });
   return r.question;
+}
+
+/** GET /students/{sid}/priorities → what needs practice, in dependency order, plus every concept's state. */
+export async function getPriorities(studentId: string): Promise<PrioritiesResponse> {
+  if (usingFixtures) {
+    await sleep(300);
+    return fixturePriorities();
+  }
+  return request<PrioritiesResponse>(`/students/${encodeURIComponent(studentId)}/priorities`);
 }
