@@ -26,6 +26,7 @@ class AnalyzedConcept(CourseConcept):
 
 
 class AnalysisDraft(CourseAnalysis):
+    title: str | None = Field(default=None, min_length=1, max_length=250)
     concepts: list[AnalyzedConcept] = Field(min_length=1, max_length=6)
 
 
@@ -57,6 +58,7 @@ def index_evidence(pages):
 
 def resolve_evidence(draft, evidence):
     payload = draft.model_dump()
+    payload["title"] = (draft.title or "").strip() or "Uploaded course material"
     for concept in payload["concepts"]:
         refs = concept["evidence"]
         if len(set(refs)) != len(refs) or any(ref not in evidence for ref in refs):

@@ -113,3 +113,11 @@ def test_model_cannot_supply_unknown_evidence_id():
     payload["concepts"][0]["evidence"] = [99]
     with pytest.raises(ValueError, match="source passage"):
         resolve_evidence(AnalysisDraft.model_validate(payload), {})
+
+
+def test_missing_generated_title_uses_neutral_display_title():
+    payload = analysis().model_dump(exclude={"title"})
+    payload["concepts"][0]["evidence"] = [1]
+    evidence = {1: analysis().concepts[0].evidence[0].model_dump()}
+    draft = AnalysisDraft.model_validate(payload)
+    assert resolve_evidence(draft, evidence).title == "Uploaded course material"
