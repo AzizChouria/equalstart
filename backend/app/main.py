@@ -24,6 +24,7 @@ from .state import require_phase
 from .courses import course_routes
 from .students import student_routes
 from .learning import learning_routes
+from .mentor import mentor_routes
 
 
 def create_app(db_path: str | None = None, content_root: Path = ROOT) -> FastAPI:
@@ -33,6 +34,8 @@ def create_app(db_path: str | None = None, content_root: Path = ROOT) -> FastAPI
     provider = "mock" if os.getenv("MOCK_LLM") == "1" else os.getenv("LLM_PROVIDER", "bedrock")
     if provider not in {"mock", "bedrock", "openrouter"}:
         raise ValueError("Invalid LLM_PROVIDER")
+    if os.getenv("MENTOR_FAST_PROVIDER") not in {None, "", "bedrock", "openrouter"}:
+        raise ValueError("Invalid MENTOR_FAST_PROVIDER")
     app = FastAPI(title="EqualStart AI", version="0.1.0")
     router = Router(database)
     # ponytail: serialize attempts globally for the small demo; use per-session locks for concurrent cohorts.
@@ -174,6 +177,7 @@ def create_app(db_path: str | None = None, content_root: Path = ROOT) -> FastAPI
     app.include_router(course_routes(database, router))
     app.include_router(student_routes(database))
     app.include_router(learning_routes(database, router))
+    app.include_router(mentor_routes(database, router))
     return app
 
 

@@ -15,6 +15,7 @@ import { Learn } from "./screens/Learn";
 import { Priorities } from "./screens/Priorities";
 import { Progress } from "./screens/Progress";
 import { Upload } from "./screens/Upload";
+import { Mentor } from "./screens/Mentor";
 
 const hashStep = (): StepId | null => {
   const m = /^#\/([a-z]+)$/.exec(window.location.hash);
@@ -38,6 +39,23 @@ const landing = (p: Profile | null, c: CourseResponse | null, s: StudentResponse
   s ? (s.phase === "diagnostic" ? "diagnostic" : "priorities") : c ? "analysis" : p ? "upload" : "onboarding";
 
 export default function App() {
+  const [mentor, setMentor] = useState(() => !hashStep());
+  useEffect(() => {
+    const onLocation = () => {
+      if (window.location.hash === "#main") return;
+      setMentor(!hashStep());
+    };
+    window.addEventListener("hashchange", onLocation);
+    window.addEventListener("popstate", onLocation);
+    return () => {
+      window.removeEventListener("hashchange", onLocation);
+      window.removeEventListener("popstate", onLocation);
+    };
+  }, []);
+  return mentor ? <Shell><Mentor /></Shell> : <CourseJourney />;
+}
+
+function CourseJourney() {
   const { announce } = usePrefs();
   const [step, setStepState] = useState<StepId>(hashStep() ?? "onboarding");
   const [booting, setBooting] = useState(true);

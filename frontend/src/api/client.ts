@@ -3,6 +3,7 @@
 // except the UI that must *show* the "Demo fixtures" badge (reads `usingFixtures`).
 import type { CourseQuestion, CourseResponse, CourseSubmission, CreateStudent, DiagnosticResult, ModuleAttemptResult, ModuleResponse, NextQuestionResponse, PrioritiesResponse, ProgressResponse, ReassessmentResult, ReflectionRequest, ReflectionResult, StudentResponse } from "./course-types";
 import type { ErrorResponse } from "./types";
+import type { CourseFocus, MentorQuestionId, MentorRun } from "./course-types";
 import { FIXTURE_COURSE } from "./fixtures/course";
 import { fixtureAnswer, fixtureCreateStudent, fixtureGetStudent, fixtureNext, fixturePriorities } from "./fixtures/diagnostic";
 import { fixtureAttempt, fixtureCreateModule, fixtureGetModule, fixtureProgress, fixtureReassess, fixtureReflection } from "./fixtures/learning";
@@ -35,6 +36,15 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+export const createMentorRun = (subject: string) => request<MentorRun>("/mentor", json({ subject }));
+export const getMentorRun = (id: string) => request<MentorRun>(`/mentor/${encodeURIComponent(id)}`);
+export const answerMentorQuestion = (id: string, question_id: MentorQuestionId, choice: number, assessment_source: "reviewed" | "ai") =>
+  request<MentorRun>(`/mentor/${encodeURIComponent(id)}/answer`, json({ question_id, choice, assessment_source }));
+export const attachMentorMaterial = (id: string, prerequisite_index: number, course_id: string) =>
+  request<MentorRun>(`/mentor/${encodeURIComponent(id)}/material`, json({ prerequisite_index, course_id }));
+export const buildMentorCheck = (id: string, prerequisite_index: number) =>
+  request<MentorRun>(`/mentor/${encodeURIComponent(id)}/check`, json({ prerequisite_index }));
+
 // ---- Fixture-mode simulation of upload errors, driven by the file name (demo/testing only) ----
 //   "err-<code>.pdf" → that error      (e.g. err-pdf_no_text.pdf, err-pdf_invalid.pdf)
 //   "cached*.pdf"    → 503 llm_unavailable; retrying with use_cached=true then succeeds (source: cached)
@@ -49,7 +59,7 @@ const ERROR_STATUS: Record<string, number> = {
  * With `useCached`, POST /courses?use_cached=true: the backend looks for a saved analysis of
  * the byte-identical PDF (no course id needed) and answers with analysis_source "cached", or 404 not_found.
  */
-export async function uploadCourse(file: File, opts: { useCached?: boolean } = {}): Promise<CourseResponse> {
+export async function uploadCourse(file: File, opts: { useCached?: boolean; focus?: CourseFocus } = {}): Promise<CourseResponse> {
   if (usingFixtures) {
     await sleep(1400);
     const m = /err-([a-z_]+)/i.exec(file.name);
@@ -64,7 +74,17 @@ export async function uploadCourse(file: File, opts: { useCached?: boolean } = {
   }
   const form = new FormData();
   form.append("pdf", file);
-  return request<CourseResponse>(`/courses${opts.useCached ? "?use_cached=true" : ""}`, { method: "POST", body: form });
+  const params = new URLSearchParams();
+  if (opts.focus) {
+    const { target, prerequisite, reason, searchTerms } = opts.focus;
+    params.set("target", target);
+    params.set("prerequisite", prerequisite);
+    params.set("reason", reason);
+    searchTerms?.forEach((term) => params.append("search_term", term));
+  }
+  if (opts.useCached) params.set("use_cached", "true");
+  const query = params.toString();
+  return request<CourseResponse>(`/courses${query ? "?" + query : ""}`, { method: "POST", body: form });
 }
 
 /** GET /courses/{course_id} → CourseResponse */

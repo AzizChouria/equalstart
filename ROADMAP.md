@@ -4,6 +4,15 @@
 
 This section supersedes the pack/Max execution plan below. Earlier statuses remain as a historical implementation record, not the current product roadmap. The user selected the supplied challenge review and complete development plan: one Course Readiness Engine with Academic, Language and Accessibility Bridges.
 
+### Goal-first readiness mentor
+
+The learner chooses a target subject. The mentor suggests three or four prerequisite areas and explains why each matters. A learner can attach earlier course material to a prerequisite and run two distinct checks. The first samples retained knowledge. The second samples how the student applies it in the target course. The graph keeps remaining skills unassessed and identifies which sampled skills need practice. A short lesson and a fresh transfer question help the learner check progress.
+
+Every new plan uses AI-generated prerequisite suggestions. Machine learning and French Pascal to German Java offer reviewed checks when the generated plan includes a matching prerequisite. Learners can also build a check from a selected PDF concept. Each plan samples one prerequisite. Next, validate the recommendations with learners, add follow-up evidence to separate terminology and notation reliably, and allow the same learner to assess multiple prerequisites on one graph.
+
+Mentor uploads can search up to 1,000 pages of selectable text automatically. The target and prerequisite guide multilingual search terms. Analysis receives only selected passages, with citations to original PDF pages.
+New plans prepare search terms before upload, making long-PDF analysis a single model call in the normal path. The local demo can route planning and PDF analysis to Bedrock and generate checks with OpenRouter.
+
 ### Next delivery sequence
 
 ### Implementation checkpoint — approved API, first backend slice

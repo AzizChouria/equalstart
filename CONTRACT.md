@@ -15,6 +15,14 @@ them. TypeScript mirrors are in frontend/src/api/course-types.ts, re-exported by
 | GET | /api/courses/{course_id} | — | CourseResponse |
 
 Uploads are synchronous and bounded to 8 MiB, 20 pages and 40000 extracted characters.
+Mentor uploads pass `target` and `prerequisite` query parameters, with an optional
+`reason` and repeated `search_term` values generated when the mentor made the plan.
+This entry point accepts selectable-text PDFs up to 1,000 pages and 50 MiB.
+For long documents, the server chooses up to 24 relevant passages. `page_count`
+reports the full PDF length and `analyzed_pages` lists the original PDF pages sent
+for analysis. Same-file recovery for a long document requires the same target and
+prerequisite. A PDF with usable text and no matching passages returns 422
+`pdf_no_relevant_text`.
 Use the six-slide excerpt for the demo. pdf_page is a one-based physical page index;
 source_slide is the detected standalone printed footer number or null. Excerpts are
 selected by the model from indexed extracted passages. The server resolves the IDs
@@ -99,6 +107,31 @@ conflicting reuse returns 409 submission_conflict. Inactive questions and phases
 409 invalid_question and 409 invalid_phase respectively. Correct answers are server-side.
 Progress returns recorded response IDs and timestamps. The reflection record has
 `module_id`, `concept_id`, `text`, and `recorded_at`.
+
+### Goal-first mentor
+
+| Method | Path | Request model | Response |
+|---|---|---|---|
+| POST | /api/mentor | MentorGoal | MentorRun |
+| GET | /api/mentor/{id} | — | MentorRun |
+| POST | /api/mentor/{id}/material | MentorMaterial | MentorRun |
+| POST | /api/mentor/{id}/check | MentorCheckRequest | MentorRun |
+| POST | /api/mentor/{id}/answer | MentorAnswer | MentorRun |
+
+The configured provider suggests three to four prerequisites for every new plan. Java and
+Machine learning can offer a reviewed assessment when the generated list includes its topic.
+Planning also generates multilingual search terms per prerequisite for long-PDF retrieval.
+`MENTOR_FAST_PROVIDER` can override the provider for planning and long-PDF analysis.
+Saved plans retain their original prerequisite lists. Pass an existing course ID
+to attach an analyzed PDF by prerequisite index. A material-based check uses an evidenced taught
+concept tied to a concrete task in the target course. The foundation question samples the same
+skill that the transfer question later applies. The API returns the course excerpt and
+`target_connection` after both initial answers. The API returns the current
+question with choices. Answer keys remain server-side. Learners see results after both checks,
+followed by practice and a fresh transfer question when either initial check needs practice.
+Each plan has one assessment. Identical answer retries return the current record.
+Different, stale or mismatched submissions return 409. Provider failure returns 503
+`mentor_unavailable`. Plans, material references and answers are persisted in SQLite.
 
 ## Legacy pack/Max contract (preserved)
 

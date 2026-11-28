@@ -6,7 +6,7 @@ and CONTRACT.md, and both teammates must agree.
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Literal, Optional, Union
+from typing import Annotated, Literal, Optional, Union
 
 from pydantic import BaseModel, Field
 
@@ -40,7 +40,7 @@ Scalar = Union[str, float, int]
 AnswerValue = Union[Scalar, list[Scalar], list[list[Scalar]]]
 
 MaxMood = Literal["confused", "wavering", "convinced"]
-AgentRole = Literal["reader", "diagnostician", "max", "examiner", "guard", "brief", "course_analyzer"]
+AgentRole = Literal["reader", "diagnostician", "max", "examiner", "guard", "brief", "course_analyzer", "readiness_mentor"]
 
 # ---------------------------------------------------------------------------
 # Content pack (static, loaded from packs/*.json)
@@ -361,13 +361,89 @@ class ErrorResponse(BaseModel):
 """Course-first API, kept separate from the frozen legacy pack/Max contract."""
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 
 
 
 class CourseModel(BaseModel):
     model_config = ConfigDict(extra="forbid")
+
+
+class MentorGoal(CourseModel):
+    subject: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=120)]
+
+
+MentorSearchTerm = Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=64)]
+
+
+class MentorPrerequisite(CourseModel):
+    subject: str = Field(min_length=2, max_length=80)
+    reason: str = Field(min_length=10, max_length=260)
+    search_terms: list[MentorSearchTerm] = Field(default_factory=list, max_length=8)
+
+
+class MentorPlan(CourseModel):
+    prerequisites: list[MentorPrerequisite] = Field(min_length=3, max_length=4)
+
+
+class MentorQuestion(CourseModel):
+    id: Literal["foundation", "transfer", "practice", "reassessment"]
+    prompt: str
+    choices: list[str]
+    language: str
+
+
+class MentorAnswer(CourseModel):
+    question_id: Literal["foundation", "transfer", "practice", "reassessment"]
+    choice: int = Field(strict=True, ge=0, le=2)
+    assessment_source: Literal["reviewed", "ai"]
+
+
+class MentorEvidence(CourseModel):
+    question_id: Literal["foundation", "transfer", "practice", "reassessment"]
+    correct: bool
+
+
+class MentorMaterial(CourseModel):
+    prerequisite_index: int = Field(strict=True, ge=0, le=3)
+    course_id: str = Field(min_length=1, max_length=80)
+
+
+class MentorCheckRequest(CourseModel):
+    prerequisite_index: int = Field(strict=True, ge=0, le=3)
+
+
+class MentorQuestionDraft(CourseModel):
+    prompt: str = Field(min_length=12, max_length=700)
+    choices: list[Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=180)]] = Field(min_length=3, max_length=3)
+    answer: int = Field(strict=True, ge=0, le=2)
+
+
+class MentorCheckDraft(CourseModel):
+    source_concept_id: str
+    topic: str = Field(min_length=2, max_length=120)
+    target_connection: Annotated[str, StringConstraints(strip_whitespace=True, min_length=20, max_length=300)]
+    lesson: str = Field(min_length=25, max_length=700)
+    foundation: MentorQuestionDraft
+    transfer: MentorQuestionDraft
+    practice: MentorQuestionDraft
+    reassessment: MentorQuestionDraft
+
+
+class MentorRun(MentorPlan):
+    id: str
+    subject: str
+    source: Literal["reviewed", "ai"]
+    question: MentorQuestion | None
+    evidence: list[MentorEvidence]
+    review_topic: str | None
+    target_connection: str | None
+    lesson: str | None
+    materials: dict[int, str]
+    assessment_index: int | None
+    assessment_source: Literal["reviewed", "ai"] | None
+    assessment_evidence: PageEvidence | None
 
 
 class PageEvidence(CourseModel):
@@ -400,6 +476,7 @@ class CourseResponse(CourseAnalysis):
     course_id: str
     document_sha256: str
     page_count: int
+    analyzed_pages: list[int] | None = None
     analysis_source: Literal["live", "mock", "cached"]
     analyzed_at: str
     session_cost_eur: float

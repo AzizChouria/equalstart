@@ -6,9 +6,9 @@ import { StepBar } from "./StepBar";
 import type { StepId } from "../lib/steps";
 
 interface Props {
-  step: StepId;
-  reachable: (id: StepId) => boolean;
-  onGo: (id: StepId) => void;
+  step?: StepId;
+  reachable?: (id: StepId) => boolean;
+  onGo?: (id: StepId) => void;
   children: ReactNode;
   learningDone?: boolean;
 }
@@ -40,7 +40,7 @@ export function Shell({ step, reachable, onGo, children, learningDone = false }:
         Skip to main content
       </a>
       <header className="on-band bg-band text-band-fg">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 pt-4 sm:px-6">
+        <div className={`mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 pt-4 sm:px-6 ${step ? "" : "pb-4"}`}>
           <div className="flex items-center gap-3">
             <BrandMark />
             <div className="leading-tight">
@@ -55,9 +55,11 @@ export function Shell({ step, reachable, onGo, children, learningDone = false }:
           </div>
           <A11yControls />
         </div>
-        <div className="mx-auto max-w-6xl px-4 pb-5 pt-5 sm:px-6">
-          <StepBar current={step} reachable={reachable} onGo={onGo} learningDone={learningDone} />
-        </div>
+        {step && reachable && onGo && (
+          <div className="mx-auto max-w-6xl px-4 pb-5 pt-5 sm:px-6">
+            <StepBar current={step} reachable={reachable} onGo={onGo} learningDone={learningDone} />
+          </div>
+        )}
       </header>
       <main key={step} id="main" ref={mainRef} tabIndex={-1} className="screen-in mx-auto max-w-6xl px-4 pb-20 pt-10 sm:px-6">
         {children}

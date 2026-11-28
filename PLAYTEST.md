@@ -1,5 +1,35 @@
 # Playtest log
 
+## Goal-first mentor
+
+Choose **Machine learning** to generate prerequisites and explanations. If the
+plan includes Linear algebra, its reviewed check is available. Answer **11** on
+the dot product and **4** on the model prediction.
+The result should show that prior knowledge is demonstrated and transfer needs
+practice. Answer **7** in practice, then **Negative, score 4** on the fresh question.
+The linear algebra node should update while the other prerequisites stay unassessed.
+
+For **Java**, when the reviewed programming fundamentals check is available,
+answer **5** on the French Pascal question and choose
+`x := x + 2;` on the German Java question. Read the notation and vocabulary bridge.
+Use `count = count + 1;` in practice and choose
+`total = total - bonus; gives 3` on the fresh question.
+
+To test a check from prior course material, add a PDF to a prerequisite and use
+**Build a check from this PDF** before answering. After the two initial questions,
+verify the cited page or slide and excerpt against the uploaded document. Check the
+AI-generated questions and answer choices against the material before using them
+as demo evidence.
+
+For the 500-page walkthrough, choose **Machine learning**, then **Add prior
+course PDF** under **Linear algebra**. Upload the whole selectable-text PDF.
+The material panel shows the pages EqualStart selected. With the synthetic
+demo file `equalstart-demo-500-pages.pdf`, those pages should come from
+482–485. Select **Build a check from this PDF**, answer the initial questions,
+and verify that the source points to one of those original pages.
+
+## Java course-material demo
+
 Ask someone who did not build the app to run each path end to end. Use a fresh browser
 session for each path. Let the learner explain what they think the app is asking before
 stepping in. Record observed behavior, then fix issues and retest.

@@ -4,7 +4,7 @@ from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
 from app.course_schemas import CourseAnalysis
-from app.courses import AnalysisDraft, extract_pdf, resolve_evidence, validate_analysis
+from app.courses import AnalysisDraft, FocusedAnalysisDraft, SearchTerms, extract_pdf, resolve_evidence, validate_analysis
 from app.llm import Router, LLMUnavailable
 from app.main import create_app
 
@@ -121,3 +121,57 @@ def test_missing_generated_title_uses_neutral_display_title():
     evidence = {1: analysis().concepts[0].evidence[0].model_dump()}
     draft = AnalysisDraft.model_validate(payload)
     assert resolve_evidence(draft, evidence).title == "Uploaded course material"
+
+
+@pytest.mark.parametrize("preplanned", [False, True])
+def test_long_mentor_upload_finds_late_pages_and_scopes_cache(tmp_path, monkeypatch, preplanned):
+    context = {"target": "Machine learning", "prerequisite": "Linear algebra", "reason": "Learn how vectors encode data."}
+    if preplanned:
+        context["search_term"] = ["dot product", "Skalarprodukt", "Vektoren"]
+    monkeypatch.setenv("MENTOR_FAST_PROVIDER", "bedrock")
+    with pymupdf.open() as document:
+        for number in range(1, 501):
+            page = document.new_page()
+            if number == 482:
+                text = "Skalarprodukt: Multipliziere die Komponenten der Vektoren paarweise und addiere die Produkte."
+            else:
+                text = "Unrelated material about medieval literature, poetry and the history of printing."
+            page.insert_textbox(pymupdf.Rect(40, 40, 550, 120), text)
+            if number == 482:
+                page.insert_text((280, page.rect.height - 25), "470")
+        file = document.tobytes()
+
+    calls = []
+
+    def call(self, role, messages, mode, result_type, session_id, **kwargs):
+        calls.append(result_type)
+        assert mode["provider"] == "bedrock"
+        if result_type is SearchTerms:
+            assert messages["focus"]["prerequisite"] == "Linear algebra"
+            return SearchTerms(terms=["dot product", "Skalarprodukt", "Vektoren"])
+        selected = messages["pages"]
+        assert [page["pdf_page"] for page in selected] == [482]
+        passage = selected[0]["passages"][0]
+        assert passage["id"] == 1
+        assert "Skalarprodukt" in passage["text"]
+        payload = analysis().model_dump(exclude={"terms", "edges"})
+        payload["concepts"][0]["evidence"] = [passage["id"]]
+        value = FocusedAnalysisDraft.model_validate(payload)
+        kwargs["validate"](value)
+        return value
+
+    monkeypatch.setattr(Router, "call", call)
+    client = TestClient(create_app(str(tmp_path / "course.db")))
+
+    def upload(params):
+        return client.post("/api/courses", params=params, files={"pdf": ("book.pdf", file, "application/pdf")})
+
+    assert upload({}).status_code == 413
+    assert upload({"target": context["target"]}).status_code == 422
+    result = upload(context).raise_for_status().json()
+    assert result["page_count"] == 500 and result["analyzed_pages"] == [482]
+    evidence = result["concepts"][0]["evidence"][0]
+    assert evidence["pdf_page"] == 482 and evidence["source_slide"] == 470
+    assert upload({**context, "use_cached": True, "target": "Computer graphics"}).status_code == 404
+    assert upload({**context, "use_cached": True}).raise_for_status().json()["course_id"] == result["course_id"]
+    assert calls == ([FocusedAnalysisDraft] if preplanned else [SearchTerms, FocusedAnalysisDraft])
