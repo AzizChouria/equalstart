@@ -9,3 +9,5 @@ dist/
 # Third-party agent skills and browser-automation scratch (local tooling, not source)
 frontend/.agents/
 frontend/.playwright/
+frontend/.claude/
+frontend/skills-lock.json
