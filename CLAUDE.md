@@ -2,6 +2,8 @@
 
 > **SCOPE CHANGED → COURSE-FIRST.** This top section is current. Everything under "SUPERSEDED (legacy)" is the old pack / Max / photo plan, kept for reference only. Do not delete the legacy code, mocks (`frontend/src/api/mocks/`), packs or tests; just don't build on them.
 
+> **Agreed with Hamza (user-approved 28 Nov 2026):** course-first readiness MVP, React/Vite stays. Also read `AGENTS.md`, the ACTIVE PLAN in `ROADMAP.md` and the course-first section of `CONTRACT.md`. Hamza owns backend + shared contracts; Aziz owns frontend. `POST /api/courses` and `GET /api/courses/{id}` are implemented; later course routes are typed/planned, not implemented yet. Preserve the legacy code while integrating. The old "no PDF parsing" rule is superseded.
+
 hackaTUM 2026. Two-person team. Targets: **Reply "AI on Campus"** and **IMC Charity** (same as before).
 
 **Pitch:** "We recognize what you already know, teach the bridge you need, and verify that you learned it."
@@ -56,16 +58,6 @@ frontend/src/
 
 > Kept verbatim below for reference. Milestones M1–M4, the owners table, the agents table and the demo loop are **SUPERSEDED** by the course-first scope above. `CONTRACT.md`, `schemas.py` and `types.ts` still describe the *old* contract until Hamza replaces them.
 
-
-> ACTIVE DIRECTION (user-approved 28 November 2026): course-first readiness MVP.
-> Upload one short Java-course PDF → analyze 4–6 concepts → diagnostic with language
-> follow-up → priorities → one learning activity → reflection → fresh reassessment →
-> saved progress. Keep React/Vite. Max/photo milestones and the PDF prohibition below
-> are superseded historical instructions. Read AGENTS.md, the ACTIVE PLAN in ROADMAP.md
-> and the course-first section of CONTRACT.md. Hamza owns backend and shared contracts;
-> Aziz owns frontend. Import course types from src/api/types.ts or course-types.ts.
-> POST /api/courses and GET /api/courses/{id} are implemented; later course routes
-> are typed/planned, not implemented yet. Preserve the legacy code while integrating.
 
 hackaTUM 2026 (27–29 Nov). Two-person team. Targets: **Reply "AI on Campus"** (Creativity 40 / Impact 20 / Technical 20 / Presentation 20; Level 2 = a juror can try *challenge → action → feedback → reflection → progress*; Level 3 bonus = adaptation, multi-agent, integration, structured outputs, lean AI) and **IMC Charity** (Technical / Impact reach+depth / Presentation).
 
