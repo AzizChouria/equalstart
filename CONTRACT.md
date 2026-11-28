@@ -22,6 +22,10 @@ footer numbers remain null, never guessed. Course concepts distinguish role=taug
 prerequisite from origin=explicit/inferred. Explicit concepts require evidence.
 Dependencies point prerequisite → dependent and must be acyclic.
 
+Course concept labels and vocabulary use `CourseTerm` with required `de` and `en`
+and optional, nullable `fr`. Clients should handle absent or null French translations
+in previously saved analyses. Legacy pack vocabulary still uses `Term`.
+
 CourseResponse adds course_id, document_sha256, page_count, analyzed_at (UTC ISO),
 analysis_source (live/mock/cached) and session_cost_eur. No production course mock
 is installed; mock mode fails explicitly rather than fabricating PDF analysis.

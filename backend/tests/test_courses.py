@@ -22,7 +22,8 @@ def analysis():
         "id": "assignment", "label": {"de": "Zuweisung", "en": "Assignment"},
         "description": "Updating a variable", "role": "taught", "origin": "explicit",
         "evidence": [{"pdf_page": 1, "source_slide": 23,
-                      "excerpt": "Assignment changes the value of a variable."}]}], edges=[], terms=[])
+                      "excerpt": "Assignment changes the value of a variable."}]}], edges=[],
+        terms=[{"de": "Zuweisung", "en": "assignment", "fr": "affectation"}])
 
 
 def test_extract_and_validate():
@@ -82,10 +83,13 @@ def test_upload_persist_cache_and_failure(tmp_path, monkeypatch):
     course = response.json()
     assert course["page_count"] == 1
     assert course["concepts"][0]["role"] == "taught"
+    assert course["concepts"][0]["label"]["fr"] is None
+    assert course["terms"][0]["fr"] == "affectation"
     restarted = TestClient(create_app(database))
     assert restarted.get(f'/api/courses/{course["course_id"]}').json() == course
     response = restarted.post("/api/courses?use_cached=true", files={"pdf": ("course.pdf", file)})
     assert response.json()["analysis_source"] == "cached"
+    assert response.json()["terms"][0]["fr"] == "affectation"
     assert len(calls) == 1
     assert restarted.post("/api/courses?use_cached=true", files={"pdf": ("other.pdf", pdf_bytes(slide=24))}).status_code == 404
     assert client.get("/api/courses/missing").status_code == 404

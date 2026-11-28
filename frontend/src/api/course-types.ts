@@ -2,6 +2,10 @@
 // Legacy pack/Max interfaces are unchanged in types.ts.
 import type { Term, PackEdge, AnswerFormat, AnswerValue } from "./types";
 
+export interface CourseTerm extends Term {
+  fr?: string | null;
+}
+
 export interface PageEvidence {
   pdf_page: number;
   source_slide?: number | null;
@@ -9,7 +13,7 @@ export interface PageEvidence {
 }
 export interface CourseConcept {
   id: string;
-  label: Term;
+  label: CourseTerm;
   description: string;
   role: "taught" | "prerequisite";
   origin: "explicit" | "inferred";
@@ -19,7 +23,7 @@ export interface CourseAnalysis {
   title: string;
   concepts: CourseConcept[];
   edges: PackEdge[];
-  terms: Term[];
+  terms: CourseTerm[];
 }
 export interface CourseResponse extends CourseAnalysis {
   course_id: string;

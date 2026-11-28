@@ -376,9 +376,13 @@ class PageEvidence(CourseModel):
     excerpt: str = Field(min_length=1, max_length=1500)
 
 
+class CourseTerm(Term):
+    fr: str | None = Field(default=None, min_length=1)
+
+
 class CourseConcept(CourseModel):
     id: str = Field(pattern=r"^[a-z][a-z0-9_]{0,63}$")
-    label: Term
+    label: CourseTerm
     description: str = Field(min_length=1, max_length=2000)
     role: Literal["taught", "prerequisite"]
     origin: Literal["explicit", "inferred"]
@@ -389,7 +393,7 @@ class CourseAnalysis(CourseModel):
     title: str = Field(min_length=1, max_length=250)
     concepts: list[CourseConcept] = Field(min_length=1, max_length=6)
     edges: list[PackEdge] = Field(max_length=20)
-    terms: list[Term] = Field(max_length=20)
+    terms: list[CourseTerm] = Field(max_length=20)
 
 
 class CourseResponse(CourseAnalysis):
