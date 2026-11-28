@@ -105,6 +105,15 @@ export async function createStudent(body: CreateStudent, profile: Profile): Prom
   return request<StudentResponse>("/students", json(body));
 }
 
+/** GET /students/{sid} → resume after a reload. `ctx` is only used by fixtures, which have no server to ask. */
+export async function getStudent(studentId: string, ctx: { courseId: string; profile: Profile }): Promise<StudentResponse> {
+  if (usingFixtures) {
+    await sleep(300);
+    return fixtureStudent(ctx.courseId, ctx.profile);
+  }
+  return request<StudentResponse>(`/students/${encodeURIComponent(studentId)}`);
+}
+
 /** POST /students/{sid}/diagnostic/answer. Reuse the same submission_id ONLY when retrying the same payload. */
 export async function submitDiagnosticAnswer(studentId: string, sub: CourseSubmission): Promise<DiagnosticResult> {
   if (usingFixtures) {
