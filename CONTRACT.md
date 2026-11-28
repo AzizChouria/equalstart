@@ -113,7 +113,9 @@ Progress returns recorded response IDs and timestamps. The reflection record has
 The plan suggests three to four prerequisite subjects. Java and Machine learning have reviewed
 plans and assessments. Other subjects use the configured provider. Pass an existing course ID
 to attach an analyzed PDF by prerequisite index. A material-based check uses an evidenced taught
-concept and returns that course excerpt after both initial answers. The API returns the current
+concept tied to a concrete task in the target course. The foundation question samples the same
+skill that the transfer question later applies. The API returns the course excerpt and
+`target_connection` after both initial answers. The API returns the current
 question with choices. Answer keys remain server-side. Learners see results after both checks,
 followed by practice and a fresh transfer question when either initial check needs practice.
 Each plan has one assessment. Identical answer retries return the current record.

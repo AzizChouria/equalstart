@@ -9,7 +9,7 @@ import { Upload } from "./Upload";
 const KEY = "equalstart.mentor.run";
 
 const checkpoints: Record<MentorQuestionId, string> = {
-  foundation: "Prior knowledge",
+  foundation: "Target-relevant foundation",
   transfer: "Apply it in the target course",
   practice: "Bridge practice",
   reassessment: "Fresh transfer check",
@@ -214,6 +214,7 @@ export function Mentor() {
               <ul className="mt-2 list-disc pl-5 text-sm">
                 {run.evidence.map((entry) => <li key={entry.question_id}>{checkpoints[entry.question_id]} · {entry.correct ? "Demonstrated" : "Needs practice"}</li>)}
               </ul>
+              {run.target_connection && <p className="mt-3 text-sm">{run.target_connection}</p>}
             </div>
           )}
           {run.lesson && <p className="mt-4">{run.lesson}</p>}

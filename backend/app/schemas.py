@@ -419,6 +419,7 @@ class MentorQuestionDraft(CourseModel):
 class MentorCheckDraft(CourseModel):
     source_concept_id: str
     topic: str = Field(min_length=2, max_length=120)
+    target_connection: Annotated[str, StringConstraints(strip_whitespace=True, min_length=20, max_length=300)]
     lesson: str = Field(min_length=25, max_length=700)
     foundation: MentorQuestionDraft
     transfer: MentorQuestionDraft
@@ -433,6 +434,7 @@ class MentorRun(MentorPlan):
     question: MentorQuestion | None
     evidence: list[MentorEvidence]
     review_topic: str | None
+    target_connection: str | None
     lesson: str | None
     materials: dict[int, str]
     assessment_index: int | None

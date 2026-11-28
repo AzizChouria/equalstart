@@ -131,6 +131,7 @@ export interface MentorRun {
   question: { id: MentorQuestionId; prompt: string; choices: string[]; language: string } | null;
   evidence: { question_id: MentorQuestionId; correct: boolean }[];
   review_topic: string | null;
+  target_connection: string | null;
   lesson: string | null;
   materials: Record<string, string>;
   assessment_index: number | null;

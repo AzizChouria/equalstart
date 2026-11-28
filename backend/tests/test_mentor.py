@@ -15,6 +15,8 @@ def test_retention_transfer_and_fresh_check(tmp_path, target, foundation):
     url = "/api/mentor/" + plan["id"]
     assert len(plan["prerequisites"]) in (3, 4)
     assert plan["question"]["id"] == "foundation"
+    assert ("linear model" if target == "Machine learning" else "Java") in plan["question"]["prompt"]
+    assert plan["target_connection"] is None
     assert set(plan["question"]) == {"id", "prompt", "choices", "language"}
 
     def answer(stage, choice):
@@ -25,10 +27,12 @@ def test_retention_transfer_and_fresh_check(tmp_path, target, foundation):
     response = answer("foundation", foundation).raise_for_status().json()
     assert response["question"]["id"] == "transfer"
     assert response["evidence"] == []
+    assert response["target_connection"] is None
     assert answer("foundation", foundation).json() == response
     assert answer("foundation", 2).status_code == 409
     response = answer("transfer", 0).raise_for_status().json()
     assert response["question"]["id"] == "practice" and response["lesson"]
+    assert response["target_connection"]
     assert [result["correct"] for result in response["evidence"]] == [True, False]
     response = answer("practice", 0).raise_for_status().json()
     assert response["question"]["id"] == "reassessment"
@@ -48,7 +52,9 @@ def test_generated_plan_checks_material_and_preserves_verified_excerpt(tmp_path,
         calls.append(result_type)
         if result_type is MentorCheckDraft:
             assert messages["concepts"]["updates"]["excerpt"] == "Zuweisung"
+            assert "same skill" in messages["task"]
             draft = {"source_concept_id": "updates", "topic": "Variable assignment",
+                     "target_connection": "Tracking assignments helps you debug changes in program state.",
                      "lesson": "Use the previous value to evaluate the right side before storing."}
             for stage in ("foundation", "transfer", "practice", "reassessment"):
                 draft[stage] = {"prompt": f"Which statement applies in this {stage} question?",
@@ -75,4 +81,5 @@ def test_generated_plan_checks_material_and_preserves_verified_excerpt(tmp_path,
                                                    "assessment_source": "ai"}).raise_for_status().json()
     assert result["assessment_evidence"]["source_slide"] == 23
     assert result["assessment_evidence"]["excerpt"] == "Zuweisung"
+    assert result["target_connection"] == "Tracking assignments helps you debug changes in program state."
     assert result["question"] is None and result["lesson"] is None
