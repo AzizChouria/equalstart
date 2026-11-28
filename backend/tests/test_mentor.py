@@ -1,19 +1,33 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from app.llm import Router
+from app.llm import LLMUnavailable, Router
 from app.main import create_app
-from app.schemas import MentorCheckDraft
+from app.schemas import MentorCheckDraft, MentorPlan
 from test_students import seed_course
 
 
-@pytest.mark.parametrize(("target", "foundation"), [("Machine learning", 0), ("Java", 1)])
-def test_retention_transfer_and_fresh_check(tmp_path, target, foundation):
+@pytest.mark.parametrize(("target", "foundation", "subject"), [
+    ("Machine learning", 0, "Linear algebra"), ("Java", 1, "Programming fundamentals"),
+])
+def test_retention_transfer_and_fresh_check(tmp_path, monkeypatch, target, foundation, subject):
     database = str(tmp_path / "mentor.db")
     client = TestClient(create_app(database))
+    names = ["Problem solving", subject, "Discrete mathematics"]
+
+    def provide(self, role, messages, mode, result_type, session_id, *, validate):
+        assert role == "readiness_mentor" and messages["target"] == target
+        assert result_type is MentorPlan
+        result = result_type(prerequisites=[{"subject": name, "reason": "A provider-supplied prerequisite reason."}
+                                           for name in names])
+        validate(result)
+        return result
+
+    monkeypatch.setattr(Router, "call", provide)
     plan = client.post("/api/mentor", json={"subject": target}).raise_for_status().json()
     url = "/api/mentor/" + plan["id"]
-    assert len(plan["prerequisites"]) in (3, 4)
+    assert plan["source"] == "ai" and [p["subject"] for p in plan["prerequisites"]] == names
+    assert plan["assessment_source"] == "reviewed" and plan["assessment_index"] == 1
     assert plan["question"]["id"] == "foundation"
     assert ("linear model" if target == "Machine learning" else "Java") in plan["question"]["prompt"]
     assert plan["target_connection"] is None
@@ -39,6 +53,22 @@ def test_retention_transfer_and_fresh_check(tmp_path, target, foundation):
     done = answer("reassessment", 1).raise_for_status().json()
     assert done["question"] is None and done["evidence"][-1]["correct"] is True
     assert TestClient(create_app(database)).get(url).json() == done
+    names[1] = "Algorithms"
+    second = client.post("/api/mentor", json={"subject": target}).raise_for_status().json()
+    assert [p["subject"] for p in second["prerequisites"]] == names
+    assert second["question"] is None and second["assessment_index"] is None
+    assert client.get(url).json() == done
+
+
+def test_known_goal_reports_provider_failure(tmp_path, monkeypatch):
+    def unavailable(*args, **kwargs):
+        raise LLMUnavailable()
+
+    monkeypatch.setattr(Router, "call", unavailable)
+    client = TestClient(create_app(str(tmp_path / "mentor.db")))
+    response = client.post("/api/mentor", json={"subject": "Machine learning"})
+    assert response.status_code == 503
+    assert response.json()["error"] == "mentor_unavailable"
 
 
 def test_generated_plan_checks_material_and_preserves_verified_excerpt(tmp_path, monkeypatch):

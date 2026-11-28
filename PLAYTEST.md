@@ -2,13 +2,15 @@
 
 ## Goal-first mentor
 
-Choose **Machine learning** and check that the plan recommends linear algebra and
-explains its role. Answer **11** on the dot product and **4** on the model prediction.
+Choose **Machine learning** to generate prerequisites and explanations. If the
+plan includes Linear algebra, its reviewed check is available. Answer **11** on
+the dot product and **4** on the model prediction.
 The result should show that prior knowledge is demonstrated and transfer needs
 practice. Answer **7** in practice, then **Negative, score 4** on the fresh question.
 The linear algebra node should update while the other prerequisites stay unassessed.
 
-For **Java**, answer **5** on the French Pascal question and choose
+For **Java**, when the reviewed programming fundamentals check is available,
+answer **5** on the French Pascal question and choose
 `x := x + 2;` on the German Java question. Read the notation and vocabulary bridge.
 Use `count = count + 1;` in practice and choose
 `total = total - bonus; gives 3` on the fresh question.

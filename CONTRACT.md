@@ -110,8 +110,9 @@ Progress returns recorded response IDs and timestamps. The reflection record has
 | POST | /api/mentor/{id}/check | MentorCheckRequest | MentorRun |
 | POST | /api/mentor/{id}/answer | MentorAnswer | MentorRun |
 
-The plan suggests three to four prerequisite subjects. Java and Machine learning have reviewed
-plans and assessments. Other subjects use the configured provider. Pass an existing course ID
+The configured provider suggests three to four prerequisites for every new plan. Java and
+Machine learning can offer a reviewed assessment when the generated list includes its topic.
+Saved plans retain their original prerequisite lists. Pass an existing course ID
 to attach an analyzed PDF by prerequisite index. A material-based check uses an evidenced taught
 concept tied to a concrete task in the target course. The foundation question samples the same
 skill that the transfer question later applies. The API returns the course excerpt and
