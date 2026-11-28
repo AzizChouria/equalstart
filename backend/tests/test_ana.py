@@ -10,7 +10,7 @@ from app import ana as ana_module
 from app.ana import AnaText, RawIntent
 from app.llm import LLMUnavailable, Router
 from app.main import create_app
-from app.schemas import MentorPlan
+from app.schemas import MentorBridgeDraft, MentorPlan
 from test_students import seed_course
 
 
@@ -25,8 +25,18 @@ class Model:
 
         def call(self, role, messages, mode, result_type, session_id, *, mock=None, schema=None, validate=None, image=None):
             script.calls.append((role, result_type.__name__))
+            if role == "readiness_mentor" and result_type is not MentorPlan:  # the mentor builds a check
+                names = ["foundation", "transfer", "practice", "reassessment"]
+                if result_type is MentorBridgeDraft:
+                    names += ["notation", "terminology"]
+                question = lambda n: {"prompt": f"Question about {n} in this check?", "choices": ["A", "B", "C"], "answer": 1}
+                draft = result_type(source_concept_id=next(iter(messages["concepts"]), "no_material"),
+                                    topic=messages["prerequisite"], target_connection="This matters for the target course.",
+                                    lesson="A short lesson that is long enough to pass validation.",
+                                    **{n: question(n) for n in names})
+                validate(draft)
+                return draft
             if role == "readiness_mentor":
-                assert result_type is MentorPlan
                 plan = MentorPlan(prerequisites=[{"subject": name, "reason": "A provider-supplied prerequisite reason.",
                                                   "search_terms": ["variables"]}
                                                  for name in ("Problem solving", "Programming fundamentals", "Discrete mathematics")])
@@ -91,11 +101,42 @@ def to_request_material(client, model):
 
 
 def answer_mentor(client, response, choice):
-    question, target = actions(response, "show_question")[0]["question"], actions(response, "show_question")[0]["answer"]
+    payload = actions(response, "show_question")[0]
+    question, target = payload["question"], payload["answer"]
     done = client.post(target["path"], json={"question_id": question["id"], "choice": choice,
-                                             "assessment_source": target["assessment_source"]})
-    assert done.status_code == 200
+                                             "assessment_source": target["assessment_source"],
+                                             "assessment_id": target["assessment_id"]})
+    assert done.status_code == 200, done.text
     return question["id"]
+
+
+def play(client, sid, *checks):
+    """Answer the mentor's questions. Each entry in `checks` maps a question id to a choice (default 1 = right)
+    for one check; None is "I don't know yet". Returns the last response."""
+    response, n = None, 0
+    while True:
+        response = response or say(client, sid)
+        if response["stage"] not in ("check", "language_followup"):
+            return response
+        question = actions(response, "show_question")[0]["question"]
+        if question["id"] == "foundation":
+            n += 1
+        choice = checks[min(n, len(checks)) - 1].get(question["id"], 1)
+        qid = answer_mentor(client, response, choice)
+        response = say(client, sid, event={"type": "answer_graded", "question_id": qid})
+
+
+def bridge_session(client, model, *, pdf=True):
+    """Java + Pascal + French: the plan is rebuilt with the Pascal bridge; p1 is Programming fundamentals."""
+    sid, response = to_request_material(client, model)
+    assert model.calls.count(("readiness_mentor", "MentorPlan")) == 2          # the bridge rebuilt the plan once
+    assert actions(response, "request_upload")[0]["prerequisite_id"] == "p0"
+    chip(client, sid, "skip", prerequisite_id="p0")
+    if pdf:
+        response = say(client, sid, event={"type": "pdf_uploaded", "course_id": "demo", "prerequisite_id": "p1"})
+    else:
+        response = chip(client, sid, "skip", prerequisite_id="p1")
+    return sid, chip(client, sid, "skip", prerequisite_id="p2")
 
 
 def answer_diagnostic(client, response, answer):
@@ -107,76 +148,101 @@ def answer_diagnostic(client, response, answer):
     return question["question_id"]
 
 
-def test_happy_path_to_diagnosis(world):
-    client, model, database = world
-    first = say(client)
-    sid = first["session_id"]
-    assert first["stage"] == "intake_goal" and actions(first, "show_chips")
-
+def walk_to_prerequisites(client, model):
+    sid = say(client)["session_id"]
     model.intents.append({"intent": "set_goal", "subject": "Java"})
     response = say(client, sid, message="I want to learn Java")
     assert response["stage"] == "show_prerequisites"
-    shown = actions(response, "show_prerequisites")[0]["prerequisites"]
-    assert [p["id"] for p in shown] == ["p0", "p1", "p2"]
-
+    assert [p["id"] for p in actions(response, "show_prerequisites")[0]["prerequisites"]] == ["p0", "p1", "p2"]
     assert chip(client, sid, "continue")["stage"] == "intake_background"
+    return sid
+
+
+def test_stage_transitions_to_diagnosis_path_a_terminology(world):
+    client, model, database = world
+    sid = walk_to_prerequisites(client, model)
     model.intents.append({"intent": "give_background", "prior_languages": ["Pascal"], "spoken_languages": ["Français", "Deutsch"],
                           "explanation_language": "fr", "confidence": [{"prerequisite_index": 0, "rating": 3},
                                                                      {"prerequisite_index": 1, "rating": 2},
                                                                      {"prerequisite_index": 2, "rating": 4}]})
     response = say(client, sid, message="Pascal, French and German, explain in French, 3 2 4")
     assert response["stage"] == "request_material"
+    assert model.texts[-1]["facts"]["bridge_added"] is True and "bridge" in model.texts[-1]["draft"]
     assert actions(response, "request_upload")[0]["prerequisite_id"] == "p0"
-
-    assert actions(chip(client, sid, "skip", prerequisite_id="p0"), "request_upload")[0]["prerequisite_id"] == "p1"
+    chip(client, sid, "skip", prerequisite_id="p0")
     response = say(client, sid, event={"type": "pdf_uploaded", "course_id": "demo", "prerequisite_id": "p1"})
     assert actions(response, "request_upload")[0]["prerequisite_id"] == "p2"
     response = chip(client, sid, "skip", prerequisite_id="p2")
 
-    # check: the mentor's own (reviewed) questions; Ana only shows them and comments
+    # check 1 is the bridge on p1 (it has the PDF). Ana only shows the questions the mentor built and comments.
     assert response["stage"] == "check"
-    assert actions(response, "show_question")[0]["source"] == "mentor"
+    first = actions(response, "show_question")[0]
+    assert first["source"] == "mentor" and first["answer"]["assessment_id"]
     assert say(client, sid, event={"type": "answer_graded", "question_id": "foundation"}, expect=409)["error"] == "invalid_phase"
-    qid = answer_mentor(client, response, 1)           # foundation, right
+    qid = answer_mentor(client, response, 1)
     response = say(client, sid, event={"type": "answer_graded", "question_id": qid})
-    assert actions(response, "show_question")[0]["question"]["id"] == "transfer"
-    assert actions(response, "show_question")[0]["question"]["language"] == "de"
-    qid = answer_mentor(client, response, 0)           # the German-term question, wrong
-    response = say(client, sid, event={"type": "answer_graded", "question_id": qid})
-    while response["stage"] == "check":                # practice and fresh check follow
-        qid = answer_mentor(client, response, 0)
-        response = say(client, sid, event={"type": "answer_graded", "question_id": qid})
-
-    # a German question failed -> language follow-up through the diagnostic (graded by code, finding by code)
-    assert response["stage"] == "language_followup"
-    for answer in ("B", 12, "C", 7, 4):
-        assert response["stage"] == "language_followup"
-        qid = answer_diagnostic(client, response, answer)
-        response = say(client, sid, event={"type": "answer_graded", "question_id": qid})
+    assert response["stage"] == "language_followup"                       # the notation probe
+    assert actions(response, "show_question")[0]["question"]["id"] == "notation"
+    assert actions(response, "show_question")[0]["question"]["language"] == "fr"
+    # notation right, the German-term question (terminology) wrong, the loop trace (transfer) right
+    response = play(client, sid, {"terminology": 0})
     assert response["stage"] == "diagnosis"
     finding = actions(response, "show_finding")[0]["finding"]
-    assert finding["gap_type"] == "terminology" and len(finding["evidence"]) >= 2
-    assert actions(response, "update_graph")[0]["graph"]["target"] == "Java"
+    assert finding["gap_type"] == "terminology" and finding["detail"] == [] and len(finding["evidence"]) >= 2
+    assert model.texts[-1]["facts"]["finding"] == "terminology"
+    assert "terminology gap" in model.texts[-1]["draft"]
+    nodes = {n["id"]: n["state"] for n in actions(response, "update_graph")[0]["graph"]["nodes"]}
+    assert nodes["p1"] == "needs_practice" and nodes["p0"] == "demonstrated"     # p0 had its own (right) check
 
     assert chip(client, sid, "continue")["stage"] == "prescription"
     assert actions(say(client, sid), "show_chips") is not None
 
 
-def test_no_pdf_means_no_finding_and_ana_says_she_is_not_sure(world):
+def test_path_a_notation_is_reported_as_notation_but_stored_as_terminology(world):
     client, model, _ = world
-    sid, response = to_request_material(client, model)
-    for p in ("p0", "p1", "p2"):
-        response = chip(client, sid, "skip", prerequisite_id=p)
-    assert response["stage"] == "check"                 # the reviewed Java check needs no PDF
-    qid = answer_mentor(client, response, 1)
-    response = say(client, sid, event={"type": "answer_graded", "question_id": qid})
-    qid = answer_mentor(client, response, 2)             # both right: the check ends
-    response = say(client, sid, event={"type": "answer_graded", "question_id": qid})
+    sid, response = bridge_session(client, model)
+    response = play(client, sid, {"notation": 0})
+    finding = actions(response, "show_finding")[0]["finding"]
+    assert finding["gap_type"] == "terminology" and finding["detail"] == ["notation"]
+    assert "notation gap" in model.texts[-1]["draft"]
+
+
+def test_path_b_cannot_trace_the_loop_is_a_concept_gap(world):
+    client, model, _ = world
+    sid, response = bridge_session(client, model)
+    response = play(client, sid, {"foundation": 0, "transfer": 0, "practice": 0, "reassessment": 0})
+    finding = actions(response, "show_finding")[0]["finding"]
+    assert finding["gap_type"] == "concept" and "concept gap" in model.texts[-1]["draft"]
+
+
+def test_concept_and_terminology_across_checks_is_mixed(world):
+    client, model, _ = world
+    sid, response = bridge_session(client, model)
+    # check 1 (bridge): terminology wrong. check 2 (p0): cannot do the foundation or the transfer.
+    response = play(client, sid, {"terminology": 0}, {"foundation": 0, "transfer": 0, "practice": 0, "reassessment": 0})
+    assert actions(response, "show_finding")[0]["finding"]["gap_type"] == "mixed"
+
+
+def test_i_dont_know_yet_is_never_evidence_of_a_gap(world):
+    client, model, _ = world
+    sid, response = bridge_session(client, model, pdf=False)   # no PDF: introductory checks, "no_material"
+    response = play(client, sid, *[{q: None for q in ("foundation", "notation", "terminology", "transfer", "practice", "reassessment")}] * 2)
     assert response["stage"] == "diagnosis"
-    assert not actions(response, "show_finding")          # thin evidence: no finding, Ana is "not sure yet"
+    assert not actions(response, "show_finding")
     facts = model.texts[-1]["facts"]
     assert facts["thin_evidence"] is True and facts["finding"] is None       # stored state, not model memory
     assert "I'm not sure yet" in model.texts[-1]["draft"]                    # and Ana is told to say so
+
+
+def test_each_prerequisite_can_have_its_own_check(world):
+    client, model, database = world
+    sid, response = bridge_session(client, model, pdf=False)
+    response = play(client, sid, {}, {})
+    assert response["stage"] == "diagnosis" and not actions(response, "show_finding")
+    assert model.texts[-1]["facts"]["thin_evidence"] is False                 # both checks passed: evidence is not thin
+    with sqlite3.connect(database) as connection:
+        run = connection.execute("SELECT payload FROM mentor_runs ORDER BY rowid DESC LIMIT 1").fetchone()[0]
+    assert len(__import__("json").loads(run)["checks"]) == 2                  # p1 then p0: no "one check per plan" limit
 
 
 def test_invalid_intent_json_asks_to_clarify_and_changes_nothing(world):
