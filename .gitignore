@@ -5,3 +5,7 @@ __pycache__/
 node_modules/
 dist/
 .DS_Store
+
+# Third-party agent skills and browser-automation scratch (local tooling, not source)
+frontend/.agents/
+frontend/.playwright/
