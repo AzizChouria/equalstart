@@ -8,6 +8,7 @@ import type {
 } from "../course-types";
 import type { Profile } from "../../lib/profile";
 import { FIXTURE_COURSE } from "./course";
+import { fixtureModuleId, fixtureReassessedStates } from "./learning";
 
 export const FIXTURE_STUDENT_ID = "fixture-student";
 const KEY = "equalstart.fixture.diagnostic.v1";
@@ -27,7 +28,7 @@ const ITEMS: Record<Slot, Item> = {
   loop: { lang: "en", format: "number", kind: "practical", concept: "iteration_while", prompt: "Start with `x = 12` and `y = 8`. While `x != y`, subtract the smaller from the larger and store it in the larger variable. What is `x` when the loop stops?", expected: 4 },
 };
 
-interface Answered { slot: Slot; correct: boolean | null; response_id: string; context: string }
+interface Answered { slot: Slot; correct: boolean | null; response_id: string; context: string; at?: string }
 interface State { support: "fr" | "en"; profile: Profile; courseId: string; answers: Answered[]; current: Slot | null; submissions: Record<string, DiagnosticResult> }
 
 const load = (): State | null => {
@@ -117,12 +118,13 @@ const toStudent = (s: State): StudentResponse => ({
   explanation_lang: s.profile.explanationLang,
   phase: s.current ? "diagnostic" : "learning",
   current_question: s.current ? toQuestion(s.current) : null,
-  current_module_id: null,
+  current_module_id: fixtureModuleId(),
 });
 
 const startState = (courseId: string, profile: Profile): State => {
   const s: State = { support: profile.explanationLang === "fr" ? "fr" : "en", profile, courseId, answers: [], current: "term", submissions: {} };
   save(s);
+  try { window.sessionStorage.removeItem("equalstart.fixture.module.v1"); } catch { /* ignore */ } // a new student starts without a module
   return s;
 };
 
@@ -151,7 +153,7 @@ export function fixtureAnswer(sub: CourseSubmission): DiagnosticResult {
   if (sub.question_id !== `fixture-q-${s.current}`) throw Object.assign(new Error("This question is not active for this student."), { status: 409, code: "invalid_question" });
   const correct = grade(ITEMS[s.current], sub.answer);
   const response_id = `fixture-r-${s.answers.length + 1}`;
-  s.answers.push({ slot: s.current, correct, response_id, context: CONTEXT[s.current] });
+  s.answers.push({ slot: s.current, correct, response_id, context: CONTEXT[s.current], at: new Date().toISOString() });
   s.current = nextSlot(s);
   save(s);
   const finding = assignmentFinding(s.answers);
@@ -173,7 +175,8 @@ export function fixturePriorities(): PrioritiesResponse {
   const s = load();
   if (!s) return { graph: { nodes: conceptStates([], null) }, priorities: [] };
   const finding = assignmentFinding(s.answers);
-  const nodes = conceptStates(s.answers, finding);
+  const reassessed = fixtureReassessedStates();
+  const nodes = conceptStates(s.answers, finding).map((n) => ({ ...n, state: reassessed[n.concept_id] ?? n.state }));
   const prereqs: Record<string, string[]> = Object.fromEntries(FIXTURE_COURSE.concepts.map((c) => [c.id, [] as string[]]));
   for (const e of FIXTURE_COURSE.edges) prereqs[e.target].push(e.source);
   const demonstrated = new Set(nodes.filter((n) => n.state === "demonstrated").map((n) => n.concept_id));
@@ -201,4 +204,19 @@ export function fixturePriorities(): PrioritiesResponse {
       builds_on: prereqs[id].filter((d) => demonstrated.has(d)),
     }));
   return { graph: { nodes }, priorities };
+}
+
+/** The assignment finding's gap type for the stored fixture student, or null if there is no finding yet. */
+export function fixtureAssignmentGap(): GapFinding["gap_type"] | null {
+  const s = load();
+  return s ? assignmentFinding(s.answers)?.gap_type ?? null : null;
+}
+
+/** The recorded diagnostic answers, as `initial_evidence` in GET /progress. */
+export function fixtureEvidence(): { response_id: string; question_id: string; concept_id: string; correct: boolean | null; recorded_at: string }[] {
+  const s = load();
+  return (s?.answers ?? []).map((a) => ({
+    response_id: a.response_id, question_id: `fixture-q-${a.slot}`, concept_id: ITEMS[a.slot].concept,
+    correct: a.correct, recorded_at: a.at ?? new Date(0).toISOString(),
+  }));
 }

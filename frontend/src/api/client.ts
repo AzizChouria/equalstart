@@ -1,10 +1,11 @@
 // The ONLY place that decides between canned fixtures and the real backend (VITE_FIXTURES=1).
 // Everything else in the app calls these functions and never checks the flag itself,
 // except the UI that must *show* the "Demo fixtures" badge (reads `usingFixtures`).
-import type { CourseQuestion, CourseResponse, CourseSubmission, CreateStudent, DiagnosticResult, NextQuestionResponse, PrioritiesResponse, StudentResponse } from "./course-types";
+import type { CourseQuestion, CourseResponse, CourseSubmission, CreateStudent, DiagnosticResult, ModuleAttemptResult, ModuleResponse, NextQuestionResponse, PrioritiesResponse, ProgressResponse, ReassessmentResult, ReflectionRequest, ReflectionResult, StudentResponse } from "./course-types";
 import type { ErrorResponse } from "./types";
 import { FIXTURE_COURSE } from "./fixtures/course";
 import { fixtureAnswer, fixtureCreateStudent, fixtureGetStudent, fixtureNext, fixturePriorities } from "./fixtures/diagnostic";
+import { fixtureAttempt, fixtureCreateModule, fixtureGetModule, fixtureProgress, fixtureReassess, fixtureReflection } from "./fixtures/learning";
 import type { Profile } from "../lib/profile";
 
 export const usingFixtures = import.meta.env.VITE_FIXTURES === "1";
@@ -144,4 +145,69 @@ export async function getPriorities(studentId: string): Promise<PrioritiesRespon
     return fixturePriorities();
   }
   return request<PrioritiesResponse>(`/students/${encodeURIComponent(studentId)}/priorities`);
+}
+
+// ---- Learning module ----
+/** Fixture helpers throw plain Errors tagged with status/code; wrap them like real API errors. */
+function fixtureCall<T>(fn: () => T): T {
+  try {
+    return fn();
+  } catch (e) {
+    const err = e as Error & { status?: number; code?: string };
+    throw new ApiError(err.status ?? 400, { error: err.code ?? "bad_request", message: err.message });
+  }
+}
+
+/** POST /students/{sid}/module — start the practice module for a concept from the priorities. */
+export async function createModule(studentId: string, body: { submission_id: string; concept_id: string }): Promise<ModuleResponse> {
+  if (usingFixtures) {
+    await sleep(500);
+    return fixtureCall(() => fixtureCreateModule(body.concept_id, body.submission_id));
+  }
+  return request<ModuleResponse>(`/students/${encodeURIComponent(studentId)}/module`, json(body));
+}
+
+/** GET /modules/{mid} — resume. */
+export async function getModule(moduleId: string): Promise<ModuleResponse> {
+  if (usingFixtures) {
+    await sleep(300);
+    return fixtureCall(() => fixtureGetModule(moduleId));
+  }
+  return request<ModuleResponse>(`/modules/${encodeURIComponent(moduleId)}`);
+}
+
+/** POST /modules/{mid}/attempt — one practice attempt. A NEW submission_id for every genuinely new attempt. */
+export async function submitAttempt(moduleId: string, sub: CourseSubmission): Promise<ModuleAttemptResult> {
+  if (usingFixtures) {
+    await sleep(500);
+    return fixtureCall(() => fixtureAttempt(moduleId, sub));
+  }
+  return request<ModuleAttemptResult>(`/modules/${encodeURIComponent(moduleId)}/attempt`, json(sub));
+}
+
+/** POST /modules/{mid}/reflection — a nonempty reflection opens the fresh question; a replay returns the same one. */
+export async function submitReflection(moduleId: string, body: ReflectionRequest): Promise<ReflectionResult> {
+  if (usingFixtures) {
+    await sleep(600);
+    return fixtureCall(() => fixtureReflection(moduleId, body));
+  }
+  return request<ReflectionResult>(`/modules/${encodeURIComponent(moduleId)}/reflection`, json(body));
+}
+
+/** POST /modules/{mid}/reassess — a gradeable answer finishes the module; `correct: null` leaves it open. */
+export async function submitReassessment(moduleId: string, sub: CourseSubmission): Promise<ReassessmentResult> {
+  if (usingFixtures) {
+    await sleep(600);
+    return fixtureCall(() => fixtureReassess(moduleId, sub));
+  }
+  return request<ReassessmentResult>(`/modules/${encodeURIComponent(moduleId)}/reassess`, json(sub));
+}
+
+/** GET /students/{sid}/progress — the recorded evidence, practice, reflection and reassessment. */
+export async function getProgress(studentId: string): Promise<ProgressResponse> {
+  if (usingFixtures) {
+    await sleep(300);
+    return fixtureProgress();
+  }
+  return request<ProgressResponse>(`/students/${encodeURIComponent(studentId)}/progress`);
 }

@@ -1,8 +1,8 @@
 // Step 5: what to work on first. Concepts that need practice, in dependency order (prerequisites first),
 // each with why, and which already-demonstrated prerequisites it builds on. Plus every concept's state at a glance.
-import { useEffect, useId, useState } from "react";
-import { getPriorities, usingFixtures } from "../api/client";
-import type { CourseConcept, PrioritiesResponse } from "../api/course-types";
+import { useEffect, useId, useRef, useState } from "react";
+import { createModule, getPriorities, usingFixtures } from "../api/client";
+import type { CourseConcept, ModuleResponse, PrioritiesResponse } from "../api/course-types";
 import type { PackEdge } from "../api/types";
 import { ConceptGraph } from "../components/ConceptGraph";
 import { Icon } from "../components/Icon";
@@ -16,16 +16,23 @@ interface Props {
   studentId: string;
   concepts: CourseConcept[];
   edges: PackEdge[];
-  /** Continue to the learning module. */
+  /** The student's existing module (so the button continues it instead of creating another). */
+  module: ModuleResponse | null;
+  /** A module was created (or already existed): hand it up and go to Learn. */
+  onModule: (m: ModuleResponse) => void;
+  /** No priorities: nothing to start. */
   onContinue: () => void;
 }
 
-export function Priorities({ studentId, concepts, edges, onContinue }: Props) {
+export function Priorities({ studentId, concepts, edges, module, onModule, onContinue }: Props) {
   const uid = useId();
   const { announce } = usePrefs();
   const [data, setData] = useState<PrioritiesResponse | null | undefined>(undefined); // undefined = loading
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const [starting, setStarting] = useState(false);
+  const [startError, setStartError] = useState<string | null>(null);
+  const startRequest = useRef<{ concept: string; id: string } | null>(null);
   const label = new Map(concepts.map((c) => [c.id, c]));
 
   useEffect(() => {
@@ -40,6 +47,22 @@ export function Priorities({ studentId, concepts, edges, onContinue }: Props) {
   const states: Record<string, ConceptStateName> = Object.fromEntries((data?.graph.nodes ?? []).map((n) => [n.concept_id, n.state]));
   const name = (id: string) => label.get(id)?.label.en ?? id;
   const german = (id: string) => label.get(id)?.label.de;
+
+  /** The one place a module is created: an explicit click on the first priority. */
+  async function startLearning(conceptId: string) {
+    if (starting) return;
+    if (module) return onContinue(); // already has one: continue it
+    setStarting(true); setStartError(null);
+    // Same submission_id when retrying the same concept after an error.
+    if (startRequest.current?.concept !== conceptId) startRequest.current = { concept: conceptId, id: crypto.randomUUID() };
+    try {
+      onModule(await createModule(studentId, { submission_id: startRequest.current.id, concept_id: conceptId }));
+    } catch (e) {
+      const m = describeError(e);
+      setStartError(m); announce(m, "assertive");
+      setStarting(false);
+    }
+  }
 
   return (
     <section aria-labelledby={`${uid}-h`}>
@@ -108,10 +131,15 @@ export function Priorities({ studentId, concepts, edges, onContinue }: Props) {
           </div>
 
           <div className="mt-8">
-            <button type="button" onClick={onContinue} className={btnPrimary}>
-              {data.priorities.length > 0 ? `Start with ${name(data.priorities[0].concept_id)}` : "Continue"}
+            <button
+              type="button"
+              disabled={starting}
+              onClick={() => (data.priorities.length > 0 ? startLearning(data.priorities[0].concept_id) : onContinue())}
+              className={btnPrimary}
+            >
+              {starting ? "Starting…" : module ? "Continue learning" : data.priorities.length > 0 ? `Start with ${name(data.priorities[0].concept_id)}` : "Continue"}
             </button>
-            <p className="mt-2 text-sm text-muted">The learning module comes next.</p>
+            {startError && <p className="mt-3 max-w-2xl rounded-lg border border-danger-fg bg-danger-bg px-3 py-2 font-semibold text-danger-fg" role="alert">{startError}</p>}
           </div>
         </>
       )}
