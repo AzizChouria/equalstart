@@ -159,6 +159,7 @@ export default function App() {
           module={module}
           concept={course.concepts.find((c) => c.id === module?.concept_id)}
           onPriorities={() => setStep("priorities")}
+          onProgress={() => setStep("progress")}
         />
       )}
       {PLACEHOLDERS[step] && <Placeholder {...PLACEHOLDERS[step]} />}
