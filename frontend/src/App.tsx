@@ -12,10 +12,10 @@ import { Analysis } from "./screens/Analysis";
 import { Diagnostic } from "./screens/Diagnostic";
 import { Onboarding } from "./screens/Onboarding";
 import { Placeholder } from "./screens/Placeholder";
+import { Priorities } from "./screens/Priorities";
 import { Upload } from "./screens/Upload";
 
 const PLACEHOLDERS: Record<string, { title: string; blurb: string }> = {
-  priorities: { title: "Priorities", blurb: "What to learn first, in dependency order, with the evidence behind each finding." },
   learn: { title: "Learn", blurb: "One module: explanation, example, exercise, progressive hints, feedback, reflection and a fresh reassessment." },
   progress: { title: "Progress", blurb: "Your saved progress across diagnostic, modules and reassessment." },
 };
@@ -137,6 +137,14 @@ export default function App() {
           student={student}
           conceptLabels={Object.fromEntries(course.concepts.map((c) => [c.id, c.label.en]))}
           onDone={() => setStep("priorities")}
+        />
+      )}
+      {step === "priorities" && student && course && (
+        <Priorities
+          studentId={student.student_id}
+          concepts={course.concepts}
+          edges={course.edges}
+          onContinue={() => setStep("learn")}
         />
       )}
       {PLACEHOLDERS[step] && <Placeholder {...PLACEHOLDERS[step]} />}
