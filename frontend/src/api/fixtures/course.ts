@@ -5,10 +5,9 @@
 // Excerpts are verbatim from the slides (whitespace-normalised; line breaks joined). Checked against
 // demo/java_course_excerpt.pdf. Concept descriptions, edges and the FR terms are hand-written fixture data.
 import type { CourseResponse } from "../course-types";
-import type { TermFr } from "../extra-types";
 
 // analysis_source "mock" = sample data (the real backend never produces it for courses).
-export const FIXTURE_COURSE: CourseResponse & { terms: TermFr[] } = {
+export const FIXTURE_COURSE: CourseResponse = {
   course_id: "fixture-informatik1-excerpt",
   document_sha256: "fixture-not-a-real-hash",
   page_count: 6,

@@ -2,7 +2,6 @@
 import { useId } from "react";
 import { usingFixtures } from "../api/client";
 import type { CourseConcept, CourseResponse, PageEvidence } from "../api/course-types";
-import type { TermFr } from "../api/extra-types";
 import { ConceptGraph } from "../components/ConceptGraph";
 
 const when = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
@@ -46,7 +45,7 @@ export function Analysis({ course }: { course: CourseResponse }) {
   const uid = useId();
   const label = new Map(course.concepts.map((c) => [c.id, c.label.en]));
   const buildsOn = (id: string) => course.edges.filter((e) => e.target === id).map((e) => label.get(e.source) ?? e.source);
-  const terms: TermFr[] = course.terms;
+  const terms = course.terms; // CourseTerm[]: de, en, optional fr
   const hasFr = terms.some((t) => t.fr);
 
   return (

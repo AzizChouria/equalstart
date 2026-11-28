@@ -26,7 +26,7 @@ Credit: "Slides: Informatik 1, WS 2020/21, Prof. Helmut Seidl, TUM — 6-page ex
 - **Hamza:** `backend/`, `AGENTS.md`, and the shared types in `backend/app/schemas.py` + `frontend/src/api/types.ts`.
 
 ## Rules
-- **No edits to `backend/`, `schemas.py` or `types.ts`** from the frontend side. Course-first types come from Hamza's `frontend/src/api/course-types.ts` (branch `codex/backend-foundation`; `course-types.ts` is copied verbatim until that branch is merged). UI-only extras live in `frontend/src/api/extra-types.ts`.
+- **No edits to `backend/`, `schemas.py` or `types.ts`** from the frontend side. Course-first types come from Hamza's `frontend/src/api/course-types.ts` (on `main`; includes the optional French `fr` on terms). 
 - **No framework change** (React + Vite + TypeScript + Tailwind + `@xyflow/react` stays). **No new infrastructure.**
 - **Answers stay on the backend.** Questions never contain answers or rubrics.
 - **Never present fixtures as real analysis.** Fixtures live in `frontend/src/api/fixtures/` with the header `// FIXTURE — not real analysis`. The fixture/real switch lives ONLY in `frontend/src/api/client.ts` (`VITE_FIXTURES=1`), and while fixtures are active the app shell shows a visible "Demo fixtures" badge.
@@ -45,7 +45,6 @@ Error statuses (course upload): 413 pdf_too_large · 422 pdf_invalid | pdf_no_te
 ```
 frontend/src/
   api/course-types.ts  shared course-first types (Hamza)
-  api/extra-types.ts   UI-only extensions (e.g. French term)
   api/client.ts        the only place that switches fixtures vs real API
   api/fixtures/        FIXTURE — not real analysis
   api/types.ts, api/mocks/   LEGACY (old contract) — untouched
