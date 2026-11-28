@@ -188,4 +188,10 @@ export interface CostResponse {
   by_role: RoleCost[];
 }
 
+// ---- Static endpoints (added Sat; new types only) ----
+export type LlmProvider = "bedrock" | "openrouter" | "mock";
+export interface HealthResponse { ok: boolean; llm_provider: LlmProvider }  // GET /api/health
+export interface Branding { primary: string; logo_text: string }
+export interface ModeInfo { mode: Mode; pack_id: string; title: Term; branding: Branding }  // GET /api/modes -> ModeInfo[]
+
 export interface ErrorResponse { error: string; message: string }
