@@ -4,7 +4,7 @@
 import type { CourseQuestion, CourseResponse, CourseSubmission, CreateStudent, DiagnosticResult, NextQuestionResponse, StudentResponse } from "./course-types";
 import type { ErrorResponse } from "./types";
 import { FIXTURE_COURSE } from "./fixtures/course";
-import { FIXTURE_QUESTION, fixtureResult, fixtureStudent } from "./fixtures/diagnostic";
+import { fixtureAnswer, fixtureCreateStudent, fixtureGetStudent, fixtureNext } from "./fixtures/diagnostic";
 import type { Profile } from "../lib/profile";
 
 export const usingFixtures = import.meta.env.VITE_FIXTURES === "1";
@@ -99,8 +99,7 @@ export function toCreateStudent(courseId: string, p: Profile, a11y: { fontScale:
 export async function createStudent(body: CreateStudent, profile: Profile): Promise<StudentResponse> {
   if (usingFixtures) {
     await sleep(600);
-    fixtureAnswered = false;
-    return fixtureStudent(body.course_id, profile);
+    return fixtureCreateStudent(body.course_id, profile);
   }
   return request<StudentResponse>("/students", json(body));
 }
@@ -109,7 +108,7 @@ export async function createStudent(body: CreateStudent, profile: Profile): Prom
 export async function getStudent(studentId: string, ctx: { courseId: string; profile: Profile }): Promise<StudentResponse> {
   if (usingFixtures) {
     await sleep(300);
-    return fixtureStudent(ctx.courseId, ctx.profile);
+    return fixtureGetStudent(ctx.courseId, ctx.profile);
   }
   return request<StudentResponse>(`/students/${encodeURIComponent(studentId)}`);
 }
@@ -118,21 +117,21 @@ export async function getStudent(studentId: string, ctx: { courseId: string; pro
 export async function submitDiagnosticAnswer(studentId: string, sub: CourseSubmission): Promise<DiagnosticResult> {
   if (usingFixtures) {
     await sleep(600);
-    if (sub.question_id !== FIXTURE_QUESTION.question_id) throw new ApiError(409, { error: "invalid_question", message: "This question is not active for this student." });
-    fixtureAnswered = true;
-    return fixtureResult(sub);
+    try {
+      return fixtureAnswer(sub);
+    } catch (e) {
+      const err = e as Error & { status?: number; code?: string };
+      throw new ApiError(err.status ?? 400, { error: err.code ?? "bad_request", message: err.message });
+    }
   }
   return request<DiagnosticResult>(`/students/${encodeURIComponent(studentId)}/diagnostic/answer`, json(sub));
 }
-
-// Fixture mode only: once the canned question is answered there is no next one (follow-ups come later).
-let fixtureAnswered = false;
 
 /** POST /students/{sid}/diagnostic/next → the persisted unanswered question (same one after a reload); null when done. */
 export async function getNextQuestion(studentId: string): Promise<CourseQuestion | null> {
   if (usingFixtures) {
     await sleep(300);
-    return fixtureAnswered ? null : FIXTURE_QUESTION;
+    return fixtureNext();
   }
   const r = await request<NextQuestionResponse>(`/students/${encodeURIComponent(studentId)}/diagnostic/next`, { method: "POST" });
   return r.question;
