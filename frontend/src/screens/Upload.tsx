@@ -4,7 +4,7 @@ import { ApiError, uploadCourse } from "../api/client";
 import type { CourseResponse } from "../api/course-types";
 import { describeError, isLlmUnavailable, MAX_PDF_BYTES, NO_SAVED_ANALYSIS, validatePdf } from "../lib/errors";
 import { usePrefs } from "../lib/prefs";
-import { btnPrimary, btnSecondary, h1 } from "../lib/ui";
+import { btnPrimary, btnSecondary, h1, lead } from "../lib/ui";
 import { Icon } from "../components/Icon";
 
 const mb = (n: number) => `${(n / 1024 / 1024).toFixed(1)} MB`;
@@ -73,90 +73,109 @@ export function Upload({ onCourse }: Props) {
   const busy = pending !== null;
 
   return (
-    <section aria-labelledby={`${uid}-h`}>
-      <h1 id={`${uid}-h`} className={h1}>Upload your course PDF</h1>
-      <p className="mt-2 max-w-prose text-muted">
-        One PDF with text you can select (lecture slides or a script excerpt), up to {mb(MAX_PDF_BYTES)}. A few slides of one topic work best.
-      </p>
-
-      <div
-        onDragOver={(e) => { e.preventDefault(); if (!busy) setDragging(true); }}
-        onDragLeave={() => setDragging(false)}
-        onDrop={onDrop}
-        className={`mt-6 flex max-w-2xl flex-col items-center gap-3 rounded-xl border-2 border-dashed px-6 py-10 text-center transition-colors duration-150 ${
-          dragging ? "border-primary bg-primary-soft" : "border-control bg-surface"
-        }`}
-      >
-        <span aria-hidden="true" className="flex h-12 w-12 items-center justify-center rounded-full bg-primary-soft text-primary">
-          <Icon name="upload" size={24} />
-        </span>
-        <p className="font-medium">Drag and drop a PDF here, or</p>
-        <input
-          ref={inputRef}
-          id={`${uid}-file`}
-          type="file"
-          accept="application/pdf,.pdf"
-          className="sr-only"
-          tabIndex={-1}
-          aria-label="PDF file"
-          onChange={(e) => { choose(e.target.files?.[0]); e.target.value = ""; }}
-        />
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => inputRef.current?.click()}
-          className={btnSecondary}
-        >
-          Choose a PDF file
-        </button>
-        {file && (
-          <p className="flex max-w-full items-center gap-2 rounded-lg bg-idle-bg px-3 py-1.5 text-sm">
-            <Icon name="file" size={16} />
-            <span className="min-w-0">Selected: <strong className="break-all">{file.name}</strong> ({mb(file.size)})</span>
-          </p>
-        )}
+    <section aria-labelledby={`${uid}-h`} className="grid gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-start">
+      <div>
+        <h1 id={`${uid}-h`} className={h1}>Bring your course</h1>
+        <p className={lead}>
+          Upload the slides your lecturer actually uses. We read them, find the concepts, and build every question from that material — in the course's own words.
+        </p>
+        <ol className="mt-8 flex flex-col gap-5">
+          {[
+            ["Read", "We find 4–6 concepts in the PDF and keep the slide each one comes from."],
+            ["Check", "A few short questions show what you already know — and whether wording or the idea is in the way."],
+            ["Bridge", "One focused module closes the gap, then a fresh question proves it."],
+          ].map(([title, text], i) => (
+            <li key={title} className="flex gap-4">
+              <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-band font-display font-bold text-band-fg">{i + 1}</span>
+              <p><strong className="font-display text-lg">{title}.</strong> <span className="text-muted">{text}</span></p>
+            </li>
+          ))}
+        </ol>
       </div>
 
-      <div className="mt-4 flex max-w-2xl flex-wrap items-center gap-3">
-        <button
-          type="button"
-          onClick={analyze}
-          disabled={!file || busy}
-          className={btnPrimary}
+      <div>
+        <div
+          onDragOver={(e) => { e.preventDefault(); if (!busy) setDragging(true); }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={onDrop}
+          className={`flex flex-col items-center gap-4 rounded-3xl border-2 border-dashed px-6 py-10 text-center transition-colors duration-150 ${
+            dragging ? "border-primary bg-primary-soft" : "border-control bg-surface"
+          }`}
         >
-          {pending === "upload" ? "Analysing…" : "Analyse this PDF"}
-        </button>
-      </div>
-
-      {busy && (
-        <div className="mt-4 max-w-2xl">
-          <div className="h-2 overflow-hidden rounded-full bg-idle-bg border border-line" aria-hidden="true">
-            <div className="indeterminate-bar h-full w-1/4 rounded-full bg-primary" />
+          {/* A small deck of slides: geometry, not a picture. It fans out while a file is dragged over. */}
+          <div aria-hidden="true" data-active={dragging || undefined} className="deck relative h-28 w-40">
+            {[-4, 0, 4].map((r, i) => (
+              <div
+                key={i}
+                style={{ rotate: `${r}deg`, zIndex: i === 1 ? 2 : 1 }}
+                className={`absolute inset-x-4 top-2 h-24 rounded-xl border-2 ${i === 1 ? "border-primary bg-surface" : "border-control bg-primary-soft"}`}
+              >
+                {i === 1 && (
+                  <div className="flex h-full flex-col gap-2 p-3">
+                    <div className="h-2.5 w-1/2 rounded-full bg-primary" />
+                    <div className="h-1.5 w-5/6 rounded-full bg-line" />
+                    <div className="h-1.5 w-2/3 rounded-full bg-line" />
+                    <div className="mt-auto self-end rounded-md bg-band px-1.5 font-mono text-[10px] font-bold text-band-fg">23</div>
+                  </div>
+                )}
+              </div>
+            ))}
           </div>
-          <p className="mt-2 text-sm text-muted">
-            {pending === "cached" ? "Looking for a saved analysis…" : "Reading the PDF and finding the concepts. This can take up to a minute."}
+          <p className="font-display text-xl font-bold">Drop your PDF here</p>
+          <p className="-mt-2 text-sm text-muted">
+            Text you can select (slides or a script), up to {mb(MAX_PDF_BYTES)}. A few slides of one topic work best.
           </p>
-        </div>
-      )}
-
-      {error && (
-        <div className="mt-4 max-w-2xl rounded-xl border border-danger-fg bg-danger-bg px-4 py-3 text-danger-fg" role="group" aria-label="Upload problem">
-          <p className="flex items-start gap-2 font-semibold">
-            <Icon name="alert" size={20} className="mt-0.5" />
-            <span>{error}</span>
-          </p>
-          {canTryCached && file && (
-            <button
-              type="button"
-              onClick={loadCached}
-              disabled={busy}
-              className={`mt-3 ${btnPrimary}`}
-            >
-              Load previously analyzed results for this document
-            </button>
+          <input
+            ref={inputRef}
+            id={`${uid}-file`}
+            type="file"
+            accept="application/pdf,.pdf"
+            className="sr-only"
+            tabIndex={-1}
+            aria-label="PDF file"
+            onChange={(e) => { choose(e.target.files?.[0]); e.target.value = ""; }}
+          />
+          <button type="button" disabled={busy} onClick={() => inputRef.current?.click()} className={btnSecondary}>
+            <Icon name="upload" size={18} />
+            Choose a PDF file
+          </button>
+          {file && (
+            <p className="flex max-w-full items-center gap-2 rounded-xl bg-idle-bg px-3 py-2 text-sm">
+              <Icon name="file" size={16} />
+              <span className="min-w-0">Selected: <strong className="break-all">{file.name}</strong> ({mb(file.size)})</span>
+            </p>
           )}
         </div>
-      )}
+
+        <button type="button" onClick={analyze} disabled={!file || busy} className={`mt-5 w-full ${btnPrimary}`}>
+          {pending === "upload" ? "Analysing…" : "Analyse this PDF"}
+        </button>
+
+        {busy && (
+          <div className="mt-4">
+            <div className="h-2 overflow-hidden rounded-full border border-line bg-idle-bg" aria-hidden="true">
+              <div className="indeterminate-bar h-full w-1/4 rounded-full bg-primary" />
+            </div>
+            <p className="mt-2 text-sm text-muted">
+              {pending === "cached" ? "Looking for a saved analysis…" : "Reading the PDF and finding the concepts. This can take up to a minute."}
+            </p>
+          </div>
+        )}
+
+        {error && (
+          <div className="mt-4 rounded-2xl border-2 border-danger-fg bg-danger-bg px-4 py-3 text-danger-fg" role="group" aria-label="Upload problem">
+            <p className="flex items-start gap-2 font-semibold">
+              <Icon name="alert" size={20} className="mt-0.5" />
+              <span>{error}</span>
+            </p>
+            {canTryCached && file && (
+              <button type="button" onClick={loadCached} disabled={busy} className={`mt-3 ${btnPrimary}`}>
+                Load previously analyzed results for this document
+              </button>
+            )}
+          </div>
+        )}
+      </div>
     </section>
   );
 }

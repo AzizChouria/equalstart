@@ -86,6 +86,10 @@ incorrect attempts advances to reflect; each incorrect attempt gives a different
 An ungradeable response uses no hint. A nonempty reflection opens a fresh question.
 Replaying the same reflection returns that question. A gradeable reassessment completes
 the module and updates the concept state. An ungradeable answer leaves reassessment open.
+`ProgressResponse.initial_findings` lists the diagnostic findings supported by
+`initial_evidence`, or is empty when no finding is supported. Each finding uses
+the same `GapFinding` model as the diagnostic answer route, with references to
+the recorded responses. The finding describes the initial diagnostic after reassessment too.
 For courses analyzed live, a validated provider cue may tailor the reflection acknowledgment.
 When the provider is unavailable, the API acknowledges that the text was saved and still
 opens the reassessment. The cue cannot change grading or emit a generated answer.

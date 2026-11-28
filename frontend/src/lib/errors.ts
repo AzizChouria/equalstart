@@ -23,11 +23,15 @@ const BY_STATUS: Record<number, string> = {
 };
 
 /** Message for any thrown value from the API client. */
+export const SERVER_UNREACHABLE = "We couldn't reach the server. If you run it yourself, check that the backend is running on port 8000, then try again.";
+
 export function describeError(e: unknown): string {
+  // A gateway error with no API error body (e.g. the dev proxy when the backend is down) is "unreachable", not a bug.
+  if (e instanceof ApiError && !e.code && (e.status === 502 || e.status === 503 || e.status === 504)) return SERVER_UNREACHABLE;
   if (e instanceof ApiError) {
     return BY_CODE[e.code] ?? BY_STATUS[e.status] ?? `Something went wrong (${e.code || e.status}). Please try again.`;
   }
-  return "We couldn't reach the server. Check your connection and try again.";
+  return SERVER_UNREACHABLE;
 }
 
 /** Shown when "Try saved analysis" finds nothing (404 from POST /courses?use_cached=true). */

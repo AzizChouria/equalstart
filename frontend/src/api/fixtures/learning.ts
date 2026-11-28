@@ -6,7 +6,7 @@ import type {
   ConceptProgress, CourseQuestion, CourseSubmission, ModuleAttemptResult, ModuleResponse, ProgressResponse,
   ReassessmentResult, ReflectionRequest, ReflectionResult,
 } from "../course-types";
-import { FIXTURE_STUDENT_ID, fixtureAssignmentGap, fixtureEvidence, fixturePriorities } from "./diagnostic";
+import { FIXTURE_STUDENT_ID, fixtureAssignmentFinding, fixtureEvidence, fixturePriorities } from "./diagnostic";
 
 const KEY = "equalstart.fixture.module.v1";
 
@@ -101,7 +101,7 @@ export function fixtureCreateModule(conceptId: string, submissionId: string): Mo
     throw fail(422, "module_unavailable", "Choose an assessed concept listed in your priorities.");
   }
   const activity: Activity | null =
-    conceptId === "assignment" ? (fixtureAssignmentGap() === "terminology" ? "terminology" : "assignment")
+    conceptId === "assignment" ? (fixtureAssignmentFinding()?.gap_type === "terminology" ? "terminology" : "assignment")
     : conceptId === "selection_if_else" ? "condition"
     : conceptId === "iteration_while" ? "loop" : null;
   if (!activity) throw fail(422, "module_unavailable", "Choose an assessed concept listed in your priorities.");
@@ -213,8 +213,10 @@ export function fixtureReassess(mid: string, sub: CourseSubmission): Reassessmen
 /** GET /students/{sid}/progress. */
 export function fixtureProgress(): ProgressResponse {
   const s = load();
+  const finding = fixtureAssignmentFinding();
   return {
     initial_evidence: fixtureEvidence(),
+    initial_findings: finding ? [finding] : [],
     practised: s?.attempts ?? [],
     reflections: s?.reflection ? [{ module_id: s.reflection.module_id, concept_id: s.reflection.concept_id, text: s.reflection.text, recorded_at: s.reflection.recorded_at }] : [],
     reassessment: s?.reassessed ?? [],

@@ -105,11 +105,15 @@ def test_complete_learning_loop(tmp_path, monkeypatch, diagnostic_answers, pract
     student_url = f'/api/students/{student["student_id"]}'
     create = {"submission_id": "module", "concept_id": "updates"}
     assert client.post(student_url + "/module", json=create).status_code == 409
+    assert client.get(student_url + "/progress").raise_for_status().json()["initial_findings"] == []
+    findings = []
     for index, answer in enumerate(diagnostic_answers):
         question = client.post(student_url + "/diagnostic/next").json()["question"]
         response = client.post(student_url + "/diagnostic/answer", json={
             "submission_id": f"diagnostic-{index}", "question_id": question["question_id"], "answer": answer})
         assert response.status_code == 200
+        if finding := response.json()["finding"]:
+            findings = [finding]
     assert client.post(student_url + "/module", json={**create, "concept_id": "iteration"}).status_code == 422
     module = client.post(student_url + "/module", json=create).raise_for_status().json()
     assert client.post(student_url + "/module", json=create).json() == module
@@ -155,6 +159,7 @@ def test_complete_learning_loop(tmp_path, monkeypatch, diagnostic_answers, pract
     assert client.get(student_url).json()["phase"] == "done"
     progress = client.get(student_url + "/progress").raise_for_status().json()
     assert len(progress["initial_evidence"]) == len(diagnostic_answers)
+    assert findings and progress["initial_findings"] == findings
     assert len(progress["practised"]) == wrong_attempts + int(practice_answer is not None)
     assert progress["reflections"][0]["text"] == reflection["text"]
     assert len(progress["reassessment"]) == 1

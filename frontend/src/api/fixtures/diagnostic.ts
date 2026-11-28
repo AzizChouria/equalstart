@@ -206,10 +206,10 @@ export function fixturePriorities(): PrioritiesResponse {
   return { graph: { nodes }, priorities };
 }
 
-/** The assignment finding's gap type for the stored fixture student, or null if there is no finding yet. */
-export function fixtureAssignmentGap(): GapFinding["gap_type"] | null {
+/** The assignment finding for the stored fixture student, if supported by their answers. */
+export function fixtureAssignmentFinding(): GapFinding | null {
   const s = load();
-  return s ? assignmentFinding(s.answers)?.gap_type ?? null : null;
+  return s ? assignmentFinding(s.answers) : null;
 }
 
 /** The recorded diagnostic answers, as `initial_evidence` in GET /progress. */

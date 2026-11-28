@@ -1,24 +1,43 @@
 @import "tailwindcss";
 
-/* Design tokens as CSS variables so text size / high contrast can swap them at runtime. */
+/*
+  Visual world: "the code studio". A deep-indigo studio band (header) over a cool light canvas, with the
+  course's own material — Java code, slides, three languages — given real presence: code sits in an editor
+  pane, key terms get a highlighter mark, slide references are tabs.
+  Faces: Bricolage Grotesque (display), Atkinson Hyperlegible Next (body; designed for low-vision readers),
+  JetBrains Mono (code only). All self-hosted.
+  State colours keep one meaning everywhere: emerald = demonstrated, amber = needs practice, gray = not assessed.
+*/
+
 :root {
-  --bg: #f8fafc;
+  --bg: #f4f5fb;          /* canvas */
   --surface: #ffffff;
-  --text: #0f172a;
-  --muted: #475569;
-  --border: #cbd5e1;   /* decorative dividers and panel edges */
-  --control: #64748b;  /* boundaries of controls (inputs, checkboxes, radios, steps): 4.8:1 on white */
+  --text: #14122b;
+  --muted: #4a4867;       /* 8:1 on canvas */
+  --border: #dcddeb;      /* decorative dividers and panel edges */
+  --control: #6b6a86;     /* boundaries of controls: 4.8:1 on canvas */
   --primary: #4338ca;
   --primary-hover: #3730a3;
   --primary-fg: #ffffff;
-  --primary-soft: #eef2ff;
-  --ok-bg: #d1fae5;   /* emerald = demonstrated */
+  --primary-soft: #ecebfe;
+  --band: #17153b;        /* the studio band */
+  --band-fg: #ffffff;
+  --band-muted: #b9b6e3;  /* 9:1 on the band */
+  --band-line: #3a3770;
+  --mark: #f9d2f0;        /* highlighter for key terms (pink, never a state colour) */
+  --code-bg: #17153b;
+  --code-fg: #e8e7ff;
+  --code-kw: #c4b5fd;
+  --code-num: #7dd3fc;
+  --code-op: #f9a8d4;
+  --code-muted: #8582b8;
+  --ok-bg: #d1fae5;       /* emerald = demonstrated */
   --ok-fg: #065f46;
   --ok-border: #059669;
-  --warn-bg: #fef3c7; /* amber = needs practice */
+  --warn-bg: #fef3c7;     /* amber = needs practice */
   --warn-fg: #92400e;
   --warn-border: #d97706;
-  --idle-bg: #f1f5f9; /* gray = not assessed */
+  --idle-bg: #eef0f6;     /* gray = not assessed */
   --idle-fg: #334155;
   --idle-border: #64748b;
   --danger-bg: #fee2e2;
@@ -35,7 +54,18 @@
   --control: #000000;
   --primary: #1e1b8b;
   --primary-hover: #000000;
-  --primary-soft: #e4e4e4; /* visible hover/selected fill in high contrast */
+  --primary-soft: #e4e4e4;
+  --band: #000000;
+  --band-fg: #ffffff;
+  --band-muted: #ffffff;
+  --band-line: #ffffff;
+  --mark: #ffe066;
+  --code-bg: #000000;
+  --code-fg: #ffffff;
+  --code-kw: #ffffff;
+  --code-num: #ffffff;
+  --code-op: #ffffff;
+  --code-muted: #d0d0d0;
   --ok-bg: #ffffff;
   --ok-fg: #014737;
   --ok-border: #014737;
@@ -61,6 +91,13 @@
   --color-primary-hover: var(--primary-hover);
   --color-primary-fg: var(--primary-fg);
   --color-primary-soft: var(--primary-soft);
+  --color-band: var(--band);
+  --color-band-fg: var(--band-fg);
+  --color-band-muted: var(--band-muted);
+  --color-band-line: var(--band-line);
+  --color-mark: var(--mark);
+  --color-code-bg: var(--code-bg);
+  --color-code-fg: var(--code-fg);
   --color-ok-bg: var(--ok-bg);
   --color-ok-fg: var(--ok-fg);
   --color-ok-line: var(--ok-border);
@@ -73,6 +110,9 @@
   --color-danger-bg: var(--danger-bg);
   --color-danger-fg: var(--danger-fg);
   --color-focus: var(--focus);
+  --font-display: "Bricolage Grotesque Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Atkinson Hyperlegible Next Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, "SFMono-Regular", monospace;
 }
 
 html { font-size: 100%; color-scheme: light; }
@@ -82,22 +122,54 @@ html[data-text="2"] { font-size: 136%; }
 body {
   background: var(--bg);
   color: var(--text);
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--font-sans);
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   accent-color: var(--primary); /* native radios / checkboxes follow the palette */
   caret-color: var(--primary);
 }
 ::selection { background: var(--primary); color: var(--primary-fg); }
-h1, h2, h3 { text-wrap: balance; }
+h1, h2, h3 { text-wrap: balance; font-family: var(--font-display); letter-spacing: -0.02em; }
+
+/* Highlighter for key terms (bold text in prompts and explanations). */
+.mark {
+  background: linear-gradient(transparent 55%, var(--mark) 55%);
+  padding: 0 0.1em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/* Code is shown exactly as typed: no ligatures ("==" must never turn into one glyph when = vs == is the lesson). */
+code, pre, kbd, .font-mono { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
+
+/* Editor pane for code. */
+.code-pane { background: var(--code-bg); color: var(--code-fg); }
+.code-pane .tok-kw { color: var(--code-kw); font-weight: 600; }
+.code-pane .tok-num { color: var(--code-num); }
+.code-pane .tok-op { color: var(--code-op); font-weight: 600; }
+.code-pane .tok-fn { color: var(--code-fg); text-decoration: underline; text-decoration-color: var(--code-muted); text-underline-offset: 3px; }
+.code-pane .ln { color: var(--code-muted); user-select: none; }
 
 /* Visible focus for every interactive element. */
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.on-band :focus-visible { outline-color: var(--band-fg); }
 main:focus { outline: none; }
 
-/* Screen-reader only. */
-.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+/* Screen-reader-only text uses Tailwind's sr-only / not-sr-only utilities (an unlayered override here would break not-sr-only). */
 
-@media (prefers-reduced-motion: reduce) { * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
+/* One authored moment: a screen arrives with a short rise. Off when the user prefers reduced motion. */
+@keyframes screen-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.screen-in { animation: screen-in 220ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+
 @keyframes indeterminate { 0% { transform: translateX(-100%); } 100% { transform: translateX(350%); } }
 .indeterminate-bar { animation: indeterminate 1.4s ease-in-out infinite; }
+
+/* The upload "deck" lifts when a file is dragged over it. */
+.deck > * { transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1); }
+.deck[data-active="true"] > :nth-child(1) { transform: translate(-14px, 4px) rotate(-6deg); }
+.deck[data-active="true"] > :nth-child(3) { transform: translate(14px, 4px) rotate(6deg); }
+.deck[data-active="true"] > :nth-child(2) { transform: translateY(-8px); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}

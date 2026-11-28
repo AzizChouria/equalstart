@@ -5,7 +5,9 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { getNextQuestion, submitDiagnosticAnswer, usingFixtures } from "../api/client";
 import type { CourseQuestion, DiagnosticResult, GapFinding, StudentResponse } from "../api/course-types";
 import { Icon } from "../components/Icon";
-import { inline, Markdown } from "../components/Markdown";
+import { Markdown } from "../components/Markdown";
+import { AnswerInput } from "../components/AnswerInput";
+import { GAP_TITLE } from "../lib/conceptState";
 import { describeError } from "../lib/errors";
 import { usePrefs } from "../lib/prefs";
 import { btnPrimary, field, h1, h2, panel } from "../lib/ui";
@@ -27,13 +29,6 @@ function Feedback({ result }: { result: DiagnosticResult }) {
   );
 }
 
-const GAP_TITLE: Record<GapFinding["gap_type"], string> = {
-  terminology: "Terminology or notation gap",
-  concept: "Concept gap",
-  mixed: "Both wording and concept gaps",
-  uncertain: "Not enough evidence to say yet",
-};
-
 /** A finding is only ever shown together with the answers it rests on. */
 function FindingCard({ finding, conceptLabel }: { finding: GapFinding; conceptLabel: string }) {
   return (
@@ -49,9 +44,6 @@ function FindingCard({ finding, conceptLabel }: { finding: GapFinding; conceptLa
     </div>
   );
 }
-
-/** Backend grades "A" or the full choice text; send the leading letter when the choice is lettered ("A. …"). */
-const choiceValue = (c: string) => (/^[A-Z]\.\s/.test(c) ? c[0] : c);
 
 const languageName = (code: string) => {
   try { return new Intl.DisplayNames(["en"], { type: "language" }).of(code) ?? code; } catch { return code; }
@@ -195,57 +187,21 @@ export function Diagnostic({ student, conceptLabels, onDone }: Props) {
       {question && (
         <form ref={formRef} onSubmit={submit} noValidate className={`mt-4 max-w-2xl ${panel}`}>
           <div ref={questionRef} tabIndex={-1}>
-            <p className="text-sm font-semibold text-muted">{questionLabel(question)}</p>
+            <p className="inline-flex items-center gap-2 rounded-full bg-primary-soft px-3 py-1 text-sm font-bold text-primary">{questionLabel(question)}</p>
             {question.kind === "followup" && (
               <p className="mt-1 text-sm text-muted">We ask again in another language to see whether the wording or the concept is the obstacle.</p>
             )}
-            <div className="mt-2 text-xl font-medium leading-snug" lang={question.lang}><Markdown text={question.prompt_md} /></div>
+            <div className="mt-3 font-display text-2xl font-semibold leading-snug" lang={question.lang}><Markdown text={question.prompt_md} /></div>
           </div>
 
-          <div className="mt-5">
-            {question.answer_format === "choice" && question.choices ? (
-              <fieldset disabled={locked} aria-describedby={fieldError ? `${uid}-err` : undefined}>
-                <legend className="font-semibold">Your answer</legend>
-                <div className="mt-2 flex flex-col gap-2">
-                  {question.choices.map((c) => (
-                    <label
-                      key={c}
-                      className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border-2 px-3 py-2 transition-colors duration-150 ${
-                        answer === choiceValue(c) ? "border-primary bg-primary-soft" : "border-control hover:bg-primary-soft"
-                      }`}
-                    >
-                      <input
-                        type="radio"
-                        name={`${uid}-choice`}
-                        value={choiceValue(c)}
-                        checked={answer === choiceValue(c)}
-                        onChange={() => { setAnswer(choiceValue(c)); setFieldError(null); }}
-                      />
-                      <span lang={question.lang}>{inline(c)}</span>
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-            ) : (
-              <div>
-                <label htmlFor={`${uid}-ans`} className="font-semibold">Your answer{question.answer_format === "number" ? " (a number)" : ""}</label>
-                <input
-                  id={`${uid}-ans`}
-                  name="answer"
-                  autoComplete="off"
-                  spellCheck={false}
-                  type="text"
-                  inputMode={question.answer_format === "number" ? "decimal" : "text"}
-                  value={answer}
-                  disabled={locked}
-                  onChange={(e) => { setAnswer(e.target.value); setFieldError(null); }}
-                  aria-invalid={fieldError ? true : undefined}
-                  aria-describedby={fieldError ? `${uid}-err` : undefined}
-                  className={`mt-1 block !w-40 ${field}`}
-                />
-              </div>
-            )}
-            {fieldError && <p id={`${uid}-err`} className="mt-2 text-sm font-semibold text-danger-fg" role="alert">{fieldError}</p>}
+          <div className="mt-6">
+            <AnswerInput
+              question={question}
+              value={answer}
+              onChange={(v) => { setAnswer(v); setFieldError(null); }}
+              disabled={locked}
+              error={fieldError}
+            />
           </div>
 
           <div className="mt-4">

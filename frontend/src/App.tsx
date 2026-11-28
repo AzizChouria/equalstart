@@ -1,4 +1,4 @@
-// Course-first app: Onboarding → Upload → Analysis → Diagnostic (built); Priorities → Learn → Progress (placeholders).
+// Course-first app: Onboarding → Upload → Analysis → Diagnostic → Priorities → Learn → Progress.
 // The current step lives in the URL hash (Back/Forward work), and ids are kept in sessionStorage so a reload resumes.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getCourse, getModule, getStudent } from "./api/client";
@@ -23,15 +23,19 @@ const hashStep = (): StepId | null => {
 };
 
 /** Which steps are open, given what exists so far. */
-const isReachable = (id: StepId, p: Profile | null, c: CourseResponse | null, s: StudentResponse | null) => {
+const isReachable = (id: StepId, p: Profile | null, c: CourseResponse | null, s: StudentResponse | null, m: ModuleResponse | null) => {
   if (id === "onboarding") return true;
   if (id === "upload") return p !== null;
   if (id === "analysis") return p !== null && c !== null;
-  return p !== null && c !== null && s !== null; // diagnostic and later need a student
+  if (!p || !c || !s) return false;
+  if (id === "diagnostic") return true;
+  if (s.phase === "diagnostic") return false;
+  return id !== "learn" || m?.student_id === s.student_id;
 };
 
 /** The furthest sensible step to land on when there is no (valid) hash. */
-const landing = (p: Profile | null, c: CourseResponse | null): StepId => (c ? "analysis" : p ? "upload" : "onboarding");
+const landing = (p: Profile | null, c: CourseResponse | null, s: StudentResponse | null = null): StepId =>
+  s ? (s.phase === "diagnostic" ? "diagnostic" : "priorities") : c ? "analysis" : p ? "upload" : "onboarding";
 
 export default function App() {
   const { announce } = usePrefs();
@@ -43,8 +47,8 @@ export default function App() {
   const [student, setStudent] = useState<StudentResponse | null>(null);
   // The learning module, created by the explicit "Start with …" click on Priorities (or restored on reload).
   const [module, setModule] = useState<ModuleResponse | null>(null);
-  const live = useRef({ profile, course, student });
-  live.current = { profile, course, student };
+  const live = useRef({ profile, course, student, module });
+  live.current = { profile, course, student, module };
 
   /** Change step and record it in the URL (a new history entry, so Back works). */
   const setStep = useCallback((id: StepId, replace = false) => {
@@ -71,7 +75,7 @@ export default function App() {
       if (cancelled) return;
       setProfile(p); setCourse(c); setStudent(s); setModule(m);
       const wanted = hashStep();
-      setStep(wanted && isReachable(wanted, p, c, s) ? wanted : landing(p, c), true);
+      setStep(wanted && isReachable(wanted, p, c, s, m) ? wanted : landing(p, c, s), true);
       setBooting(false);
     })();
     return () => { cancelled = true; };
@@ -86,20 +90,26 @@ export default function App() {
   // Browser Back/Forward: follow the hash, but never into a step that isn't open yet.
   useEffect(() => {
     const onPop = () => {
-      const { profile: p, course: c, student: s } = live.current;
+      const { profile: p, course: c, student: s, module: m } = live.current;
       const wanted = hashStep();
-      if (wanted && isReachable(wanted, p, c, s)) setStepState(wanted);
-      else setStep(landing(p, c), true);
+      if (wanted && isReachable(wanted, p, c, s, m)) setStepState(wanted);
+      else setStep(landing(p, c, s), true);
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
   }, [setStep]);
 
-  const reachable = (id: StepId) => isReachable(id, profile, course, student);
+  const reachable = (id: StepId) => isReachable(id, profile, course, student, module);
   const go = (id: StepId) => {
     if (!reachable(id)) return;
     setStep(id);
     announce(`${STEPS.find((s) => s.id === id)?.label} step`);
+  };
+  const newRun = () => {
+    setStudent(null);
+    setModule(null);
+    setStep("onboarding");
+    announce("New learner. You can update the profile and use the same course.");
   };
 
   if (booting) {
@@ -111,8 +121,13 @@ export default function App() {
   }
 
   return (
-    <Shell step={step} reachable={reachable} onGo={go}>
-      {step === "onboarding" && <Onboarding initial={profile} onDone={(p) => { setProfile(p); setStep("upload"); }} />}
+    <Shell step={step} reachable={reachable} onGo={go} learningDone={module?.phase === "done"}>
+      {step === "onboarding" && <Onboarding initial={profile} courseTitle={course?.title} onDone={(p) => {
+        setStudent(null);
+        setModule(null);
+        setProfile(p);
+        setStep(course ? "analysis" : "upload");
+      }} />}
       {step === "upload" && (
         <Upload
           onCourse={(c) => {
@@ -136,7 +151,11 @@ export default function App() {
         <Diagnostic
           student={student}
           conceptLabels={Object.fromEntries(course.concepts.map((c) => [c.id, c.label.en]))}
-          onDone={() => setStep("priorities")}
+          onDone={() => {
+            // The server moved the student on when the last question was answered; mirror that here.
+            setStudent((s) => s?.phase === "diagnostic" ? { ...s, phase: "learning", current_question: null } : s);
+            setStep("priorities");
+          }}
         />
       )}
       {step === "priorities" && student && course && (
@@ -145,8 +164,12 @@ export default function App() {
           concepts={course.concepts}
           edges={course.edges}
           module={module}
-          onModule={(m) => { setModule(m); setStep("learn"); }}
-          onContinue={() => setStep("learn")}
+          onModule={(m) => {
+            if (m.student_id !== live.current.student?.student_id) return;
+            setModule(m);
+            setStep("learn");
+          }}
+          onContinue={() => setStep(module ? "learn" : "progress")}
         />
       )}
       {step === "learn" && student && course && (
@@ -156,14 +179,22 @@ export default function App() {
           concept={course.concepts.find((c) => c.id === module?.concept_id)}
           onPriorities={() => setStep("priorities")}
           onProgress={() => setStep("progress")}
+          onNewRun={newRun}
+          onModuleChange={(updated) => {
+            setModule((current) => current?.module_id === updated.module_id && current.student_id === updated.student_id
+              ? updated : current);
+          }}
         />
       )}
       {step === "progress" && student && course && (
         <Progress
           studentId={student.student_id}
           concepts={course.concepts}
+          edges={course.edges}
+          module={module}
           onPriorities={() => setStep("priorities")}
           onLearn={() => setStep("learn")}
+          onNewRun={newRun}
         />
       )}
     </Shell>

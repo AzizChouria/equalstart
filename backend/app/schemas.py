@@ -539,6 +539,7 @@ class ProgressRecord(CourseModel):
 
 class ProgressResponse(CourseModel):
     initial_evidence: list[ProgressRecord]
+    initial_findings: list[GapFinding] = Field(default_factory=list)
     practised: list[ProgressRecord]
     reflections: list[dict[str, str]]
     reassessment: list[ProgressRecord]

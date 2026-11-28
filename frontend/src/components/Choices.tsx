@@ -43,7 +43,7 @@ export function Choices({ id: groupId, legend, hint, options, selected, onChange
               <input id={id} type="checkbox" className="peer sr-only" checked={checked} onChange={() => toggle(o.value)} />
               <label
                 htmlFor={id}
-                className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border-2 px-3 py-2 text-sm font-medium transition-colors duration-150 peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus ${
+                className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-full border-2 px-4 py-2 text-sm font-medium transition-colors duration-150 peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus ${
                   checked ? "border-primary bg-primary-soft text-ink" : "border-control bg-surface text-ink hover:bg-primary-soft"
                 }`}
               >
