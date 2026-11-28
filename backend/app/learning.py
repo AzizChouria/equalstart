@@ -12,6 +12,7 @@ from pydantic import BaseModel
 from . import db, diagnostics
 from .courses import error
 from .llm import LLMUnavailable
+from .model_config import mode_for
 from .schemas import (
     CourseQuestion, CourseSubmission, CreateModule, ModuleAttemptResult,
     ModuleResponse, ProgressResponse, ReassessmentResult, ReflectionRequest, ReflectionResult,
@@ -75,7 +76,7 @@ class ReflectionCue(BaseModel):
 
 
 def reflection_ack(router, module, text):
-    mode = {"models": {"examiner": "mid"}, "max_tokens": {"examiner": 80}, "budget_eur_per_session": .10}
+    mode = mode_for("examiner", 80)
     activity = ACTIVITIES[module["activity"]]
     try:
         result = router.call(
