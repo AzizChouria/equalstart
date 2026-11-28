@@ -402,7 +402,7 @@ class MentorQuestion(CourseModel):
 
 class MentorAnswer(CourseModel):
     question_id: MentorStage
-    choice: int = Field(strict=True, ge=0, le=2)
+    choice: Annotated[int, Field(strict=True, ge=0, le=2)] | None
     assessment_source: Literal["reviewed", "ai"]
     assessment_id: str | None = None
 
@@ -436,6 +436,11 @@ class MentorCheckDraft(CourseModel):
     transfer: MentorQuestionDraft
     practice: MentorQuestionDraft
     reassessment: MentorQuestionDraft
+
+
+class MentorBridgeDraft(MentorCheckDraft):
+    notation: MentorQuestionDraft
+    terminology: MentorQuestionDraft
 
 
 class MentorProgress(CourseModel):

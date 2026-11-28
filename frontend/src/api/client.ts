@@ -39,7 +39,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 export const createMentorRun = (subject: string, syllabus_course_id?: string, background?: "fr_pascal") =>
   request<MentorRun>("/mentor", json({ subject, syllabus_course_id, background }));
 export const getMentorRun = (id: string) => request<MentorRun>(`/mentor/${encodeURIComponent(id)}`);
-export const answerMentorQuestion = (id: string, question_id: MentorQuestionId, choice: number,
+export const answerMentorQuestion = (id: string, question_id: MentorQuestionId, choice: number | null,
   assessment_source: "reviewed" | "ai", assessment_id: string) =>
   request<MentorRun>(`/mentor/${encodeURIComponent(id)}/answer`, json({ question_id, choice, assessment_source, assessment_id }));
 export const attachMentorMaterial = (id: string, prerequisite_index: number, course_id: string) =>

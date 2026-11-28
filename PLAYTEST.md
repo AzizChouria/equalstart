@@ -2,26 +2,22 @@
 
 ## Goal-first mentor
 
-Choose **Machine learning** to generate prerequisites and explanations. If the
-plan includes Linear algebra, its reviewed check is available. Answer **11** on
-the dot product and **4** on the model prediction.
-The result should show that prior knowledge is demonstrated and transfer needs
-practice. Answer **7** in practice, then **Negative, score 4** on the fresh question.
-The linear algebra node should update while the other prerequisites stay unassessed.
+Choose **Machine learning** and start a check under **Linear algebra** without a
+PDF. Answer the foundation question and choose **I don’t know yet** on transfer.
+Check that the lesson teaches the skill the learner will use in machine learning,
+then try the practice and fresh question. Verify that the linear algebra node
+updates and that another prerequisite can also be checked without a PDF.
 
-For **Java**, select **Use the French Pascal to German Java bridge** before making the plan,
-answer **5** on the French Pascal question. To isolate vocabulary, choose
-`n = n + 3;` on the Java notation question, choose the wrong meaning for
-**Zuweisung**, then choose `x := x + 2;` on the German Java transfer question.
-Check that the initial finding recommends German vocabulary. To isolate notation,
-choose `n := n + 3;` for notation and **Stocker une valeur dans une variable**
-for vocabulary, then miss the transfer question. Check that the initial finding
-recommends Java notation.
-Use `count = count + 1;` in practice and choose
-`total = total - bonus; gives 3` on the fresh question.
+For **Java**, select **Use the French Pascal to German Java bridge**, then
+start the **Programming fundamentals** check without a PDF. Answer the French
+Pascal and Java notation questions correctly. Miss the meaning of **Zuweisung**
+and the German transfer question. Check that the finding recommends German
+vocabulary. In a fresh plan, miss the notation question and answer the vocabulary
+question correctly to see the notation finding. Work the generated questions as
+presented because values and choice order can vary.
 
 To test a check from prior course material, add a PDF to a prerequisite and use
-**Build a check from this PDF** before answering. After the two initial questions,
+**Start check from PDF** before answering. After the two initial questions,
 verify the cited page or slide and excerpt against the uploaded document. Check the
 AI-generated questions and answer choices against the material before using them
 as demo evidence.
@@ -30,7 +26,7 @@ For the 500-page walkthrough, choose **Machine learning**, then **Add prior
 course PDF** under **Linear algebra**. Upload the whole selectable-text PDF.
 The material panel shows the pages EqualStart selected. With the synthetic
 demo file `equalstart-demo-500-pages.pdf`, those pages should come from
-482–485. Select **Build a check from this PDF**, answer the initial questions,
+482–485. Select **Start check from PDF**, answer the initial questions,
 and verify that the source points to one of those original pages.
 
 For the study plan, start with **Add target syllabus (optional)** and upload the

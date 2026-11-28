@@ -119,8 +119,10 @@ Progress returns recorded response IDs and timestamps. The reflection record has
 | POST | /api/mentor/{id}/select | MentorCheckRequest | MentorRun |
 | POST | /api/mentor/{id}/answer | MentorAnswer | MentorRun |
 
-The configured provider suggests three to four prerequisites for every new plan. Java and
-Machine learning can offer a reviewed assessment when the generated list includes its topic.
+The configured provider suggests three to four prerequisites for every new plan and
+generates every new goal-first check. Call `check` for any prerequisite with or
+without a prior course PDF. Without a PDF, the check uses the prerequisite, target,
+and any relevant target syllabus excerpt. Its prior-course evidence is null.
 Planning also generates multilingual search terms per prerequisite for long-PDF retrieval.
 `MENTOR_FAST_PROVIDER` can override the provider for planning and long-PDF analysis.
 Saved plans retain their original prerequisite lists. Pass an existing course ID
@@ -134,14 +136,15 @@ One check per prerequisite can be saved in each plan. `select` resumes a saved
 check by prerequisite index. `progress` reports every prerequisite's sampled status, next
 action, and source evidence. When there is more than one check, send `assessment_id`
 with each answer. Identical retries return the current record. Stale or mismatched
-submissions return 409. Java learners can opt into the reviewed French Pascal bridge
+submissions return 409. Send `choice: null` when the learner doesn't know yet.
+It is recorded as a skill to practise. Java learners can opt into the generated French Pascal bridge
 with `background=fr_pascal` to collect separate notation and terminology evidence.
-Saved checks retain their original question sequences.
+Started checks retain their original question sequences.
 
 Pass an analyzed `syllabus_course_id` when starting a plan to ground recommendations in
 the target syllabus. The server resolves model-selected references to verified PDF excerpts;
 `syllabus_evidence` is keyed by prerequisite index. Prior material stays separate and
-supplies the source for each generated check. Provider failure returns 503 `mentor_unavailable`.
+supplies a source when included in the check. Provider failure returns 503 `mentor_unavailable`.
 Plans, material references and answers are persisted in SQLite.
 
 ## Legacy pack/Max contract (preserved)

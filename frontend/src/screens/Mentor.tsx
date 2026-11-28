@@ -184,7 +184,7 @@ export function Mentor() {
         <button type="submit" disabled={busy || subject.trim().length < 2} className={btnPrimary}>{busy ? "Finding prerequisites…" : "Find my prerequisites"}</button>
         {error && <p className="mt-3 text-danger-fg" role="alert">{error}</p>}
       </form>
-      <a href="#/onboarding" className="mt-5 inline-block font-semibold text-primary underline">Open the Java course-material demo</a>
+      <a href="#/onboarding" className="mt-5 inline-block font-semibold text-primary underline">Open the original Java demo with fixed questions</a>
     </section>
   );
 
@@ -202,10 +202,14 @@ export function Mentor() {
 
   const activeProgress = run.assessment_index === null ? undefined : run.progress[run.assessment_index];
   const nextIndex = run.prerequisites.findIndex((_, index) => index !== run.assessment_index && !run.progress[index].complete);
-  const selectNext = (index: number) => {
-    if (run.materials[index] && run.progress[index].can_generate) void openCheck(() => buildMentorCheck(run.id, index));
-    else if (run.progress[index].has_check) void openCheck(() => selectMentorCheck(run.id, index));
-    else openPriorUpload(index);
+  const startCheck = (index: number) => void openCheck(() => buildMentorCheck(run.id, index));
+  const selectNext = (index: number) => run.progress[index].has_check
+    ? void openCheck(() => selectMentorCheck(run.id, index)) : startCheck(index);
+  const submitAnswer = (answer: number | null) => {
+    if (question && run.assessment_source && run.assessment_id && !busy) {
+      const { assessment_source, assessment_id } = run;
+      void update(() => answerMentorQuestion(run.id, question.id, answer, assessment_source, assessment_id));
+    }
   };
   return (
     <section>
@@ -218,6 +222,7 @@ export function Mentor() {
         <button type="button" disabled={busy} onClick={reset} className={btnSecondary}>Change target subject</button>
       </div>
       <h2 className={`mt-7 ${h2}`}>What to know first</h2>
+      <p className="mt-2 text-muted">You can check any prerequisite, even if you’ve never taken a course in it. Add a PDF if you have one.</p>
       <ul className="mt-3 grid gap-3 sm:grid-cols-2">
         {run.prerequisites.map((p, index) => {
           const progress = run.progress[index];
@@ -227,14 +232,16 @@ export function Mentor() {
             <p className="mb-1 font-semibold">{STATE_LABEL[progress.state]}</p>
             <p className="mb-3 text-sm">{progress.next_action}</p>
             <div className="flex flex-wrap items-center gap-2">
+              {(!progress.has_check || (run.materials[index] && progress.can_generate)) && (
+                <button type="button" className={btnPrimary} disabled={busy} onClick={() => startCheck(index)}>
+                  {run.materials[index] ? "Start check from PDF" : "Start check without a PDF"}
+                </button>
+              )}
               {progress.can_generate && (
-                <button type="button" className={btnSecondary} disabled={busy} onClick={() => openPriorUpload(index)}>{run.materials[index] ? "Replace PDF" : "Add prior course PDF"}</button>
+                <button type="button" className={btnSecondary} disabled={busy} onClick={() => openPriorUpload(index)}>{run.materials[index] ? "Replace PDF" : "Add prior course PDF (optional)"}</button>
               )}
               {run.materials[index] && <button type="button" className="min-h-11 px-2 font-semibold text-primary underline" disabled={busy}
                 onClick={() => void showMaterial(run.materials[index])}>View material</button>}
-              {run.materials[index] && progress.can_generate && (
-                <button type="button" className={btnPrimary} disabled={busy} onClick={() => void openCheck(() => buildMentorCheck(run.id, index))}>Build a check from this PDF</button>
-              )}
               {progress.has_check && run.assessment_index !== index && (
                 <button type="button" className={btnSecondary} disabled={busy}
                   onClick={() => void openCheck(() => selectMentorCheck(run.id, index))}>
@@ -249,6 +256,7 @@ export function Mentor() {
           </li>;
         })}
       </ul>
+      {busy && !question && <p className="mt-3 text-muted" role="status">Preparing your check…</p>}
       {error && <p className="mt-3 text-danger-fg" role="alert">{error}</p>}
       {material && (
         <section className={`mt-4 ${panel}`}>
@@ -269,7 +277,11 @@ export function Mentor() {
       {run.review_topic && (
         <section aria-labelledby="mentor-check" className={`mt-8 max-w-3xl ${panel}`}>
           <h2 id="mentor-check" ref={checkHeading} tabIndex={-1} className={h2}>Check your readiness</h2>
-          <p className="mt-2 text-muted">{run.assessment_source === "ai" ? "AI-generated questions from your material" : "Reviewed questions"} · {run.review_topic}</p>
+          <p className="mt-2 text-muted">
+            {run.assessment_source === "reviewed" ? "Previously saved demo questions"
+              : activeProgress?.material_course_id ? "AI-generated questions from your material"
+              : "AI-generated questions for your target course"} · {run.review_topic}
+          </p>
           {run.assessment_evidence && <PageSource title="Source in your prior course"
             courseId={activeProgress?.material_course_id} evidence={run.assessment_evidence} />}
           {run.evidence.length > 0 && (
@@ -288,10 +300,7 @@ export function Mentor() {
           {question && (
             <form key={question.id} className="mt-5" onSubmit={(event) => {
               event.preventDefault();
-              const { assessment_source, assessment_id } = run;
-              if (choice !== null && !busy && assessment_source && assessment_id) {
-                void update(() => answerMentorQuestion(run.id, question.id, choice, assessment_source, assessment_id));
-              }
+              if (choice !== null) submitAnswer(choice);
             }}>
               <h3 className="font-semibold">{checkpoints[question.id]}</h3>
               <fieldset disabled={busy} className="mt-3">
@@ -305,7 +314,10 @@ export function Mentor() {
                   ))}
                 </div>
               </fieldset>
-              <button className={`mt-4 ${btnPrimary}`} disabled={busy || choice === null} type="submit">{busy ? "Saving…" : "Submit answer"}</button>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <button className={btnPrimary} disabled={busy || choice === null} type="submit">{busy ? "Saving…" : "Submit answer"}</button>
+                <button className={btnSecondary} disabled={busy} type="button" onClick={() => submitAnswer(null)}>I don’t know yet</button>
+              </div>
             </form>
           )}
           {activeProgress?.complete && nextIndex >= 0 && (
@@ -315,7 +327,6 @@ export function Mentor() {
           )}
         </section>
       )}
-      {!run.review_topic && <p className="mt-6 text-muted">Add material under a prerequisite to build a readiness check for it.</p>}
       <MentorGraph run={run} />
     </section>
   );

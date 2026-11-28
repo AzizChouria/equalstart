@@ -7,12 +7,13 @@ from fastapi.testclient import TestClient
 from app import db
 from app.llm import LLMUnavailable, Router
 from app.main import create_app
-from app.schemas import MentorCheckDraft, MentorPlan
+from app.schemas import MentorBridgeDraft, MentorCheckDraft, MentorPlan
 from test_students import seed_course
 
 
 @pytest.mark.parametrize(("target", "foundation", "subject", "probes", "finding"), [
     ("Machine learning", 0, "Linear algebra", [], "application"),
+    ("Machine learning", None, "Linear algebra", [], "concept"),
     ("Java", 1, "Programming fundamentals", [("notation", 2), ("terminology", 1)], "terminology"),
     ("Java", 1, "Programming fundamentals", [("notation", 0), ("terminology", 0)], "notation"),
     ("Java", 0, "Programming fundamentals", [("notation", 0), ("terminology", 1)], "concept"),
@@ -24,10 +25,23 @@ def test_retention_transfer_and_fresh_check(tmp_path, monkeypatch, target, found
 
     def provide(self, role, messages, mode, result_type, session_id, *, validate):
         assert role == "readiness_mentor" and messages["target"] == target
-        assert result_type is MentorPlan
-        result = result_type(prerequisites=[{"subject": name, "reason": "A provider-supplied prerequisite reason.",
-                                           "search_terms": ["variables", "Skalarprodukt"]}
-                                           for name in names])
+        if result_type is MentorPlan:
+            result = result_type(prerequisites=[{"subject": name, "reason": "A provider-supplied prerequisite reason.",
+                                               "search_terms": ["variables", "Skalarprodukt"]}
+                                               for name in names])
+        else:
+            assert result_type is (MentorBridgeDraft if probes else MentorCheckDraft)
+            assert messages["concepts"] == {} and messages["prerequisite"] == subject
+            assert "assume no course attendance" in messages["task"]
+            keys = {"foundation": 1 if probes else 0, "transfer": 2, "practice": 0, "reassessment": 1}
+            if probes:
+                keys.update(notation=2, terminology=0)
+            result = result_type(source_concept_id="no_material", topic=subject,
+                                 target_connection="This skill is used in an early example in the target course.",
+                                 lesson="Start with a simple example and work through it in small steps.",
+                                 **{stage: {"prompt": f"A new question generated for {target}: {stage}?",
+                                            "choices": ["One", "Two", "Three"], "answer": key}
+                                    for stage, key in keys.items()})
         validate(result)
         return result
 
@@ -37,15 +51,20 @@ def test_retention_transfer_and_fresh_check(tmp_path, monkeypatch, target, found
     url = "/api/mentor/" + plan["id"]
     assert plan["source"] == "ai" and [p["subject"] for p in plan["prerequisites"]] == names
     assert plan["prerequisites"][1]["search_terms"] == ["variables", "Skalarprodukt"]
-    assert plan["assessment_source"] == "reviewed" and plan["assessment_index"] == 1
+    assert plan["question"] is None and plan["assessment_index"] is None
+    assert client.post(url + "/check", json={"prerequisite_index": 3}).status_code == 422
+    plan = client.post(url + "/check", json={"prerequisite_index": 1}).raise_for_status().json()
+    assert plan["assessment_source"] == "ai" and plan["assessment_index"] == 1
+    assert plan["assessment_evidence"] is None
     assert plan["question"]["id"] == "foundation"
-    assert ("linear model" if target == "Machine learning" else "Java") in plan["question"]["prompt"]
+    assert plan["question"]["prompt"] == f"A new question generated for {target}: foundation?"
+    assert plan["question"]["language"] == ("fr" if probes else "en")
     assert plan["target_connection"] is None
     assert set(plan["question"]) == {"id", "prompt", "choices", "language"}
 
     def answer(stage, choice):
         return client.post(url + "/answer", json={"question_id": stage, "choice": choice,
-                                                  "assessment_source": "reviewed"})
+                                                  "assessment_source": "ai", "assessment_id": plan["assessment_id"]})
 
     assert answer("transfer", 0).status_code == 409
     response = answer("foundation", foundation).raise_for_status().json()
@@ -57,6 +76,7 @@ def test_retention_transfer_and_fresh_check(tmp_path, monkeypatch, target, found
         assert response["question"]["id"] == stage and response["evidence"] == []
         response = answer(stage, choice).raise_for_status().json()
     assert response["question"]["id"] == "transfer"
+    assert response["question"]["language"] == ("de" if probes else "en")
     response = answer("transfer", 0).raise_for_status().json()
     assert response["question"]["id"] == "practice" and response["lesson"]
     assert response["target_connection"]
@@ -123,7 +143,6 @@ def test_generated_plan_checks_material_and_preserves_verified_excerpt(tmp_path,
     assert plan["syllabus_title"] == "Informatik 1"
     assert plan["syllabus_evidence"]["0"]["source_slide"] == 23
     url = "/api/mentor/" + plan["id"]
-    assert client.post(url + "/check", json={"prerequisite_index": 0}).status_code == 422
     assert client.post(url + "/material", json={"prerequisite_index": 0, "course_id": "demo"}).is_success
     ready = client.post(url + "/check", json={"prerequisite_index": 0}).raise_for_status().json()
     assert ready["assessment_source"] == "ai" and ready["assessment_evidence"] is None
@@ -148,6 +167,14 @@ def test_generated_plan_checks_material_and_preserves_verified_excerpt(tmp_path,
     assert reopened["evidence"] == result["evidence"]
     resumed = TestClient(create_app(database)).post(url + "/select", json={"prerequisite_index": 1}).raise_for_status().json()
     assert resumed["question"]["id"] == "transfer"
+
+    def unavailable(*args, **kwargs):
+        raise LLMUnavailable()
+
+    monkeypatch.setattr(Router, "call", unavailable)
+    response = client.post(url + "/check", json={"prerequisite_index": 2})
+    assert response.status_code == 503 and response.json()["error"] == "mentor_unavailable"
+    assert not client.get(url).json()["progress"]["2"]["has_check"]
 
 
 def test_legacy_reviewed_check_does_not_gain_stages_mid_run(tmp_path):
