@@ -21,6 +21,7 @@ from . import db
 from .course_schemas import CourseAnalysis, CourseConcept, CourseResponse
 from .schemas import CourseModel, MentorSearchTerm
 from .llm import Router, LLMUnavailable
+from .model_config import mode_for
 
 MAX_BYTES = 8 * 1024 * 1024
 MAX_PAGES = 20
@@ -254,10 +255,8 @@ def course_routes(database, router: Router):
                 return value
             course_id = "c_" + uuid4().hex
             indexed_pages, evidence = index_evidence(pages)
-            mode = {"models": {"course_analyzer": "mid"}, "max_tokens": {"course_analyzer": 3000},
-                    "budget_eur_per_session": .1}
+            mode = mode_for("course_analyzer", 3000)
             if long_document:
-                mode["provider"] = os.getenv("MENTOR_FAST_PROVIDER")
                 mode["max_tokens"] = {"course_analyzer": 1800}
                 selection = select_passages(indexed_pages, evidence, focus, search_terms) if search_terms else None
                 if selection is None:

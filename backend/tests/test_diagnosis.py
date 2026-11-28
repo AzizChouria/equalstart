@@ -74,13 +74,13 @@ def test_router_retry_fallback_and_cost(tmp_path, monkeypatch):
 
     monkeypatch.setattr(router, "_request", request)
     assert router.call("diagnostician", {}, modes["tum"], Result, "test").value == 2
-    assert calls == ["bedrock", "bedrock"]
+    assert calls == ["openrouter", "openrouter"]  # large tier is served by OpenRouter (model_config.TIER_PROVIDER)
     assert db.session_cost(database, "test") == pytest.approx(0.00006)
     with sqlite3.connect(database) as connection:
         assert connection.execute("SELECT status FROM llm_calls ORDER BY id").fetchall() == [("invalid_output",), ("ok",)]
 
     def fallback(provider, *args):
-        if provider == "bedrock":
+        if provider == "openrouter":  # large tier down -> falls back to the mid tier on Bedrock
             raise httpx.ConnectError("offline")
         return json.dumps({"value": 3}), 5, 5
 
