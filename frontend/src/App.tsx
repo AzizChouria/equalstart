@@ -132,7 +132,13 @@ export default function App() {
           onContinue={() => setStep("diagnostic")}
         />
       )}
-      {step === "diagnostic" && student && <Diagnostic student={student} />}
+      {step === "diagnostic" && student && course && (
+        <Diagnostic
+          student={student}
+          conceptLabels={Object.fromEntries(course.concepts.map((c) => [c.id, c.label.en]))}
+          onDone={() => setStep("priorities")}
+        />
+      )}
       {PLACEHOLDERS[step] && <Placeholder {...PLACEHOLDERS[step]} />}
     </Shell>
   );
