@@ -6,7 +6,7 @@ export const STEPS = [
   { id: "diagnostic", label: "Diagnostic", built: true },
   { id: "priorities", label: "Priorities", built: true },
   { id: "learn", label: "Learn", built: true },
-  { id: "progress", label: "Progress", built: false },
+  { id: "progress", label: "Progress", built: true },
 ] as const;
 
 export type StepId = (typeof STEPS)[number]["id"];

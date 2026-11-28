@@ -11,14 +11,10 @@ import { usePrefs } from "./lib/prefs";
 import { Analysis } from "./screens/Analysis";
 import { Diagnostic } from "./screens/Diagnostic";
 import { Onboarding } from "./screens/Onboarding";
-import { Placeholder } from "./screens/Placeholder";
 import { Learn } from "./screens/Learn";
 import { Priorities } from "./screens/Priorities";
+import { Progress } from "./screens/Progress";
 import { Upload } from "./screens/Upload";
-
-const PLACEHOLDERS: Record<string, { title: string; blurb: string }> = {
-  progress: { title: "Progress", blurb: "Your saved progress across diagnostic, modules and reassessment." },
-};
 
 const hashStep = (): StepId | null => {
   const m = /^#\/([a-z]+)$/.exec(window.location.hash);
@@ -162,7 +158,14 @@ export default function App() {
           onProgress={() => setStep("progress")}
         />
       )}
-      {PLACEHOLDERS[step] && <Placeholder {...PLACEHOLDERS[step]} />}
+      {step === "progress" && student && course && (
+        <Progress
+          studentId={student.student_id}
+          concepts={course.concepts}
+          onPriorities={() => setStep("priorities")}
+          onLearn={() => setStep("learn")}
+        />
+      )}
     </Shell>
   );
 }
