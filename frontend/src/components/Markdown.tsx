@@ -2,7 +2,7 @@
 // Content is rendered as React text nodes (never as HTML), so it can't inject markup.
 import { Fragment, type ReactNode } from "react";
 
-function inline(text: string): ReactNode[] {
+export function inline(text: string): ReactNode[] {
   return text.split(/(`[^`]+`|\*\*[^*]+\*\*)/g).map((part, i) => {
     if (part.startsWith("`") && part.endsWith("`") && part.length > 2)
       return <code key={i} className="rounded bg-idle-bg px-1 py-0.5 font-mono text-[0.95em]">{part.slice(1, -1)}</code>;

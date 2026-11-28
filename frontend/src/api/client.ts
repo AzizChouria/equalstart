@@ -1,10 +1,11 @@
 // The ONLY place that decides between canned fixtures and the real backend (VITE_FIXTURES=1).
 // Everything else in the app calls these functions and never checks the flag itself,
 // except the UI that must *show* the "Demo fixtures" badge (reads `usingFixtures`).
-import type { CourseQuestion, CourseResponse, CourseSubmission, DiagnosticResult } from "./course-types";
+import type { CourseQuestion, CourseResponse, CourseSubmission, CreateStudent, DiagnosticResult, NextQuestionResponse, StudentResponse } from "./course-types";
 import type { ErrorResponse } from "./types";
 import { FIXTURE_COURSE } from "./fixtures/course";
-import { FIXTURE_QUESTION, fixtureResult } from "./fixtures/diagnostic";
+import { FIXTURE_QUESTION, fixtureResult, fixtureStudent } from "./fixtures/diagnostic";
+import type { Profile } from "../lib/profile";
 
 export const usingFixtures = import.meta.env.VITE_FIXTURES === "1";
 const BASE = `${import.meta.env.VITE_API_URL ?? ""}/api`;
@@ -75,21 +76,54 @@ export async function getCourse(courseId: string): Promise<CourseResponse> {
   return request<CourseResponse>(`/courses/${encodeURIComponent(courseId)}`);
 }
 
-// ---- Diagnostic (student routes are not implemented on the backend yet → fixtures only) ----
-const notConnected = () =>
-  new ApiError(501, { error: "not_implemented", message: "The diagnostic API isn't connected yet." });
+// ---- Students + diagnostic ----
+const json = (body: unknown): RequestInit => ({
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify(body),
+});
 
-/** POST /students/{sid}/diagnostic/next → the current unanswered question (null when finished). */
-export async function getNextQuestion(_studentId: string): Promise<CourseQuestion | null> {
-  if (!usingFixtures) throw notConnected();
-  await sleep(300);
-  return FIXTURE_QUESTION;
+/** Onboarding profile → CreateStudent body ("None yet" becomes an empty list). */
+export function toCreateStudent(courseId: string, p: Profile, a11y: { fontScale: number; highContrast: boolean }): CreateStudent {
+  return {
+    course_id: courseId,
+    background: p.background,
+    programming_languages: p.programmingLanguages.filter((l) => l !== "none"),
+    spoken_languages: p.spokenLanguages,
+    explanation_lang: p.explanationLang,
+    accessibility: { font_scale: a11y.fontScale, high_contrast: a11y.highContrast },
+  };
 }
 
-/** POST /students/{sid}/diagnostic/answer. Reuse the same submission_id when retrying. */
-export async function submitDiagnosticAnswer(_studentId: string, sub: CourseSubmission): Promise<DiagnosticResult> {
-  if (!usingFixtures) throw notConnected();
-  await sleep(600);
-  if (sub.question_id !== FIXTURE_QUESTION.question_id) throw new ApiError(404, { error: "not_found", message: "Unknown fixture question" });
-  return fixtureResult(sub.answer);
+/** POST /students → StudentResponse (phase "diagnostic", current_question = the first question). */
+export async function createStudent(body: CreateStudent, profile: Profile): Promise<StudentResponse> {
+  if (usingFixtures) {
+    await sleep(600);
+    return fixtureStudent(body.course_id, profile);
+  }
+  return request<StudentResponse>("/students", json(body));
+}
+
+/** POST /students/{sid}/diagnostic/answer. Reuse the same submission_id ONLY when retrying the same payload. */
+export async function submitDiagnosticAnswer(studentId: string, sub: CourseSubmission): Promise<DiagnosticResult> {
+  if (usingFixtures) {
+    await sleep(600);
+    if (sub.question_id !== FIXTURE_QUESTION.question_id) throw new ApiError(409, { error: "invalid_question", message: "This question is not active for this student." });
+    fixtureAnswered = true;
+    return fixtureResult(sub);
+  }
+  return request<DiagnosticResult>(`/students/${encodeURIComponent(studentId)}/diagnostic/answer`, json(sub));
+}
+
+// Fixture mode only: once the canned question is answered there is no next one (follow-ups come later).
+let fixtureAnswered = false;
+
+/** POST /students/{sid}/diagnostic/next → the persisted unanswered question (same one after a reload); null when done. */
+export async function getNextQuestion(studentId: string): Promise<CourseQuestion | null> {
+  if (usingFixtures) {
+    await sleep(300);
+    return fixtureAnswered ? null : FIXTURE_QUESTION;
+  }
+  const r = await request<NextQuestionResponse>(`/students/${encodeURIComponent(studentId)}/diagnostic/next`, { method: "POST" });
+  return r.question;
 }
