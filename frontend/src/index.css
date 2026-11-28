@@ -33,7 +33,7 @@
   --border: #000000;
   --primary: #1e1b8b;
   --primary-hover: #000000;
-  --primary-soft: #ffffff;
+  --primary-soft: #e4e4e4; /* visible hover/selected fill in high contrast */
   --ok-bg: #ffffff;
   --ok-fg: #014737;
   --ok-border: #014737;

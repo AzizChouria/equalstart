@@ -2,6 +2,8 @@
 import { useId } from "react";
 
 interface Props {
+  /** id of the <fieldset>, so a form can move focus to the first control when the group is invalid. */
+  id?: string;
   legend: string;
   hint?: string;
   options: readonly string[];
@@ -16,7 +18,7 @@ interface Props {
   errorId?: string;
 }
 
-export function Choices({ legend, hint, options, selected, onChange, exclusive, otherText, onOtherText, otherLabel, error, errorId }: Props) {
+export function Choices({ id: groupId, legend, hint, options, selected, onChange, exclusive, otherText, onOtherText, otherLabel, error, errorId }: Props) {
   const uid = useId();
   const toggle = (v: string) => {
     if (exclusive && v === exclusive.value) return onChange(selected.includes(v) ? [] : [v]);
@@ -26,7 +28,7 @@ export function Choices({ legend, hint, options, selected, onChange, exclusive, 
   const noneChosen = exclusive ? selected.includes(exclusive.value) : false;
 
   return (
-    <fieldset aria-describedby={error ? errorId : undefined} aria-invalid={error ? true : undefined}>
+    <fieldset id={groupId} aria-describedby={error ? errorId : undefined}>
       <legend className="text-base font-semibold">{legend}</legend>
       {hint && <p className="mt-1 text-sm text-muted">{hint}</p>}
       <div className="mt-2 flex flex-wrap gap-2">
@@ -52,14 +54,17 @@ export function Choices({ legend, hint, options, selected, onChange, exclusive, 
         })}
       </div>
       <div className="mt-3 max-w-sm">
-        <label htmlFor={`${uid}-other`} className="text-sm font-medium">{otherLabel}</label>
+        <label htmlFor={`${uid}-other`} className="text-sm font-medium">{otherLabel} <span className="font-normal text-muted">(separate with commas)</span></label>
         <input
           id={`${uid}-other`}
           type="text"
+          name={`${uid}-other`}
+          autoComplete="off"
+          spellCheck={false}
           value={otherText}
           disabled={noneChosen}
           onChange={(e) => onOtherText(e.target.value)}
-          placeholder="e.g. Rust, Swedish (separate with commas)"
+          placeholder="e.g. Rust, Swedish…"
           className="mt-1 w-full rounded-md border border-line bg-surface px-3 py-2 disabled:opacity-60"
         />
       </div>

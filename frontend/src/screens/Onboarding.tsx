@@ -4,6 +4,15 @@ import { Choices } from "../components/Choices";
 import { EXPLANATION_OPTIONS, PROGRAMMING_OPTIONS, SPOKEN_OPTIONS, type Profile } from "../lib/profile";
 import { usePrefs } from "../lib/prefs";
 
+/** Default explanation language from the browser's preferred languages (de/fr/ar/en), else English. */
+function browserLang(): Profile["explanationLang"] {
+  for (const l of navigator.languages ?? []) {
+    const code = l.toLowerCase().split("-")[0];
+    if (code === "de" || code === "fr" || code === "ar" || code === "en") return code;
+  }
+  return "en";
+}
+
 const splitOther = (s: string) => s.split(",").map((x) => x.trim()).filter(Boolean);
 
 interface Props {
@@ -23,7 +32,7 @@ export function Onboarding({ initial, onDone }: Props) {
   const [spokenOther, setSpokenOther] = useState(
     initial?.spokenLanguages.filter((l) => !(SPOKEN_OPTIONS as readonly string[]).includes(l)).join(", ") ?? "",
   );
-  const [lang, setLang] = useState<Profile["explanationLang"]>(initial?.explanationLang ?? "en");
+  const [lang, setLang] = useState<Profile["explanationLang"]>(initial?.explanationLang ?? browserLang());
   const [errors, setErrors] = useState<{ prog?: string; spoken?: string }>({});
 
   function submit(e: FormEvent) {
@@ -36,6 +45,9 @@ export function Onboarding({ initial, onDone }: Props) {
     setErrors(next);
     if (next.prog || next.spoken) {
       announce(`Please fix ${Object.keys(next).length} problem${Object.keys(next).length > 1 ? "s" : ""} in the form.`, "assertive");
+      // Move focus to the first invalid group so keyboard and screen-reader users land on the problem.
+      const first = next.prog ? `${uid}-prog` : `${uid}-spoken`;
+      document.getElementById(first)?.querySelector<HTMLInputElement>("input")?.focus();
       return;
     }
     onDone({ background: background.trim(), programmingLanguages, spokenLanguages, explanationLang: lang });
@@ -54,6 +66,8 @@ export function Onboarding({ initial, onDone }: Props) {
           <p className="mt-1 text-sm text-muted">For example: studies, previous courses, what you already programmed.</p>
           <textarea
             id={`${uid}-bg`}
+            name="background"
+            autoComplete="off"
             rows={3}
             value={background}
             onChange={(e) => setBackground(e.target.value)}
@@ -62,6 +76,7 @@ export function Onboarding({ initial, onDone }: Props) {
         </div>
 
         <Choices
+          id={`${uid}-prog`}
           legend="Programming languages you know"
           options={PROGRAMMING_OPTIONS}
           exclusive={{ value: "none", label: "None yet" }}
@@ -75,6 +90,7 @@ export function Onboarding({ initial, onDone }: Props) {
         />
 
         <Choices
+          id={`${uid}-spoken`}
           legend="Languages you speak"
           options={SPOKEN_OPTIONS}
           selected={spoken}

@@ -41,6 +41,9 @@ export function Diagnostic({ student }: { student: StudentResponse }) {
   // but a changed answer gets a fresh id (the backend answers 409 submission_conflict otherwise).
   const submission = useRef<{ key: string; id: string } | null>(null);
   const locked = pending || result !== null;
+  const formRef = useRef<HTMLFormElement>(null);
+  /** Move focus to the first answer control after a validation error. */
+  const focusAnswer = () => formRef.current?.querySelector<HTMLInputElement>("input")?.focus();
 
   useEffect(() => {
     let live = true;
@@ -56,12 +59,12 @@ export function Diagnostic({ student }: { student: StudentResponse }) {
     const text = answer.trim();
     if (!text) {
       const m = question.answer_format === "choice" ? "Please choose an answer." : "Please enter an answer.";
-      setFieldError(m); announce(m, "assertive"); return;
+      setFieldError(m); announce(m, "assertive"); focusAnswer(); return;
     }
     let value: string | number = text;
     if (question.answer_format === "number") {
       const n = Number(text.replace(",", "."));
-      if (!Number.isFinite(n)) { setFieldError("Please enter a finite number."); announce("Please enter a finite number.", "assertive"); return; }
+      if (!Number.isFinite(n)) { setFieldError("Please enter a finite number."); announce("Please enter a finite number.", "assertive"); focusAnswer(); return; }
       value = n;
     }
     const why = reasoning.trim() || null;
@@ -99,7 +102,7 @@ export function Diagnostic({ student }: { student: StudentResponse }) {
       {question === null && <p className="mt-4 max-w-2xl text-muted">There is no question to answer right now.</p>}
 
       {question && (
-        <form onSubmit={submit} noValidate className="mt-4 max-w-2xl rounded-lg border border-line bg-surface p-5">
+        <form ref={formRef} onSubmit={submit} noValidate className="mt-4 max-w-2xl rounded-lg border border-line bg-surface p-5">
           <p className="text-sm font-semibold text-muted">Question</p>
           <div className="mt-2 text-lg" lang={question.lang}><Markdown text={question.prompt_md} /></div>
 
@@ -127,6 +130,9 @@ export function Diagnostic({ student }: { student: StudentResponse }) {
                 <label htmlFor={`${uid}-ans`} className="font-semibold">Your answer{question.answer_format === "number" ? " (a number)" : ""}</label>
                 <input
                   id={`${uid}-ans`}
+                  name="answer"
+                  autoComplete="off"
+                  spellCheck={false}
                   type="text"
                   inputMode={question.answer_format === "number" ? "decimal" : "text"}
                   value={answer}
@@ -145,6 +151,8 @@ export function Diagnostic({ student }: { student: StudentResponse }) {
             <label htmlFor={`${uid}-why`} className="font-semibold">How did you get there? <span className="font-normal text-muted">(optional)</span></label>
             <textarea
               id={`${uid}-why`}
+              name="reasoning"
+              autoComplete="off"
               rows={3}
               value={reasoning}
               disabled={locked}

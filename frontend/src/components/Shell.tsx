@@ -30,7 +30,7 @@ export function Shell({ step, reachable, onGo, children }: Props) {
       <header className="border-b border-line bg-surface">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3">
           <div className="flex flex-wrap items-center gap-3">
-            <span className="text-lg font-bold text-primary">EqualStart AI</span>
+            <span translate="no" className="text-lg font-bold text-primary">EqualStart AI</span>
             {usingFixtures && (
               <span className="rounded-md border-2 border-warn-line bg-warn-bg px-2 py-0.5 text-sm font-bold text-warn-fg">
                 Demo fixtures

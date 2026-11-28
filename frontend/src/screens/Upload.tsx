@@ -106,7 +106,7 @@ export function Upload({ onCourse }: Props) {
         </button>
         {file && (
           <p className="text-sm">
-            Selected: <strong>{file.name}</strong> ({mb(file.size)})
+            Selected: <strong className="break-all">{file.name}</strong> ({mb(file.size)})
           </p>
         )}
       </div>
@@ -123,8 +123,8 @@ export function Upload({ onCourse }: Props) {
       </div>
 
       {busy && (
-        <div className="mt-4 max-w-2xl" aria-busy="true">
-          <div className="h-2 overflow-hidden rounded-full bg-idle-bg border border-line">
+        <div className="mt-4 max-w-2xl">
+          <div className="h-2 overflow-hidden rounded-full bg-idle-bg border border-line" aria-hidden="true">
             <div className="indeterminate-bar h-full w-1/4 rounded-full bg-primary" />
           </div>
           <p className="mt-2 text-sm text-muted">

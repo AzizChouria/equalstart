@@ -83,7 +83,7 @@ export function Analysis({ course, profile, student, onStudent, onContinue }: An
 
   return (
     <section aria-labelledby={`${uid}-h`}>
-      <h1 id={`${uid}-h`} className="text-2xl font-bold">{course.title}</h1>
+      <h1 id={`${uid}-h`} className="text-2xl font-bold break-words">{course.title}</h1>
 
       <div className="mt-2 flex flex-wrap items-center gap-2">
         {course.analysis_source === "cached" ? (
@@ -119,6 +119,11 @@ export function Analysis({ course, profile, student, onStudent, onContinue }: An
       </div>
 
       <h2 className="mt-8 text-xl font-bold">Concepts</h2>
+      {course.concepts.length === 0 && (
+        <p className="mt-3 max-w-2xl text-muted">
+          No concepts were found in this PDF. Try an excerpt with a few slides of one topic.
+        </p>
+      )}
       <ul className="mt-3 grid gap-4 md:grid-cols-2">
         {course.concepts.map((c) => (
           <ConceptCard key={c.id} c={c} buildsOn={buildsOn(c.id)} />
