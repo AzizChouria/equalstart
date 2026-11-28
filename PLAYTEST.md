@@ -33,6 +33,8 @@ reflection. Check that the Assignment node shows each activity and still reads
 **Needs practice**. After a correct fresh answer, check that it reads **Demonstrated**
 and the other concept states stay the same. Reload at each stage and verify the
 current form is editable and completed stages are shown as summaries.
+Under **What the diagnostic found**, check that the French follow-up supports the
+finding shown for that path and remains visible next to the fresh result after reload.
 
 ## Learner observations
 

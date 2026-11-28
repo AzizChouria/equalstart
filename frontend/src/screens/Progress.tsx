@@ -5,7 +5,7 @@ import type { CourseConcept, ModuleResponse, PrioritiesResponse, ProgressRespons
 import type { PackEdge } from "../api/types";
 import { ConceptGraph } from "../components/ConceptGraph";
 import { Icon } from "../components/Icon";
-import { STATE_CLASS, STATE_LABEL } from "../lib/conceptState";
+import { GAP_TITLE, STATE_CLASS, STATE_LABEL } from "../lib/conceptState";
 import { describeError } from "../lib/errors";
 import { usePrefs } from "../lib/prefs";
 import { btnPrimary, btnSecondary, h1, h2, panel } from "../lib/ui";
@@ -104,6 +104,26 @@ export function Progress({ studentId, concepts, edges, module, onPriorities, onL
           </p>
           <ConceptGraph concepts={concepts} edges={edges} states={states}
             milestones={Object.fromEntries(evidence.map(({ concept, milestone }) => [concept.id, milestone]))} />
+          {!!data.initial_findings?.length && (
+            <section aria-labelledby={`${uid}-findings`} className={`mt-3 ${panel}`}>
+              <h3 id={`${uid}-findings`} className="text-lg font-semibold">What the diagnostic found</h3>
+              {data.initial_findings.map((finding) => (
+                <div key={finding.concept_id} className="mt-3">
+                  <h4 className="font-semibold">{name(finding.concept_id)} · {GAP_TITLE[finding.gap_type]}</h4>
+                  <ul className="mt-1 list-disc space-y-1 pl-5 text-sm">
+                    {finding.evidence.map((item) => <li key={item.response_id}>{item.observation}</li>)}
+                  </ul>
+                  {fresh?.concept_id === finding.concept_id && (
+                    <p className="mt-3 border-t border-line pt-3 text-sm">
+                      {fresh.correct
+                        ? "You demonstrated this concept on a fresh question without hints."
+                        : "Your fresh answer shows this concept still needs practice."}
+                    </p>
+                  )}
+                </div>
+              ))}
+            </section>
+          )}
           <details className="mt-3 rounded-lg border border-line bg-surface p-3">
             <summary className="cursor-pointer font-semibold">Evidence by concept</summary>
             <ul className="mt-3 grid gap-3 sm:grid-cols-2">

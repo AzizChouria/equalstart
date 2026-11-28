@@ -7,6 +7,7 @@ import type { CourseQuestion, DiagnosticResult, GapFinding, StudentResponse } fr
 import { Icon } from "../components/Icon";
 import { Markdown } from "../components/Markdown";
 import { AnswerInput } from "../components/AnswerInput";
+import { GAP_TITLE } from "../lib/conceptState";
 import { describeError } from "../lib/errors";
 import { usePrefs } from "../lib/prefs";
 import { btnPrimary, field, h1, h2, panel } from "../lib/ui";
@@ -27,13 +28,6 @@ function Feedback({ result }: { result: DiagnosticResult }) {
     </div>
   );
 }
-
-const GAP_TITLE: Record<GapFinding["gap_type"], string> = {
-  terminology: "Terminology or notation gap",
-  concept: "Concept gap",
-  mixed: "Both wording and concept gaps",
-  uncertain: "Not enough evidence to say yet",
-};
 
 /** A finding is only ever shown together with the answers it rests on. */
 function FindingCard({ finding, conceptLabel }: { finding: GapFinding; conceptLabel: string }) {

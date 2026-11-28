@@ -115,6 +115,7 @@ export interface ProgressRecord {
 }
 export interface ProgressResponse {
   initial_evidence: ProgressRecord[];
+  initial_findings?: GapFinding[];
   practised: ProgressRecord[];
   reflections: Record<string, string>[];
   reassessment: ProgressRecord[];

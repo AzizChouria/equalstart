@@ -300,8 +300,10 @@ def learning_routes(database, router):
             course = get_course(connection, student["profile"]["course_id"])
             mid = student.get("current_module_id")
             module = get_module(connection, mid) if mid else None
+        _, finding = diagnostics.concept_states(course, student)
         return {
             "initial_evidence": [entry["record"] for entry in student["answers"]],
+            "initial_findings": [finding] if finding else [],
             "practised": module["attempts"] if module else [],
             "reflections": [module["reflection"]] if module and module["reflection"] else [],
             "reassessment": module["reassessed"] if module else [],

@@ -1,5 +1,12 @@
 // Concept learning state → label + style. Colour is never the only signal: the label is always shown.
-import type { ConceptProgress } from "../api/course-types";
+import type { ConceptProgress, GapFinding } from "../api/course-types";
+
+export const GAP_TITLE: Record<GapFinding["gap_type"], string> = {
+  terminology: "Terminology or notation gap",
+  concept: "Concept gap",
+  mixed: "Both wording and concept gaps",
+  uncertain: "Not enough evidence to say yet",
+};
 
 export type ConceptStateName = ConceptProgress["state"];
 
