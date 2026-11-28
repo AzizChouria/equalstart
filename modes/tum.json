@@ -1,0 +1,21 @@
+{
+  "mode": "tum",
+  "pack_id": "linalg_tum",
+  "title": { "de": "EqualStart · TUM", "en": "EqualStart · TUM" },
+  "branding": { "primary": "#3070B3", "logo_text": "EqualStart · Campus" },
+  "org_view": "lecturer",
+  "default_learner_lang": "de",
+  "models": {
+    "reader": "mid",
+    "diagnostician": "large",
+    "max": "small",
+    "examiner": "large",
+    "guard": "small",
+    "brief": "small"
+  },
+  "max_tokens": { "reader": 600, "diagnostician": 700, "max": 120, "examiner": 600, "guard": 60, "brief": 200 },
+  "budget_eur_per_session": 0.10,
+  "on_budget_exceeded": "downgrade",
+  "challenges_to_pass": 2,
+  "max_rounds_before_escalation": 2
+}

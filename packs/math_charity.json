@@ -1,0 +1,148 @@
+{
+  "id": "math_charity",
+  "title": { "de": "Bruchrechnung bis lineare Gleichungen", "en": "Fractions to linear equations" },
+  "audience": "Learners in charity programmes without access to paid tutoring (e.g. Kiron, The Bridge Learning Interventions)",
+  "target_node": "lin_eq_two_step",
+  "nodes": [
+    {
+      "id": "int_ops",
+      "label": { "de": "Rechnen mit negativen Zahlen", "en": "Negative numbers" },
+      "terms": [ { "de": "negative Zahl", "en": "negative number" } ],
+      "misconceptions": [
+        { "id": "int_minus_minus", "text": "You treated −3 − 2 like −(3 − 2).", "signature": "−3 − 2 written as −1" }
+      ],
+      "challenges": [
+        { "id": "int_ops_1", "prompt_md": "Compute $-3-2$.", "answer_format": "number", "answer": -5 },
+        { "id": "int_ops_2", "prompt_md": "Compute $4-9$.", "answer_format": "number", "answer": -5 }
+      ]
+    },
+    {
+      "id": "frac_equiv",
+      "label": { "de": "Erweitern & Kürzen", "en": "Equivalent fractions" },
+      "terms": [ { "de": "Zähler", "en": "numerator" }, { "de": "Nenner", "en": "denominator" }, { "de": "erweitern", "en": "expand" } ],
+      "misconceptions": [
+        { "id": "equiv_denominator_only", "text": "You changed the denominator without changing the numerator the same way.", "signature": "2/3 rewritten as 2/12, or 1/2 as 1/6" }
+      ],
+      "challenges": [
+        { "id": "frac_equiv_1", "prompt_md": "$\\frac{2}{3}=\\frac{?}{12}$. What is the missing numerator?", "answer_format": "number", "answer": 8 },
+        { "id": "frac_equiv_2", "prompt_md": "$\\frac{1}{2}=\\frac{?}{6}$. What is the missing numerator?", "answer_format": "number", "answer": 3 }
+      ]
+    },
+    {
+      "id": "frac_add",
+      "label": { "de": "Brüche addieren & subtrahieren", "en": "Adding & subtracting fractions" },
+      "terms": [ { "de": "Hauptnenner", "en": "common denominator" } ],
+      "misconceptions": [
+        { "id": "add_across", "text": "You added (or subtracted) numerators and denominators separately.", "signature": "1/2 + 1/3 = 2/5, or 5/6 − 1/2 = 4/4" }
+      ],
+      "challenges": [
+        { "id": "frac_add_1", "prompt_md": "Compute $\\frac{1}{4}+\\frac{1}{3}$.", "answer_format": "fraction", "answer": "7/12" },
+        { "id": "frac_add_2", "prompt_md": "Compute $\\frac{5}{6}-\\frac{1}{3}$.", "answer_format": "fraction", "answer": "1/2" }
+      ]
+    },
+    {
+      "id": "frac_mul",
+      "label": { "de": "Brüche multiplizieren", "en": "Multiplying fractions" },
+      "terms": [ { "de": "Produkt", "en": "product" } ],
+      "misconceptions": [
+        { "id": "mul_common_denominator", "text": "You looked for a common denominator before multiplying, then kept it.", "signature": "2/3 · 3/4 rewritten as 8/12 · 9/12 = 72/12" }
+      ],
+      "challenges": [
+        { "id": "frac_mul_1", "prompt_md": "Compute $\\frac{2}{3}\\cdot\\frac{3}{4}$.", "answer_format": "fraction", "answer": "1/2" },
+        { "id": "frac_mul_2", "prompt_md": "Compute $\\frac{3}{5}\\cdot 10$.", "answer_format": "fraction", "answer": "6" }
+      ]
+    },
+    {
+      "id": "frac_div",
+      "label": { "de": "Durch Brüche teilen", "en": "Dividing by fractions" },
+      "terms": [ { "de": "Kehrwert", "en": "reciprocal" } ],
+      "misconceptions": [
+        { "id": "div_multiply_instead", "text": "You multiplied by the fraction instead of by its reciprocal.", "signature": "(1/3) ÷ (2/3) written as 1/3 · 2/3 = 2/9" },
+        { "id": "div_flip_wrong", "text": "You flipped the first fraction instead of the second.", "signature": "(1/3) ÷ (2/3) written as 3/1 · 2/3" }
+      ],
+      "challenges": [
+        { "id": "frac_div_1", "prompt_md": "Compute $\\frac{1}{3}:\\frac{2}{3}$.", "answer_format": "fraction", "answer": "1/2" },
+        { "id": "frac_div_2", "prompt_md": "Compute $4:\\frac{2}{3}$.", "answer_format": "fraction", "answer": "6" }
+      ]
+    },
+    {
+      "id": "inverse_ops",
+      "label": { "de": "Äquivalenzumformung", "en": "Doing the same to both sides" },
+      "terms": [ { "de": "Äquivalenzumformung", "en": "equivalence transformation" }, { "de": "Gleichung", "en": "equation" } ],
+      "misconceptions": [
+        { "id": "inverse_one_side", "text": "You changed only one side of the equation.", "signature": "x + 5 = 2 rewritten as x = 2 or x + 5 − 5 = 2" },
+        { "id": "inverse_wrong_op", "text": "You used the same operation instead of the opposite one to move a term.", "signature": "x + 5 = 2 becomes x = 2 + 5 = 7" }
+      ],
+      "challenges": [
+        { "id": "inverse_ops_1", "prompt_md": "Solve $x+5=2$.", "answer_format": "number", "answer": -3 },
+        { "id": "inverse_ops_2", "prompt_md": "Solve $x-\\frac{1}{2}=1$.", "answer_format": "fraction", "answer": "3/2" }
+      ]
+    },
+    {
+      "id": "lin_eq_one_step",
+      "label": { "de": "Gleichungen mit Faktor", "en": "Equations with a coefficient" },
+      "terms": [ { "de": "Koeffizient", "en": "coefficient" } ],
+      "misconceptions": [
+        { "id": "one_step_multiply", "text": "You multiplied by the coefficient instead of dividing by it.", "signature": "(2/3)x = 4 gives x = 8/3" }
+      ],
+      "challenges": [
+        { "id": "lin_eq_one_step_1", "prompt_md": "Solve $\\frac{2}{3}x=4$.", "answer_format": "fraction", "answer": "6" },
+        { "id": "lin_eq_one_step_2", "prompt_md": "Solve $5x=\\frac{1}{2}$.", "answer_format": "fraction", "answer": "1/10" }
+      ]
+    },
+    {
+      "id": "lin_eq_two_step",
+      "label": { "de": "Lineare Gleichungen", "en": "Linear equations" },
+      "terms": [ { "de": "lineare Gleichung", "en": "linear equation" }, { "de": "Lösung", "en": "solution" } ],
+      "misconceptions": [
+        { "id": "two_step_order", "text": "You divided by the coefficient before moving the constant term.", "signature": "2x + 1 = 5 becomes x + 1 = 5/2" }
+      ],
+      "challenges": [
+        { "id": "lin_eq_two_step_1", "prompt_md": "Solve $2x-\\frac{1}{3}=1$.", "answer_format": "fraction", "answer": "2/3" },
+        { "id": "lin_eq_two_step_2", "prompt_md": "Solve $3x+2=11$.", "answer_format": "fraction", "answer": "3" }
+      ]
+    }
+  ],
+  "edges": [
+    { "source": "int_ops", "target": "inverse_ops" },
+    { "source": "frac_equiv", "target": "frac_add" },
+    { "source": "frac_mul", "target": "frac_div" },
+    { "source": "frac_add", "target": "inverse_ops" },
+    { "source": "inverse_ops", "target": "lin_eq_one_step" },
+    { "source": "frac_div", "target": "lin_eq_one_step" },
+    { "source": "lin_eq_one_step", "target": "lin_eq_two_step" },
+    { "source": "inverse_ops", "target": "lin_eq_two_step" }
+  ],
+  "original_problems": [
+    {
+      "id": "orig_lin_1",
+      "prompt_md": "Solve $\\frac{2}{3}x+\\frac{1}{2}=\\frac{5}{6}$.",
+      "answer_format": "fraction",
+      "answer": "1/2",
+      "target_node": "lin_eq_two_step"
+    }
+  ],
+  "demo_attempts": [
+    {
+      "id": "csheet1_add_across",
+      "problem_id": "orig_lin_1",
+      "steps": [
+        "2/3 x = 5/6 - 1/2",
+        "5/6 - 1/2 = 4/4 = 1",
+        "2/3 x = 1  =>  x = 3/2"
+      ],
+      "expected_root_node": "frac_add",
+      "expected_misconception": "add_across"
+    },
+    {
+      "id": "csheet2_div",
+      "problem_id": "orig_lin_1",
+      "steps": [
+        "2/3 x = 5/6 - 3/6 = 2/6 = 1/3",
+        "x = 1/3 · 2/3 = 2/9"
+      ],
+      "expected_root_node": "frac_div",
+      "expected_misconception": "div_multiply_instead"
+    }
+  ]
+}

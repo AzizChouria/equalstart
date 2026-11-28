@@ -1,0 +1,21 @@
+{
+  "mode": "charity",
+  "pack_id": "math_charity",
+  "title": { "de": "EqualStart · Gemeinnützig", "en": "EqualStart · Charity" },
+  "branding": { "primary": "#1D9E75", "logo_text": "EqualStart · Community" },
+  "org_view": "volunteer",
+  "default_learner_lang": "ar",
+  "models": {
+    "reader": "mid",
+    "diagnostician": "mid",
+    "max": "small",
+    "examiner": "mid",
+    "guard": "small",
+    "brief": "small"
+  },
+  "max_tokens": { "reader": 500, "diagnostician": 600, "max": 100, "examiner": 500, "guard": 60, "brief": 200 },
+  "budget_eur_per_session": 0.03,
+  "on_budget_exceeded": "downgrade",
+  "challenges_to_pass": 2,
+  "max_rounds_before_escalation": 2
+}

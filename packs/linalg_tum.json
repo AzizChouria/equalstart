@@ -1,0 +1,180 @@
+{
+  "id": "linalg_tum",
+  "title": { "de": "Lineare Algebra: Eigenwerte", "en": "Linear algebra: eigenvalues" },
+  "audience": "TUM first-semester students (Lineare Algebra für Informatik)",
+  "target_node": "eigval",
+  "nodes": [
+    {
+      "id": "vec_ops",
+      "label": { "de": "Vektoren & Skalarmultiplikation", "en": "Vectors & scalar multiplication" },
+      "terms": [ { "de": "Skalar", "en": "scalar" }, { "de": "Vektor", "en": "vector" } ],
+      "misconceptions": [
+        { "id": "vec_scale_first_only", "text": "You scaled only part of the vector instead of every component.", "signature": "3·(2,-1) written as (6,-1) or similar partial scaling" }
+      ],
+      "challenges": [
+        { "id": "vec_ops_1", "prompt_md": "Compute $3\\cdot\\begin{pmatrix}2\\\\-1\\end{pmatrix}$.", "answer_format": "vector", "answer": [6, -3] },
+        { "id": "vec_ops_2", "prompt_md": "Compute $-2\\cdot\\begin{pmatrix}1\\\\4\\end{pmatrix}$.", "answer_format": "vector", "answer": [-2, -8] }
+      ]
+    },
+    {
+      "id": "mat_vec",
+      "label": { "de": "Matrix-Vektor-Produkt", "en": "Matrix–vector product" },
+      "terms": [ { "de": "Zeile", "en": "row" }, { "de": "Spalte", "en": "column" } ],
+      "misconceptions": [
+        { "id": "matvec_column_pairing", "text": "You paired the vector with the columns of the matrix instead of its rows.", "signature": "Entry i computed as a column of A dotted with v, e.g. (2·1+0·2, 1·1+3·2) for [[2,1],[0,3]]·(1,2)" },
+        { "id": "matvec_entrywise", "text": "You multiplied entries position by position instead of row times vector.", "signature": "Result has the shape of the matrix, or entries are single products like 2·1" }
+      ],
+      "challenges": [
+        { "id": "mat_vec_1", "prompt_md": "Compute $\\begin{pmatrix}2&1\\\\0&3\\end{pmatrix}\\begin{pmatrix}1\\\\2\\end{pmatrix}$.", "answer_format": "vector", "answer": [4, 6] },
+        { "id": "mat_vec_2", "prompt_md": "Compute $\\begin{pmatrix}1&-1\\\\2&0\\end{pmatrix}\\begin{pmatrix}3\\\\1\\end{pmatrix}$.", "answer_format": "vector", "answer": [2, 6] }
+      ]
+    },
+    {
+      "id": "mat_mul",
+      "label": { "de": "Matrixmultiplikation", "en": "Matrix multiplication" },
+      "terms": [ { "de": "Matrixprodukt", "en": "matrix product" }, { "de": "kommutativ", "en": "commutative" } ],
+      "misconceptions": [
+        { "id": "matmul_hadamard", "text": "You multiplied matching entries instead of rows times columns.", "signature": "(AB)_ij written as a_ij·b_ij" },
+        { "id": "matmul_commutes", "text": "You assumed AB = BA.", "signature": "Swaps factor order freely, e.g. replaces AB by BA" }
+      ],
+      "challenges": [
+        { "id": "mat_mul_1", "prompt_md": "Compute $\\begin{pmatrix}1&2\\\\3&4\\end{pmatrix}\\begin{pmatrix}0&1\\\\1&0\\end{pmatrix}$.", "answer_format": "matrix", "answer": [[2, 1], [4, 3]] },
+        { "id": "mat_mul_2", "prompt_md": "Compute $\\begin{pmatrix}2&0\\\\1&1\\end{pmatrix}\\begin{pmatrix}1&3\\\\2&1\\end{pmatrix}$.", "answer_format": "matrix", "answer": [[2, 6], [3, 4]] }
+      ]
+    },
+    {
+      "id": "identity",
+      "label": { "de": "Einheitsmatrix & A − λI", "en": "Identity matrix & A − λI" },
+      "terms": [ { "de": "Einheitsmatrix", "en": "identity matrix" }, { "de": "Diagonale", "en": "diagonal" } ],
+      "misconceptions": [
+        { "id": "identity_all_entries", "text": "You subtracted λ from every entry of A, not only from the diagonal.", "signature": "A − λI written with λ subtracted from off-diagonal entries, e.g. [[4-λ,1-λ],[2-λ,3-λ]]" },
+        { "id": "identity_scalar_minus_matrix", "text": "You wrote A − λ as if λ were a matrix of the same entries everywhere, or dropped I entirely.", "signature": "Writes det(A − λ) and treats λ as subtracted from the whole matrix or from det(A)" }
+      ],
+      "challenges": [
+        { "id": "identity_1", "prompt_md": "Let $B=\\begin{pmatrix}5&2\\\\1&4\\end{pmatrix}$. Write down $B-3I$.", "answer_format": "matrix", "answer": [[2, 2], [1, 1]] },
+        { "id": "identity_2", "prompt_md": "Let $C=\\begin{pmatrix}0&7\\\\-1&2\\end{pmatrix}$. Write down $C-2I$.", "answer_format": "matrix", "answer": [[-2, 7], [-1, 0]] }
+      ]
+    },
+    {
+      "id": "det2",
+      "label": { "de": "2×2-Determinante", "en": "2×2 determinant" },
+      "terms": [ { "de": "Determinante", "en": "determinant" } ],
+      "misconceptions": [
+        { "id": "det_plus", "text": "You added the two diagonal products instead of subtracting them.", "signature": "det [[a,b],[c,d]] written as ad + bc" },
+        { "id": "det_swapped", "text": "You subtracted the products in the wrong order (bc − ad).", "signature": "det [[a,b],[c,d]] written as bc − ad; sign of result flipped" }
+      ],
+      "challenges": [
+        { "id": "det2_1", "prompt_md": "Compute $\\det\\begin{pmatrix}3&5\\\\1&2\\end{pmatrix}$.", "answer_format": "number", "answer": 1 },
+        { "id": "det2_2", "prompt_md": "Compute $\\det\\begin{pmatrix}2&-1\\\\4&3\\end{pmatrix}$.", "answer_format": "number", "answer": 10 }
+      ]
+    },
+    {
+      "id": "quad",
+      "label": { "de": "Quadratische Gleichungen", "en": "Quadratic equations" },
+      "terms": [ { "de": "Nullstelle", "en": "root" }, { "de": "pq-Formel", "en": "quadratic formula" } ],
+      "misconceptions": [
+        { "id": "quad_one_root", "text": "You found only one of the two solutions.", "signature": "Takes only the + branch of the formula, or stops after one factor" },
+        { "id": "quad_pq_sign", "text": "You made a sign error in the pq-formula (−p/2).", "signature": "Uses +p/2 instead of −p/2; roots have wrong sign" }
+      ],
+      "challenges": [
+        { "id": "quad_1", "prompt_md": "Solve $\\lambda^2-5\\lambda+6=0$. Give all solutions.", "answer_format": "set", "answer": [2, 3] },
+        { "id": "quad_2", "prompt_md": "Solve $\\lambda^2-2\\lambda-3=0$. Give all solutions.", "answer_format": "set", "answer": [3, -1] }
+      ]
+    },
+    {
+      "id": "eigen_def",
+      "label": { "de": "Definition: Av = λv", "en": "Definition: Av = λv" },
+      "terms": [ { "de": "Eigenvektor", "en": "eigenvector" }, { "de": "Eigenwert", "en": "eigenvalue" } ],
+      "misconceptions": [
+        { "id": "eigen_zero_vector", "text": "You allowed the zero vector as an eigenvector.", "signature": "Accepts v = 0, or concludes every λ works because A·0 = λ·0" },
+        { "id": "eigen_any_vector", "text": "You treated any vector as an eigenvector without checking that Av is a multiple of v.", "signature": "Claims v is an eigenvector without computing Av" }
+      ],
+      "challenges": [
+        { "id": "eigen_def_1", "prompt_md": "$v=\\begin{pmatrix}1\\\\1\\end{pmatrix}$ is an eigenvector of $\\begin{pmatrix}2&1\\\\1&2\\end{pmatrix}$. For which eigenvalue?", "answer_format": "number", "answer": 3 },
+        { "id": "eigen_def_2", "prompt_md": "Is $v=\\begin{pmatrix}1\\\\0\\end{pmatrix}$ an eigenvector of $\\begin{pmatrix}1&2\\\\3&4\\end{pmatrix}$? Answer A = yes, B = no.", "answer_format": "choice", "choices": ["A", "B"], "answer": "B" }
+      ]
+    },
+    {
+      "id": "char_poly",
+      "label": { "de": "Charakteristisches Polynom", "en": "Characteristic polynomial" },
+      "terms": [ { "de": "charakteristisches Polynom", "en": "characteristic polynomial" } ],
+      "misconceptions": [
+        { "id": "char_poly_det_minus_lambda", "text": "You computed det(A) − λ instead of det(A − λI).", "signature": "Writes det(A) − λ = 0 or ad − bc − λ" },
+        { "id": "char_poly_no_equation", "text": "You expanded det(A − λI) but never set it equal to zero.", "signature": "Polynomial computed, then evaluated or simplified without solving = 0" }
+      ],
+      "challenges": [
+        { "id": "char_poly_1", "prompt_md": "Give the characteristic polynomial $\\det(C-\\lambda I)$ of $C=\\begin{pmatrix}2&1\\\\1&2\\end{pmatrix}$ as coefficients, highest degree first.", "answer_format": "poly", "answer": [1, -4, 3] },
+        { "id": "char_poly_2", "prompt_md": "Give the characteristic polynomial of $D=\\begin{pmatrix}1&2\\\\2&1\\end{pmatrix}$ as coefficients, highest degree first.", "answer_format": "poly", "answer": [1, -2, -3] }
+      ]
+    },
+    {
+      "id": "eigval",
+      "label": { "de": "Eigenwerte berechnen", "en": "Computing eigenvalues" },
+      "terms": [ { "de": "Eigenwert", "en": "eigenvalue" } ],
+      "misconceptions": [
+        { "id": "eigval_diagonal", "text": "You read the eigenvalues off the diagonal, which only works for triangular matrices.", "signature": "Answers the diagonal entries of a non-triangular matrix, e.g. 4 and 3 for [[4,1],[2,3]]" }
+      ],
+      "challenges": [
+        { "id": "eigval_1", "prompt_md": "Find all eigenvalues of $\\begin{pmatrix}1&2\\\\2&1\\end{pmatrix}$.", "answer_format": "set", "answer": [3, -1] },
+        { "id": "eigval_2", "prompt_md": "Find all eigenvalues of $\\begin{pmatrix}2&0\\\\5&7\\end{pmatrix}$.", "answer_format": "set", "answer": [2, 7] }
+      ]
+    }
+  ],
+  "edges": [
+    { "source": "vec_ops", "target": "mat_vec" },
+    { "source": "mat_vec", "target": "mat_mul" },
+    { "source": "mat_vec", "target": "eigen_def" },
+    { "source": "vec_ops", "target": "eigen_def" },
+    { "source": "mat_mul", "target": "identity" },
+    { "source": "eigen_def", "target": "char_poly" },
+    { "source": "identity", "target": "char_poly" },
+    { "source": "det2", "target": "char_poly" },
+    { "source": "char_poly", "target": "eigval" },
+    { "source": "quad", "target": "eigval" }
+  ],
+  "original_problems": [
+    {
+      "id": "orig_eig_1",
+      "prompt_md": "Find all eigenvalues of $A=\\begin{pmatrix}4&1\\\\2&3\\end{pmatrix}$.",
+      "answer_format": "set",
+      "answer": [2, 5],
+      "target_node": "eigval"
+    }
+  ],
+  "demo_attempts": [
+    {
+      "id": "sheet1_identity",
+      "problem_id": "orig_eig_1",
+      "steps": [
+        "det(A - λ) = det [[4-λ, 1-λ], [2-λ, 3-λ]]",
+        "= (4-λ)(3-λ) - (1-λ)(2-λ)",
+        "= (12 - 7λ + λ²) - (2 - 3λ + λ²) = 10 - 4λ",
+        "10 - 4λ = 0  =>  λ = 2.5"
+      ],
+      "expected_root_node": "identity",
+      "expected_misconception": "identity_all_entries"
+    },
+    {
+      "id": "sheet2_det_sign",
+      "problem_id": "orig_eig_1",
+      "steps": [
+        "A - λI = [[4-λ, 1], [2, 3-λ]]",
+        "det = (4-λ)(3-λ) + 1·2",
+        "= λ² - 7λ + 14 = 0",
+        "discriminant 49 - 56 < 0  =>  no real eigenvalues"
+      ],
+      "expected_root_node": "det2",
+      "expected_misconception": "det_plus"
+    },
+    {
+      "id": "sheet3_diagonal",
+      "problem_id": "orig_eig_1",
+      "steps": [
+        "Eigenvalues are on the diagonal of A",
+        "λ1 = 4, λ2 = 3"
+      ],
+      "expected_root_node": "eigval",
+      "expected_misconception": "eigval_diagonal"
+    }
+  ]
+}
