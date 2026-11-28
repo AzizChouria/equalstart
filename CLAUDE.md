@@ -1,4 +1,59 @@
-# EqualStart — project brief for Claude Code
+# EqualStart AI — project brief for Claude Code
+
+> **SCOPE CHANGED → COURSE-FIRST.** This top section is current. Everything under "SUPERSEDED (legacy)" is the old pack / Max / photo plan, kept for reference only. Do not delete the legacy code, mocks (`frontend/src/api/mocks/`), packs or tests; just don't build on them.
+
+hackaTUM 2026. Two-person team. Targets: **Reply "AI on Campus"** and **IMC Charity** (same as before).
+
+**Pitch:** "We recognize what you already know, teach the bridge you need, and verify that you learned it."
+
+## Journey (course-first)
+Upload one real course PDF → 4–6 concepts with page evidence → short diagnostic on 2–3 concepts with a language follow-up → dependency-ordered priorities → ONE learning module (explanation, example, exercise, progressive hints, feedback, retry) → reflection → fresh reassessment → saved progress.
+
+## Demo course
+TUM **"Informatik 1"**, WS 2020/21, Prof. Helmut Seidl. A 6-page excerpt of slides **20, 22, 23, 28, 32, 33** (variables/declaration, assignment, Java `=` vs Pascal `:=`, if/else, while loop). Slides use **MiniJava**: `readInt()` and `write()` are course helpers, not standard Java.
+The excerpt's PDF pages are 1–6 but the slides print 20…33: **always DISPLAY `source_slide` when present, else `pdf_page`.**
+Credit: "Slides: Informatik 1, WS 2020/21, Prof. Helmut Seidl, TUM — 6-page excerpt used for demo purposes."
+
+## Demo paths (both must be showable)
+- **A — Terminology/notation gap.** Student knows Pascal. Fails a German-worded question ("Zuweisung"), succeeds on the follow-up in French ("affectation") AND traces the loop correctly → `gap_type: terminology`. Module bridges Pascal `:=` → Java `=`, Pascal `<>` → Java `!=`, plus DE/FR/EN terms.
+- **B — Concept gap.** Student still can't trace the loop after clearer wording → `gap_type: concept`. Module = step-by-step tracing practice with progressive hints.
+- Never show "language gap" from a single translated answer; the UI shows the evidence (which responses) behind each finding.
+
+## Ownership
+- **Aziz:** `frontend/`, `CLAUDE.md`, `README.md`, `PLAYTEST.md`.
+- **Hamza:** `backend/`, `AGENTS.md`, and the shared types in `backend/app/schemas.py` + `frontend/src/api/types.ts`.
+
+## Rules
+- **No edits to `backend/`, `schemas.py` or `types.ts`** from the frontend side. Course-first types are drafted in `frontend/src/api/draft-types.ts` ("DRAFT — replace with types.ts once Hamza's types are merged") until Hamza's are on main.
+- **No framework change** (React + Vite + TypeScript + Tailwind + `@xyflow/react` stays). **No new infrastructure.**
+- **Answers stay on the backend.** Questions never contain answers or rubrics.
+- **Never present fixtures as real analysis.** Fixtures live in `frontend/src/api/fixtures/` with the header `// FIXTURE — not real analysis`. The fixture/real switch lives ONLY in `frontend/src/api/client.ts` (`VITE_FIXTURES=1`), and while fixtures are active the app shell shows a visible "Demo fixtures" badge.
+- `submission_id = crypto.randomUUID()` once per submit, REUSED on retry; disable submit buttons while pending. `correct: null` renders as "Couldn't evaluate — try rephrasing", never as wrong.
+- Accessibility from the start: 3-step text size, high-contrast toggle, visible focus, labelled inputs, keyboard navigation, aria-live for loading/errors, never colour alone for state.
+- Secrets only in `.env`. Small commits on short-lived branches; PR into `main`; nothing is pushed or merged without asking Aziz.
+- Visual direction: clean light UI, indigo primary, emerald = demonstrated, amber = needs practice, gray = not assessed.
+
+## Draft API (base `/api`, JSON, errors `{error, message}`)
+`POST /courses` (multipart pdf) · `GET /courses/{id}` · `POST /students` · `GET /students/{sid}` · `POST /students/{sid}/diagnostic/next` · `.../diagnostic/answer` · `GET .../priorities` · `POST .../module` · `GET /modules/{mid}` · `POST /modules/{mid}/attempt` · `.../reflection` · `.../reassess` · `GET /students/{sid}/progress`.
+Shapes: see `frontend/src/api/draft-types.ts`.
+Error statuses: 400 bad_request · 404 not_found · 409 invalid_phase | submission_conflict · 413 pdf_too_large · 422 pdf_no_text | pdf_encrypted | analysis_invalid · 502 provider_error · 504 provider_timeout. Course upload errors may include `cached_available: true`.
+
+## Frontend layout
+```
+frontend/src/
+  api/draft-types.ts   DRAFT course-first types
+  api/client.ts        the only place that switches fixtures vs real API
+  api/fixtures/        FIXTURE — not real analysis
+  api/types.ts, api/mocks/   LEGACY (old contract) — untouched
+  components/ lib/ screens/   shell, step bar, Onboarding, Upload, Analysis (+ placeholders)
+```
+
+---
+
+# SUPERSEDED (legacy) — old pack / Max / photo plan
+
+> Kept verbatim below for reference. Milestones M1–M4, the owners table, the agents table and the demo loop are **SUPERSEDED** by the course-first scope above. `CONTRACT.md`, `schemas.py` and `types.ts` still describe the *old* contract until Hamza replaces them.
+
 
 > ACTIVE DIRECTION (user-approved 28 November 2026): course-first readiness MVP.
 > Upload one short Java-course PDF → analyze 4–6 concepts → diagnostic with language
