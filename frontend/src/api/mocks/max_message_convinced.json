@@ -1,0 +1,65 @@
+{
+  "session_id": "s_demo1",
+  "phase": "teach_max",
+  "graph": {
+    "nodes": [
+      {
+        "id": "vec_ops",
+        "state": "unknown"
+      },
+      {
+        "id": "mat_vec",
+        "state": "unknown"
+      },
+      {
+        "id": "mat_mul",
+        "state": "unknown"
+      },
+      {
+        "id": "identity",
+        "state": "shaky"
+      },
+      {
+        "id": "det2",
+        "state": "unknown"
+      },
+      {
+        "id": "quad",
+        "state": "unknown"
+      },
+      {
+        "id": "eigen_def",
+        "state": "unknown"
+      },
+      {
+        "id": "char_poly",
+        "state": "on_path"
+      },
+      {
+        "id": "eigval",
+        "state": "on_path"
+      }
+    ],
+    "backtrack_path": [
+      "eigval",
+      "char_poly",
+      "identity"
+    ]
+  },
+  "session_cost_eur": 0.0089,
+  "leaks_blocked": 0,
+  "mood": "convinced",
+  "turn": 2,
+  "reply": "Ohh, the zeros of the Einheitsmatrix — that's what I was missing! Can I redo my matrix and you check it?",
+  "reply_native": "آه، أصفار مصفوفة الوحدة — هذا ما كان ينقصني! هل أعيد كتابة مصفوفتي وتتحقق منها؟",
+  "terms_highlighted": [
+    {
+      "de": "Einheitsmatrix",
+      "en": "identity matrix"
+    },
+    {
+      "de": "Diagonale",
+      "en": "diagonal"
+    }
+  ]
+}

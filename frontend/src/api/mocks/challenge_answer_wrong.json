@@ -1,0 +1,61 @@
+{
+  "session_id": "s_demo1",
+  "phase": "challenge",
+  "graph": {
+    "nodes": [
+      {
+        "id": "vec_ops",
+        "state": "unknown"
+      },
+      {
+        "id": "mat_vec",
+        "state": "unknown"
+      },
+      {
+        "id": "mat_mul",
+        "state": "unknown"
+      },
+      {
+        "id": "identity",
+        "state": "root_gap"
+      },
+      {
+        "id": "det2",
+        "state": "unknown"
+      },
+      {
+        "id": "quad",
+        "state": "unknown"
+      },
+      {
+        "id": "eigen_def",
+        "state": "unknown"
+      },
+      {
+        "id": "char_poly",
+        "state": "on_path"
+      },
+      {
+        "id": "eigval",
+        "state": "on_path"
+      }
+    ],
+    "backtrack_path": [
+      "eigval",
+      "char_poly",
+      "identity"
+    ]
+  },
+  "session_cost_eur": 0.0064,
+  "leaks_blocked": 0,
+  "correct": false,
+  "feedback_md": "Not yet. Look at the entries **off** the diagonal: what does $3I$ have there?",
+  "next_challenge": {
+    "challenge_id": "identity_1",
+    "node_id": "identity",
+    "prompt_md": "Let $B=\\begin{pmatrix}5&2\\\\1&4\\end{pmatrix}$. Write down $B-3I$.",
+    "answer_format": "matrix",
+    "choices": null,
+    "hint_md": null
+  }
+}

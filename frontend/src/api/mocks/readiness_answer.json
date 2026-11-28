@@ -1,0 +1,57 @@
+{
+  "session_id": "s_demo2",
+  "phase": "readiness",
+  "graph": {
+    "nodes": [
+      {
+        "id": "vec_ops",
+        "state": "unknown"
+      },
+      {
+        "id": "mat_vec",
+        "state": "unknown"
+      },
+      {
+        "id": "mat_mul",
+        "state": "unknown"
+      },
+      {
+        "id": "identity",
+        "state": "unknown"
+      },
+      {
+        "id": "det2",
+        "state": "unknown"
+      },
+      {
+        "id": "quad",
+        "state": "unknown"
+      },
+      {
+        "id": "eigen_def",
+        "state": "unknown"
+      },
+      {
+        "id": "char_poly",
+        "state": "root_gap"
+      },
+      {
+        "id": "eigval",
+        "state": "unknown"
+      }
+    ],
+    "backtrack_path": []
+  },
+  "session_cost_eur": 0.0,
+  "leaks_blocked": 0,
+  "correct": false,
+  "next_item": {
+    "challenge_id": "identity_1",
+    "node_id": "identity",
+    "prompt_md": "Let $B=\\begin{pmatrix}5&2\\\\1&4\\end{pmatrix}$. Write down $B-3I$.",
+    "answer_format": "matrix",
+    "choices": null,
+    "hint_md": null
+  },
+  "diagnosis": null
+}

@@ -1,0 +1,4 @@
+{
+  "error": "invalid_phase",
+  "message": "POST /max is only allowed in phase teach_max (current: challenge)."
+}

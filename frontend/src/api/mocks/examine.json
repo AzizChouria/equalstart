@@ -1,0 +1,73 @@
+{
+  "session_id": "s_demo1",
+  "phase": "retry_original",
+  "graph": {
+    "nodes": [
+      {
+        "id": "vec_ops",
+        "state": "unknown"
+      },
+      {
+        "id": "mat_vec",
+        "state": "unknown"
+      },
+      {
+        "id": "mat_mul",
+        "state": "unknown"
+      },
+      {
+        "id": "identity",
+        "state": "mastered"
+      },
+      {
+        "id": "det2",
+        "state": "unknown"
+      },
+      {
+        "id": "quad",
+        "state": "unknown"
+      },
+      {
+        "id": "eigen_def",
+        "state": "unknown"
+      },
+      {
+        "id": "char_poly",
+        "state": "on_path"
+      },
+      {
+        "id": "eigval",
+        "state": "on_path"
+      }
+    ],
+    "backtrack_path": [
+      "eigval",
+      "char_poly",
+      "identity"
+    ]
+  },
+  "session_cost_eur": 0.0121,
+  "leaks_blocked": 0,
+  "fixed": true,
+  "attempt": 1,
+  "scores": {
+    "correctness": 3,
+    "clarity": 2,
+    "terminology": 2
+  },
+  "evidence_quotes": [
+    "λI only has λ on the diagonal, the off-diagonal entries are 0",
+    "I is the Einheitsmatrix, so it has 1 on the Diagonale and 0 everywhere else. That's why the 1 and the 2 stay the same in A − λI"
+  ],
+  "terms_used_correctly": [
+    {
+      "de": "Einheitsmatrix",
+      "en": "identity matrix"
+    },
+    {
+      "de": "Diagonale",
+      "en": "diagonal"
+    }
+  ],
+  "verdict_md": "You fixed Max's exact misconception and explained *why* the off-diagonal entries stay: the Einheitsmatrix has zeros there."
+}

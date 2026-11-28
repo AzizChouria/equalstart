@@ -1,0 +1,193 @@
+{
+  "id": "linalg_tum",
+  "title": {
+    "de": "Lineare Algebra: Eigenwerte",
+    "en": "Linear algebra: eigenvalues"
+  },
+  "target_node": "eigval",
+  "nodes": [
+    {
+      "id": "vec_ops",
+      "label": {
+        "de": "Vektoren & Skalarmultiplikation",
+        "en": "Vectors & scalar multiplication"
+      },
+      "terms": [
+        {
+          "de": "Skalar",
+          "en": "scalar"
+        },
+        {
+          "de": "Vektor",
+          "en": "vector"
+        }
+      ]
+    },
+    {
+      "id": "mat_vec",
+      "label": {
+        "de": "Matrix-Vektor-Produkt",
+        "en": "Matrix–vector product"
+      },
+      "terms": [
+        {
+          "de": "Zeile",
+          "en": "row"
+        },
+        {
+          "de": "Spalte",
+          "en": "column"
+        }
+      ]
+    },
+    {
+      "id": "mat_mul",
+      "label": {
+        "de": "Matrixmultiplikation",
+        "en": "Matrix multiplication"
+      },
+      "terms": [
+        {
+          "de": "Matrixprodukt",
+          "en": "matrix product"
+        },
+        {
+          "de": "kommutativ",
+          "en": "commutative"
+        }
+      ]
+    },
+    {
+      "id": "identity",
+      "label": {
+        "de": "Einheitsmatrix & A − λI",
+        "en": "Identity matrix & A − λI"
+      },
+      "terms": [
+        {
+          "de": "Einheitsmatrix",
+          "en": "identity matrix"
+        },
+        {
+          "de": "Diagonale",
+          "en": "diagonal"
+        }
+      ]
+    },
+    {
+      "id": "det2",
+      "label": {
+        "de": "2×2-Determinante",
+        "en": "2×2 determinant"
+      },
+      "terms": [
+        {
+          "de": "Determinante",
+          "en": "determinant"
+        }
+      ]
+    },
+    {
+      "id": "quad",
+      "label": {
+        "de": "Quadratische Gleichungen",
+        "en": "Quadratic equations"
+      },
+      "terms": [
+        {
+          "de": "Nullstelle",
+          "en": "root"
+        },
+        {
+          "de": "pq-Formel",
+          "en": "quadratic formula"
+        }
+      ]
+    },
+    {
+      "id": "eigen_def",
+      "label": {
+        "de": "Definition: Av = λv",
+        "en": "Definition: Av = λv"
+      },
+      "terms": [
+        {
+          "de": "Eigenvektor",
+          "en": "eigenvector"
+        },
+        {
+          "de": "Eigenwert",
+          "en": "eigenvalue"
+        }
+      ]
+    },
+    {
+      "id": "char_poly",
+      "label": {
+        "de": "Charakteristisches Polynom",
+        "en": "Characteristic polynomial"
+      },
+      "terms": [
+        {
+          "de": "charakteristisches Polynom",
+          "en": "characteristic polynomial"
+        }
+      ]
+    },
+    {
+      "id": "eigval",
+      "label": {
+        "de": "Eigenwerte berechnen",
+        "en": "Computing eigenvalues"
+      },
+      "terms": [
+        {
+          "de": "Eigenwert",
+          "en": "eigenvalue"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "source": "vec_ops",
+      "target": "mat_vec"
+    },
+    {
+      "source": "mat_vec",
+      "target": "mat_mul"
+    },
+    {
+      "source": "mat_vec",
+      "target": "eigen_def"
+    },
+    {
+      "source": "vec_ops",
+      "target": "eigen_def"
+    },
+    {
+      "source": "mat_mul",
+      "target": "identity"
+    },
+    {
+      "source": "eigen_def",
+      "target": "char_poly"
+    },
+    {
+      "source": "identity",
+      "target": "char_poly"
+    },
+    {
+      "source": "det2",
+      "target": "char_poly"
+    },
+    {
+      "source": "char_poly",
+      "target": "eigval"
+    },
+    {
+      "source": "quad",
+      "target": "eigval"
+    }
+  ]
+}

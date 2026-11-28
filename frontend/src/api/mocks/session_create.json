@@ -1,0 +1,59 @@
+{
+  "session_id": "s_demo1",
+  "phase": "upload",
+  "graph": {
+    "nodes": [
+      {
+        "id": "vec_ops",
+        "state": "unknown"
+      },
+      {
+        "id": "mat_vec",
+        "state": "unknown"
+      },
+      {
+        "id": "mat_mul",
+        "state": "unknown"
+      },
+      {
+        "id": "identity",
+        "state": "unknown"
+      },
+      {
+        "id": "det2",
+        "state": "unknown"
+      },
+      {
+        "id": "quad",
+        "state": "unknown"
+      },
+      {
+        "id": "eigen_def",
+        "state": "unknown"
+      },
+      {
+        "id": "char_poly",
+        "state": "unknown"
+      },
+      {
+        "id": "eigval",
+        "state": "unknown"
+      }
+    ],
+    "backtrack_path": []
+  },
+  "session_cost_eur": 0.0,
+  "leaks_blocked": 0,
+  "mode": "tum",
+  "pack_id": "linalg_tum",
+  "learner_lang": "ar",
+  "original_problem": {
+    "challenge_id": "orig_eig_1",
+    "node_id": "eigval",
+    "prompt_md": "Find all eigenvalues of $A=\\begin{pmatrix}4&1\\\\2&3\\end{pmatrix}$.",
+    "answer_format": "set",
+    "choices": null,
+    "hint_md": null
+  },
+  "first_readiness_item": null
+}

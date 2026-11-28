@@ -1,0 +1,74 @@
+{
+  "mode": "tum",
+  "sessions": 48,
+  "simulated": true,
+  "gap_counts": [
+    {
+      "node_id": "identity",
+      "label": {
+        "de": "Einheitsmatrix & A − λI",
+        "en": "Identity matrix & A − λI"
+      },
+      "count": 17,
+      "share": 0.354
+    },
+    {
+      "node_id": "det2",
+      "label": {
+        "de": "2×2-Determinante",
+        "en": "2×2 determinant"
+      },
+      "count": 11,
+      "share": 0.229
+    },
+    {
+      "node_id": "char_poly",
+      "label": {
+        "de": "Charakteristisches Polynom",
+        "en": "Characteristic polynomial"
+      },
+      "count": 8,
+      "share": 0.167
+    },
+    {
+      "node_id": "quad",
+      "label": {
+        "de": "Quadratische Gleichungen",
+        "en": "Quadratic equations"
+      },
+      "count": 6,
+      "share": 0.125
+    },
+    {
+      "node_id": "eigval",
+      "label": {
+        "de": "Eigenwerte berechnen",
+        "en": "Computing eigenvalues"
+      },
+      "count": 4,
+      "share": 0.083
+    },
+    {
+      "node_id": "mat_mul",
+      "label": {
+        "de": "Matrixmultiplikation",
+        "en": "Matrix multiplication"
+      },
+      "count": 2,
+      "share": 0.042
+    }
+  ],
+  "escalations": [
+    {
+      "session_id": "s_sim_031",
+      "created_at": "2026-11-28T15:10:00Z",
+      "root_node_id": "det2",
+      "learner_lang": "tr",
+      "bullets": [
+        "Writes det [[a,b],[c,d]] as ad + bc in every attempt.",
+        "Passed both micro-challenges, but could not explain the minus sign to Max twice.",
+        "Suggest: 5 min on why the anti-diagonal product is subtracted (area/orientation)."
+      ]
+    }
+  ]
+}

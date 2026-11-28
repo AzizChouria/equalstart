@@ -1,0 +1,61 @@
+{
+  "session_id": "s_demo1",
+  "phase": "challenge",
+  "graph": {
+    "nodes": [
+      {
+        "id": "vec_ops",
+        "state": "unknown"
+      },
+      {
+        "id": "mat_vec",
+        "state": "unknown"
+      },
+      {
+        "id": "mat_mul",
+        "state": "unknown"
+      },
+      {
+        "id": "identity",
+        "state": "shaky"
+      },
+      {
+        "id": "det2",
+        "state": "unknown"
+      },
+      {
+        "id": "quad",
+        "state": "unknown"
+      },
+      {
+        "id": "eigen_def",
+        "state": "unknown"
+      },
+      {
+        "id": "char_poly",
+        "state": "on_path"
+      },
+      {
+        "id": "eigval",
+        "state": "on_path"
+      }
+    ],
+    "backtrack_path": [
+      "eigval",
+      "char_poly",
+      "identity"
+    ]
+  },
+  "session_cost_eur": 0.0064,
+  "leaks_blocked": 0,
+  "correct": true,
+  "feedback_md": "Correct — only the diagonal entries changed. One more to lock it in.",
+  "next_challenge": {
+    "challenge_id": "identity_2",
+    "node_id": "identity",
+    "prompt_md": "Let $C=\\begin{pmatrix}0&7\\\\-1&2\\end{pmatrix}$. Write down $C-2I$.",
+    "answer_format": "matrix",
+    "choices": null,
+    "hint_md": null
+  }
+}

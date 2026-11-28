@@ -1,0 +1,49 @@
+{
+  "session_id": "s_demo1",
+  "session_eur": 0.0124,
+  "total_eur": 0.4817,
+  "by_role": [
+    {
+      "role": "reader",
+      "calls": 1,
+      "input_tokens": 1850,
+      "output_tokens": 160,
+      "eur": 0.0021
+    },
+    {
+      "role": "diagnostician",
+      "calls": 1,
+      "input_tokens": 2400,
+      "output_tokens": 310,
+      "eur": 0.004
+    },
+    {
+      "role": "max",
+      "calls": 3,
+      "input_tokens": 2100,
+      "output_tokens": 210,
+      "eur": 0.0011
+    },
+    {
+      "role": "examiner",
+      "calls": 1,
+      "input_tokens": 2600,
+      "output_tokens": 280,
+      "eur": 0.0041
+    },
+    {
+      "role": "guard",
+      "calls": 2,
+      "input_tokens": 400,
+      "output_tokens": 20,
+      "eur": 0.0002
+    },
+    {
+      "role": "brief",
+      "calls": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "eur": 0.0
+    }
+  ]
+}
