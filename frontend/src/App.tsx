@@ -1,6 +1,6 @@
 // Course-first app: Onboarding → Upload → Analysis (built); Diagnostic → Priorities → Learn → Progress (placeholders).
 import { useState } from "react";
-import type { CourseAnalysis } from "./api/draft-types";
+import type { CourseResponse } from "./api/course-types";
 import { Shell } from "./components/Shell";
 import type { Profile } from "./lib/profile";
 import { STEPS, type StepId } from "./lib/steps";
@@ -21,7 +21,7 @@ export default function App() {
   const { announce } = usePrefs();
   const [step, setStep] = useState<StepId>("onboarding");
   const [profile, setProfile] = useState<Profile | null>(null);
-  const [course, setCourse] = useState<CourseAnalysis | null>(null);
+  const [course, setCourse] = useState<CourseResponse | null>(null);
 
   const reachable = (id: StepId) => {
     if (id === "onboarding") return true;

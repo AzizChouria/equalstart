@@ -1,13 +1,14 @@
 // Step 3: what the PDF teaches. Concepts with evidence, terms table, dependency graph.
 import { useId } from "react";
 import { usingFixtures } from "../api/client";
-import type { Concept, CourseAnalysis, Evidence } from "../api/draft-types";
+import type { CourseConcept, CourseResponse, PageEvidence } from "../api/course-types";
+import type { TermFr } from "../api/extra-types";
 import { ConceptGraph } from "../components/ConceptGraph";
 
 const when = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 
 /** "Slide 23" when the slide number is known, else "Page 3". */
-const where = (e: Evidence) => (e.source_slide != null ? `Slide ${e.source_slide}` : `Page ${e.pdf_page}`);
+const where = (e: PageEvidence) => (e.source_slide != null ? `Slide ${e.source_slide}` : `Page ${e.pdf_page}`);
 
 function Badge({ children, tone }: { children: string; tone: "primary" | "idle" | "ok" }) {
   const cls =
@@ -17,7 +18,7 @@ function Badge({ children, tone }: { children: string; tone: "primary" | "idle" 
   return <span className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${cls}`}>{children}</span>;
 }
 
-function ConceptCard({ c, buildsOn }: { c: Concept; buildsOn: string[] }) {
+function ConceptCard({ c, buildsOn }: { c: CourseConcept; buildsOn: string[] }) {
   return (
     <li className="rounded-lg border border-line bg-surface p-4">
       <h3 className="text-lg font-bold leading-tight">{c.label.de}</h3>
@@ -41,22 +42,26 @@ function ConceptCard({ c, buildsOn }: { c: Concept; buildsOn: string[] }) {
   );
 }
 
-export function Analysis({ course }: { course: CourseAnalysis }) {
+export function Analysis({ course }: { course: CourseResponse }) {
   const uid = useId();
   const label = new Map(course.concepts.map((c) => [c.id, c.label.en]));
   const buildsOn = (id: string) => course.edges.filter((e) => e.target === id).map((e) => label.get(e.source) ?? e.source);
-  const hasFr = course.terms.some((t) => t.fr);
+  const terms: TermFr[] = course.terms;
+  const hasFr = terms.some((t) => t.fr);
 
   return (
     <section aria-labelledby={`${uid}-h`}>
       <h1 id={`${uid}-h`} className="text-2xl font-bold">{course.title}</h1>
 
       <div className="mt-2 flex flex-wrap items-center gap-2">
-        {course.source === "cached" ? (
+        {course.analysis_source === "cached" ? (
           <Badge tone="idle">{`Cached analysis from ${when(course.analyzed_at)}`}</Badge>
+        ) : course.analysis_source === "mock" ? (
+          <Badge tone="idle">Sample data</Badge>
         ) : (
           <Badge tone="ok">{`Live analysis · ${when(course.analyzed_at)}`}</Badge>
         )}
+        <Badge tone="idle">{`${course.page_count} PDF page${course.page_count === 1 ? "" : "s"}`}</Badge>
       </div>
 
       {usingFixtures && (
@@ -82,7 +87,7 @@ export function Analysis({ course }: { course: CourseAnalysis }) {
         <ConceptGraph concepts={course.concepts} edges={course.edges} />
       </div>
 
-      {course.terms.length > 0 && (
+      {terms.length > 0 && (
         <>
           <h2 className="mt-8 text-xl font-bold">Key terms</h2>
           <div className="mt-3 overflow-x-auto">
@@ -96,7 +101,7 @@ export function Analysis({ course }: { course: CourseAnalysis }) {
                 </tr>
               </thead>
               <tbody>
-                {course.terms.map((t) => (
+                {terms.map((t) => (
                   <tr key={t.de} className="border-b border-line">
                     <td className="py-2 pr-4 font-semibold" lang="de">{t.de}</td>
                     <td className="py-2 pr-4" lang="en">{t.en}</td>

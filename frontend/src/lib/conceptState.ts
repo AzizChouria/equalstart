@@ -1,5 +1,7 @@
 // Concept learning state → label + style. Colour is never the only signal: the label is always shown.
-import type { ConceptStateName } from "../api/draft-types";
+import type { ConceptProgress } from "../api/course-types";
+
+export type ConceptStateName = ConceptProgress["state"];
 
 export const STATE_LABEL: Record<ConceptStateName, string> = {
   not_assessed: "Not assessed",

@@ -24,7 +24,7 @@ Credit: "Slides: Informatik 1, WS 2020/21, Prof. Helmut Seidl, TUM — 6-page ex
 - **Hamza:** `backend/`, `AGENTS.md`, and the shared types in `backend/app/schemas.py` + `frontend/src/api/types.ts`.
 
 ## Rules
-- **No edits to `backend/`, `schemas.py` or `types.ts`** from the frontend side. Course-first types are drafted in `frontend/src/api/draft-types.ts` ("DRAFT — replace with types.ts once Hamza's types are merged") until Hamza's are on main.
+- **No edits to `backend/`, `schemas.py` or `types.ts`** from the frontend side. Course-first types come from Hamza's `frontend/src/api/course-types.ts` (branch `codex/backend-foundation`; `course-types.ts` is copied verbatim until that branch is merged). UI-only extras live in `frontend/src/api/extra-types.ts`.
 - **No framework change** (React + Vite + TypeScript + Tailwind + `@xyflow/react` stays). **No new infrastructure.**
 - **Answers stay on the backend.** Questions never contain answers or rubrics.
 - **Never present fixtures as real analysis.** Fixtures live in `frontend/src/api/fixtures/` with the header `// FIXTURE — not real analysis`. The fixture/real switch lives ONLY in `frontend/src/api/client.ts` (`VITE_FIXTURES=1`), and while fixtures are active the app shell shows a visible "Demo fixtures" badge.
@@ -33,15 +33,17 @@ Credit: "Slides: Informatik 1, WS 2020/21, Prof. Helmut Seidl, TUM — 6-page ex
 - Secrets only in `.env`. Small commits on short-lived branches; PR into `main`; nothing is pushed or merged without asking Aziz.
 - Visual direction: clean light UI, indigo primary, emerald = demonstrated, amber = needs practice, gray = not assessed.
 
-## Draft API (base `/api`, JSON, errors `{error, message}`)
+## Course API (base `/api`, JSON, errors `{error, message}`) — see CONTRACT.md on `codex/backend-foundation`
+Implemented by the backend: `POST /courses` (multipart field `pdf`, ≤ 8 MiB / 20 pages; `?use_cached=true` resends the SAME file to reuse a saved analysis — no course id needed) and `GET /courses/{id}`. On `503 llm_unavailable` keep the file and offer "Try saved analysis"; `404 not_found` on that retry = nothing saved for that exact file. Everything below is typed but not implemented yet (use fixtures):
 `POST /courses` (multipart pdf) · `GET /courses/{id}` · `POST /students` · `GET /students/{sid}` · `POST /students/{sid}/diagnostic/next` · `.../diagnostic/answer` · `GET .../priorities` · `POST .../module` · `GET /modules/{mid}` · `POST /modules/{mid}/attempt` · `.../reflection` · `.../reassess` · `GET /students/{sid}/progress`.
-Shapes: see `frontend/src/api/draft-types.ts`.
-Error statuses: 400 bad_request · 404 not_found · 409 invalid_phase | submission_conflict · 413 pdf_too_large · 422 pdf_no_text | pdf_encrypted | analysis_invalid · 502 provider_error · 504 provider_timeout. Course upload errors may include `cached_available: true`.
+Shapes: `frontend/src/api/course-types.ts`.
+Error statuses (course upload): 413 pdf_too_large · 422 pdf_invalid | pdf_no_text | pdf_encrypted · 503 llm_unavailable · 404 not_found. Later routes also use 409 invalid_phase | submission_conflict.
 
 ## Frontend layout
 ```
 frontend/src/
-  api/draft-types.ts   DRAFT course-first types
+  api/course-types.ts  shared course-first types (Hamza)
+  api/extra-types.ts   UI-only extensions (e.g. French term)
   api/client.ts        the only place that switches fixtures vs real API
   api/fixtures/        FIXTURE — not real analysis
   api/types.ts, api/mocks/   LEGACY (old contract) — untouched

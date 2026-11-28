@@ -4,16 +4,20 @@
 //
 // TODO(verbatim): only the slide 23 excerpt is a verbatim quote. The other excerpts are marked
 // placeholders — replace them with text copied from the real slides before any demo.
-import type { CourseAnalysis } from "../draft-types";
+import type { CourseResponse } from "../course-types";
+import type { TermFr } from "../extra-types";
 
 const todo = (slide: number) => `[TODO: verbatim excerpt from slide ${slide} — paste from the PDF]`;
 
-export const FIXTURE_COURSE: CourseAnalysis = {
+// analysis_source "mock" = sample data (the real backend never produces it for courses).
+export const FIXTURE_COURSE: CourseResponse & { terms: TermFr[] } = {
   course_id: "fixture-informatik1-excerpt",
-  content_hash: "fixture-not-a-real-hash",
-  title: "Informatik 1 — Grundlagen (Auszug)",
-  source: "live",
+  document_sha256: "fixture-not-a-real-hash",
+  page_count: 6,
+  analysis_source: "mock",
   analyzed_at: "2026-11-28T10:00:00Z",
+  session_cost_eur: 0,
+  title: "Informatik 1 — Grundlagen (Auszug)",
   concepts: [
     {
       id: "variables_declaration",

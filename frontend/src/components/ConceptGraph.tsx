@@ -2,15 +2,16 @@
 // Simple layered layout, left → right. Each node shows its label AND a text state.
 import { useMemo } from "react";
 import { Background, Controls, Handle, MarkerType, Position, ReactFlow, type Edge, type Node, type NodeProps } from "@xyflow/react";
-import type { Concept, ConceptEdge, ConceptStateName } from "../api/draft-types";
-import { STATE_CLASS, STATE_ICON, STATE_LABEL } from "../lib/conceptState";
+import type { CourseConcept } from "../api/course-types";
+import type { PackEdge } from "../api/types";
+import { STATE_CLASS, STATE_ICON, STATE_LABEL, type ConceptStateName } from "../lib/conceptState";
 
 const NODE_W = 210;
 const NODE_H = 78;
 const GAP_X = 90;
 const GAP_Y = 36;
 
-type ConceptNodeData = { label: string; sub: string; state: ConceptStateName; role: Concept["role"] };
+type ConceptNodeData = { label: string; sub: string; state: ConceptStateName; role: CourseConcept["role"] };
 
 function ConceptNode({ data }: NodeProps<Node<ConceptNodeData>>) {
   return (
@@ -30,7 +31,7 @@ function ConceptNode({ data }: NodeProps<Node<ConceptNodeData>>) {
 const nodeTypes = { concept: ConceptNode };
 
 /** Layer = length of the longest prerequisite chain below the concept. */
-function layers(concepts: Concept[], edges: ConceptEdge[]): Map<string, number> {
+function layers(concepts: CourseConcept[], edges: PackEdge[]): Map<string, number> {
   const prereqs = new Map<string, string[]>();
   for (const c of concepts) prereqs.set(c.id, []);
   for (const e of edges) prereqs.get(e.target)?.push(e.source);
@@ -51,15 +52,15 @@ function layers(concepts: Concept[], edges: ConceptEdge[]): Map<string, number> 
 }
 
 interface Props {
-  concepts: Concept[];
-  edges: ConceptEdge[];
+  concepts: CourseConcept[];
+  edges: PackEdge[];
   states?: Record<string, ConceptStateName>;
 }
 
 export function ConceptGraph({ concepts, edges, states = {} }: Props) {
   const { nodes, flowEdges, height } = useMemo(() => {
     const layer = layers(concepts, edges);
-    const byLayer = new Map<number, Concept[]>();
+    const byLayer = new Map<number, CourseConcept[]>();
     for (const c of concepts) {
       const l = layer.get(c.id) ?? 0;
       byLayer.set(l, [...(byLayer.get(l) ?? []), c]);

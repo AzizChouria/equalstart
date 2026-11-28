@@ -1,13 +1,13 @@
 // Step 2: upload one course PDF → POST /courses. Handles every documented error code.
 import { useId, useRef, useState, type DragEvent } from "react";
-import { ApiError, getCourse, uploadCourse } from "../api/client";
-import type { CourseAnalysis } from "../api/draft-types";
-import { describeError, MAX_PDF_BYTES, validatePdf } from "../lib/errors";
+import { ApiError, uploadCourse } from "../api/client";
+import type { CourseResponse } from "../api/course-types";
+import { describeError, isLlmUnavailable, MAX_PDF_BYTES, NO_SAVED_ANALYSIS, validatePdf } from "../lib/errors";
 import { usePrefs } from "../lib/prefs";
 
 const mb = (n: number) => `${(n / 1024 / 1024).toFixed(1)} MB`;
 
-interface Props { onCourse: (c: CourseAnalysis) => void }
+interface Props { onCourse: (c: CourseResponse) => void }
 
 export function Upload({ onCourse }: Props) {
   const uid = useId();
@@ -17,13 +17,14 @@ export function Upload({ onCourse }: Props) {
   const [dragging, setDragging] = useState(false);
   const [pending, setPending] = useState<null | "upload" | "cached">(null);
   const [error, setError] = useState<string | null>(null);
-  const [cachedId, setCachedId] = useState<string | null>(null);
+  // The same file stays selected after a 503 so "Try saved analysis" can resend it with ?use_cached=true.
+  const [canTryCached, setCanTryCached] = useState(false);
 
   function fail(msg: string) { setError(msg); announce(msg, "assertive"); }
 
   function choose(f: File | undefined) {
     if (!f || pending) return;
-    setCachedId(null);
+    setCanTryCached(false);
     const problem = validatePdf(f);
     if (problem) { setFile(null); fail(problem); return; }
     setError(null);
@@ -39,7 +40,7 @@ export function Upload({ onCourse }: Props) {
 
   async function analyze() {
     if (!file || pending) return;
-    setPending("upload"); setError(null); setCachedId(null);
+    setPending("upload"); setError(null); setCanTryCached(false);
     announce("Analysing your PDF. This can take up to a minute.");
     try {
       const course = await uploadCourse(file);
@@ -47,19 +48,22 @@ export function Upload({ onCourse }: Props) {
       onCourse(course);
     } catch (e) {
       fail(describeError(e));
-      if (e instanceof ApiError && e.cachedAvailable && e.courseId) setCachedId(e.courseId);
+      setCanTryCached(isLlmUnavailable(e));
       setPending(null);
     }
   }
 
+  /** Resend the same file to POST /courses?use_cached=true (no course id needed). */
   async function loadCached() {
-    if (!cachedId || pending) return;
+    if (!file || pending) return;
     setPending("cached"); setError(null);
-    announce("Loading the previous analysis.");
+    announce("Looking for a saved analysis of this file.");
     try {
-      onCourse(await getCourse(cachedId));
+      onCourse(await uploadCourse(file, { useCached: true }));
     } catch (e) {
-      fail(describeError(e));
+      // 404 = no saved analysis for this exact file; keep the button so a later retry is possible.
+      fail(e instanceof ApiError && e.status === 404 ? NO_SAVED_ANALYSIS : describeError(e));
+      setCanTryCached(isLlmUnavailable(e));
       setPending(null);
     }
   }
@@ -124,7 +128,7 @@ export function Upload({ onCourse }: Props) {
             <div className="indeterminate-bar h-full w-1/4 rounded-full bg-primary" />
           </div>
           <p className="mt-2 text-sm text-muted">
-            {pending === "cached" ? "Loading the previous analysis…" : "Reading the PDF and finding the concepts. This can take up to a minute."}
+            {pending === "cached" ? "Looking for a saved analysis…" : "Reading the PDF and finding the concepts. This can take up to a minute."}
           </p>
         </div>
       )}
@@ -132,7 +136,7 @@ export function Upload({ onCourse }: Props) {
       {error && (
         <div className="mt-4 max-w-2xl rounded-md border border-line bg-danger-bg px-4 py-3 text-danger-fg" role="group" aria-label="Upload problem">
           <p className="font-semibold">{error}</p>
-          {cachedId && (
+          {canTryCached && file && (
             <button
               type="button"
               onClick={loadCached}

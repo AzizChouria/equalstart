@@ -1,4 +1,4 @@
-// Human-readable messages for every API error code in the draft contract.
+// Human-readable messages for every API error code in CONTRACT.md (course-first section).
 import { ApiError } from "../api/client";
 
 const BY_CODE: Record<string, string> = {
@@ -6,17 +6,16 @@ const BY_CODE: Record<string, string> = {
   not_found: "We couldn't find that. It may have expired — please start again.",
   invalid_phase: "That step isn't available right now. Please reload and continue from where you were.",
   submission_conflict: "This was already submitted with different content. Please reload and try again.",
-  pdf_too_large: "That PDF is too large. Please use a file up to 10 MB (try exporting fewer pages).",
+  pdf_too_large: "That PDF is too large. Please use a file up to 8 MB and at most 20 pages (the demo excerpt is 6 pages).",
+  pdf_invalid: "That file doesn't look like a valid PDF. Please check it opens on your computer and try again.",
   pdf_no_text: "We couldn't find any text in that PDF — it may be scanned images. Please upload a PDF with selectable text.",
   pdf_encrypted: "That PDF is password-protected. Please remove the protection and upload it again.",
-  analysis_invalid: "We couldn't turn this PDF into a reliable concept list. Try a different excerpt (a few slides of one topic work best).",
-  provider_error: "Our AI service had a problem analysing the PDF. Please try again in a moment.",
-  provider_timeout: "The analysis took too long. Please try again, or upload fewer pages.",
+  llm_unavailable: "Our AI service isn't available right now, so we couldn't analyse the PDF. Try again in a moment — or, if you analysed this exact PDF before, try the saved analysis.",
 };
 
 const BY_STATUS: Record<number, string> = {
-  400: BY_CODE.bad_request, 404: BY_CODE.not_found, 409: BY_CODE.invalid_phase, 413: BY_CODE.pdf_too_large,
-  422: BY_CODE.analysis_invalid, 502: BY_CODE.provider_error, 504: BY_CODE.provider_timeout,
+  400: BY_CODE.bad_request, 404: BY_CODE.not_found, 409: BY_CODE.invalid_phase,
+  413: BY_CODE.pdf_too_large, 422: BY_CODE.pdf_invalid, 503: BY_CODE.llm_unavailable,
 };
 
 /** Message for any thrown value from the API client. */
@@ -27,8 +26,15 @@ export function describeError(e: unknown): string {
   return "We couldn't reach the server. Check your connection and try again.";
 }
 
+/** Shown when "Try saved analysis" finds nothing (404 from POST /courses?use_cached=true). */
+export const NO_SAVED_ANALYSIS = "There's no saved analysis for this exact file. Only a byte-identical copy of a PDF that was analysed before can be reused.";
+
+/** The backend can't analyse right now: offer the saved-analysis retry. */
+export const isLlmUnavailable = (e: unknown) => e instanceof ApiError && (e.code === "llm_unavailable" || e.status === 503);
+
+/** Backend limit: 8 MiB (and 20 pages / 40 000 characters, checked server-side). */
+export const MAX_PDF_BYTES = 8 * 1024 * 1024;
 /** Message for a PDF that fails the client-side check, or null if it's fine. */
-export const MAX_PDF_BYTES = 10 * 1024 * 1024;
 export function validatePdf(file: File): string | null {
   const looksPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
   if (!looksPdf) return "Please choose a PDF file (.pdf).";

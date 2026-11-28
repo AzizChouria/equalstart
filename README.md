@@ -19,7 +19,7 @@ npm run dev          # http://localhost:5173
 | `VITE_API_URL` | Backend base URL (default: same origin, `/api`) |
 | `VITE_FIXTURES=1` | Use canned fixtures instead of the backend; the app shows a "Demo fixtures" badge |
 
-**Backend:** owned by Hamza — see `backend/` and `AGENTS.md` once the course-first service is merged. *(TODO: run instructions.)*
+**Backend:** owned by Hamza — see `backend/README.md` (`uv sync --project backend --locked`, then `uv run uvicorn app.main:app --port 8000` from `backend/`). Live course analysis needs the provider prices configured in `.env`; without them upload returns `503 llm_unavailable`. Upload limits: 8 MiB, 20 pages.
 
 Checks: `cd frontend && npx tsc --noEmit && npm run build`.
 
