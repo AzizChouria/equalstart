@@ -4,6 +4,8 @@ import { ApiError, uploadCourse } from "../api/client";
 import type { CourseResponse } from "../api/course-types";
 import { describeError, isLlmUnavailable, MAX_PDF_BYTES, NO_SAVED_ANALYSIS, validatePdf } from "../lib/errors";
 import { usePrefs } from "../lib/prefs";
+import { btnPrimary, btnSecondary, h1 } from "../lib/ui";
+import { Icon } from "../components/Icon";
 
 const mb = (n: number) => `${(n / 1024 / 1024).toFixed(1)} MB`;
 
@@ -72,8 +74,8 @@ export function Upload({ onCourse }: Props) {
 
   return (
     <section aria-labelledby={`${uid}-h`}>
-      <h1 id={`${uid}-h`} className="text-2xl font-bold">Upload your course PDF</h1>
-      <p className="mt-2 max-w-2xl text-muted">
+      <h1 id={`${uid}-h`} className={h1}>Upload your course PDF</h1>
+      <p className="mt-2 max-w-prose text-muted">
         One PDF with text you can select (lecture slides or a script excerpt), up to {mb(MAX_PDF_BYTES)}. A few slides of one topic work best.
       </p>
 
@@ -81,10 +83,13 @@ export function Upload({ onCourse }: Props) {
         onDragOver={(e) => { e.preventDefault(); if (!busy) setDragging(true); }}
         onDragLeave={() => setDragging(false)}
         onDrop={onDrop}
-        className={`mt-6 flex max-w-2xl flex-col items-center gap-3 rounded-lg border-2 border-dashed px-6 py-10 text-center ${
-          dragging ? "border-primary bg-primary-soft" : "border-line bg-surface"
+        className={`mt-6 flex max-w-2xl flex-col items-center gap-3 rounded-xl border-2 border-dashed px-6 py-10 text-center transition-colors duration-150 ${
+          dragging ? "border-primary bg-primary-soft" : "border-control bg-surface"
         }`}
       >
+        <span aria-hidden="true" className="flex h-12 w-12 items-center justify-center rounded-full bg-primary-soft text-primary">
+          <Icon name="upload" size={24} />
+        </span>
         <p className="font-medium">Drag and drop a PDF here, or</p>
         <input
           ref={inputRef}
@@ -100,13 +105,14 @@ export function Upload({ onCourse }: Props) {
           type="button"
           disabled={busy}
           onClick={() => inputRef.current?.click()}
-          className="rounded-md border-2 border-primary bg-surface px-5 py-2.5 font-semibold text-primary hover:bg-primary-soft disabled:opacity-60"
+          className={btnSecondary}
         >
           Choose a PDF file
         </button>
         {file && (
-          <p className="text-sm">
-            Selected: <strong>{file.name}</strong> ({mb(file.size)})
+          <p className="flex max-w-full items-center gap-2 rounded-lg bg-idle-bg px-3 py-1.5 text-sm">
+            <Icon name="file" size={16} />
+            <span className="min-w-0">Selected: <strong className="break-all">{file.name}</strong> ({mb(file.size)})</span>
           </p>
         )}
       </div>
@@ -116,15 +122,15 @@ export function Upload({ onCourse }: Props) {
           type="button"
           onClick={analyze}
           disabled={!file || busy}
-          className="rounded-md bg-primary px-5 py-2.5 font-semibold text-primary-fg hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
+          className={btnPrimary}
         >
           {pending === "upload" ? "Analysing…" : "Analyse this PDF"}
         </button>
       </div>
 
       {busy && (
-        <div className="mt-4 max-w-2xl" aria-busy="true">
-          <div className="h-2 overflow-hidden rounded-full bg-idle-bg border border-line">
+        <div className="mt-4 max-w-2xl">
+          <div className="h-2 overflow-hidden rounded-full bg-idle-bg border border-line" aria-hidden="true">
             <div className="indeterminate-bar h-full w-1/4 rounded-full bg-primary" />
           </div>
           <p className="mt-2 text-sm text-muted">
@@ -134,14 +140,17 @@ export function Upload({ onCourse }: Props) {
       )}
 
       {error && (
-        <div className="mt-4 max-w-2xl rounded-md border border-line bg-danger-bg px-4 py-3 text-danger-fg" role="group" aria-label="Upload problem">
-          <p className="font-semibold">{error}</p>
+        <div className="mt-4 max-w-2xl rounded-xl border border-danger-fg bg-danger-bg px-4 py-3 text-danger-fg" role="group" aria-label="Upload problem">
+          <p className="flex items-start gap-2 font-semibold">
+            <Icon name="alert" size={20} className="mt-0.5" />
+            <span>{error}</span>
+          </p>
           {canTryCached && file && (
             <button
               type="button"
               onClick={loadCached}
               disabled={busy}
-              className="mt-3 rounded-md bg-primary px-4 py-2 font-semibold text-primary-fg hover:bg-primary-hover disabled:opacity-60"
+              className={`mt-3 ${btnPrimary}`}
             >
               Load previously analyzed results for this document
             </button>

@@ -5,6 +5,7 @@ import { Background, Controls, Handle, MarkerType, Position, ReactFlow, type Edg
 import type { CourseConcept } from "../api/course-types";
 import type { PackEdge } from "../api/types";
 import { STATE_CLASS, STATE_ICON, STATE_LABEL, type ConceptStateName } from "../lib/conceptState";
+import { Icon } from "./Icon";
 
 const NODE_W = 210;
 const NODE_H = 78;
@@ -19,8 +20,8 @@ function ConceptNode({ data }: NodeProps<Node<ConceptNodeData>>) {
       <Handle type="target" position={Position.Left} isConnectable={false} />
       <div className="text-sm font-bold leading-tight">{data.label}</div>
       <div className="text-xs opacity-90">{data.sub}</div>
-      <div className="mt-1 text-xs font-bold">
-        <span aria-hidden="true">{STATE_ICON[data.state]} </span>
+      <div className="mt-1 flex items-center gap-1 text-xs font-bold">
+        <Icon name={STATE_ICON[data.state]} size={14} />
         {STATE_LABEL[data.state]}
       </div>
       <Handle type="source" position={Position.Right} isConnectable={false} />
@@ -96,7 +97,7 @@ export function ConceptGraph({ concepts, edges, states = {} }: Props) {
     <div
       role="img"
       aria-label={`Dependency graph of ${concepts.length} concepts. Arrows point from a prerequisite to the concept that builds on it. The same information is listed in the concept cards under “Builds on”.`}
-      className="rounded-lg border border-line bg-surface"
+      className="overflow-hidden rounded-xl border border-line bg-surface"
       style={{ height }}
     >
       <ReactFlow

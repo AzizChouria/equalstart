@@ -6,15 +6,20 @@ import type { CourseQuestion, DiagnosticResult, StudentResponse } from "../api/c
 import { inline, Markdown } from "../components/Markdown";
 import { describeError } from "../lib/errors";
 import { usePrefs } from "../lib/prefs";
+import { btnPrimary, field, h1, panel } from "../lib/ui";
+import { Icon } from "../components/Icon";
 
 function Feedback({ result }: { result: DiagnosticResult }) {
   const tone =
-    result.correct === true ? { box: "border-ok-line bg-ok-bg text-ok-fg", title: "✓ Correct" }
-    : result.correct === false ? { box: "border-warn-line bg-warn-bg text-warn-fg", title: "Not quite yet" }
-    : { box: "border-idle-line bg-idle-bg text-idle-fg", title: "Couldn't evaluate this answer" };
+    result.correct === true ? { box: "border-ok-line bg-ok-bg text-ok-fg", title: "Correct", icon: "check" as const }
+    : result.correct === false ? { box: "border-warn-line bg-warn-bg text-warn-fg", title: "Not quite yet", icon: "alert" as const }
+    : { box: "border-idle-line bg-idle-bg text-idle-fg", title: "Couldn't evaluate this answer", icon: "help" as const };
   return (
-    <div className={`mt-4 rounded-md border-2 p-4 ${tone.box}`} role="status">
-      <p className="font-bold">{tone.title}</p>
+    <div className={`mt-6 rounded-xl border-2 p-4 ${tone.box}`} role="status">
+      <p className="flex items-center gap-2 font-semibold">
+        <Icon name={tone.icon} size={20} />
+        {tone.title}
+      </p>
       {/* correct: null means "couldn't evaluate", never "wrong" */}
       <div className="mt-2 text-ink"><Markdown text={result.feedback_md} /></div>
     </div>
@@ -41,6 +46,9 @@ export function Diagnostic({ student }: { student: StudentResponse }) {
   // but a changed answer gets a fresh id (the backend answers 409 submission_conflict otherwise).
   const submission = useRef<{ key: string; id: string } | null>(null);
   const locked = pending || result !== null;
+  const formRef = useRef<HTMLFormElement>(null);
+  /** Move focus to the first answer control after a validation error. */
+  const focusAnswer = () => formRef.current?.querySelector<HTMLInputElement>("input")?.focus();
 
   useEffect(() => {
     let live = true;
@@ -56,12 +64,12 @@ export function Diagnostic({ student }: { student: StudentResponse }) {
     const text = answer.trim();
     if (!text) {
       const m = question.answer_format === "choice" ? "Please choose an answer." : "Please enter an answer.";
-      setFieldError(m); announce(m, "assertive"); return;
+      setFieldError(m); announce(m, "assertive"); focusAnswer(); return;
     }
     let value: string | number = text;
     if (question.answer_format === "number") {
       const n = Number(text.replace(",", "."));
-      if (!Number.isFinite(n)) { setFieldError("Please enter a finite number."); announce("Please enter a finite number.", "assertive"); return; }
+      if (!Number.isFinite(n)) { setFieldError("Please enter a finite number."); announce("Please enter a finite number.", "assertive"); focusAnswer(); return; }
       value = n;
     }
     const why = reasoning.trim() || null;
@@ -87,21 +95,30 @@ export function Diagnostic({ student }: { student: StudentResponse }) {
 
   return (
     <section aria-labelledby={`${uid}-h`}>
-      <h1 id={`${uid}-h`} className="text-2xl font-bold">Diagnostic</h1>
+      <h1 id={`${uid}-h`} className={h1}>Diagnostic</h1>
       {usingFixtures && (
-        <p className="mt-3 max-w-3xl rounded-md border-2 border-warn-line bg-warn-bg px-3 py-2 text-sm font-semibold text-warn-fg" role="note">
+        <p className="mt-3 max-w-3xl rounded-lg border-2 border-warn-line bg-warn-bg px-3 py-2 text-sm font-semibold text-warn-fg" role="note">
           Demo fixture — a canned question and canned feedback, not a real assessment.
         </p>
       )}
 
-      {loadError && <p className="mt-4 max-w-2xl rounded-md bg-danger-bg px-4 py-3 font-semibold text-danger-fg" role="alert">{loadError}</p>}
-      {question === undefined && !loadError && <p className="mt-4 text-muted" aria-busy="true">Loading your question…</p>}
-      {question === null && <p className="mt-4 max-w-2xl text-muted">There is no question to answer right now.</p>}
+      {loadError && <p className="mt-4 max-w-2xl rounded-xl border border-danger-fg bg-danger-bg px-4 py-3 font-semibold text-danger-fg" role="alert">{loadError}</p>}
+      {question === undefined && !loadError && (
+        <div className={`mt-4 max-w-2xl ${panel}`} aria-busy="true">
+          <p className="text-muted">Loading your question…</p>
+          <div aria-hidden="true" className="mt-4 flex flex-col gap-3">
+            <div className="h-5 w-3/4 rounded bg-idle-bg" />
+            <div className="h-11 rounded-lg bg-idle-bg" />
+            <div className="h-11 rounded-lg bg-idle-bg" />
+          </div>
+        </div>
+      )}
+      {question === null && <p className="mt-4 max-w-prose text-muted">There is no question to answer right now.</p>}
 
       {question && (
-        <form onSubmit={submit} noValidate className="mt-4 max-w-2xl rounded-lg border border-line bg-surface p-5">
+        <form ref={formRef} onSubmit={submit} noValidate className={`mt-4 max-w-2xl ${panel}`}>
           <p className="text-sm font-semibold text-muted">Question</p>
-          <div className="mt-2 text-lg" lang={question.lang}><Markdown text={question.prompt_md} /></div>
+          <div className="mt-2 text-xl font-medium leading-snug" lang={question.lang}><Markdown text={question.prompt_md} /></div>
 
           <div className="mt-5">
             {question.answer_format === "choice" && question.choices ? (
@@ -109,7 +126,12 @@ export function Diagnostic({ student }: { student: StudentResponse }) {
                 <legend className="font-semibold">Your answer</legend>
                 <div className="mt-2 flex flex-col gap-2">
                   {question.choices.map((c) => (
-                    <label key={c} className="flex cursor-pointer items-center gap-3 rounded-md border border-line px-3 py-2 hover:bg-primary-soft">
+                    <label
+                      key={c}
+                      className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border-2 px-3 py-2 transition-colors duration-150 ${
+                        answer === choiceValue(c) ? "border-primary bg-primary-soft" : "border-control hover:bg-primary-soft"
+                      }`}
+                    >
                       <input
                         type="radio"
                         name={`${uid}-choice`}
@@ -127,6 +149,9 @@ export function Diagnostic({ student }: { student: StudentResponse }) {
                 <label htmlFor={`${uid}-ans`} className="font-semibold">Your answer{question.answer_format === "number" ? " (a number)" : ""}</label>
                 <input
                   id={`${uid}-ans`}
+                  name="answer"
+                  autoComplete="off"
+                  spellCheck={false}
                   type="text"
                   inputMode={question.answer_format === "number" ? "decimal" : "text"}
                   value={answer}
@@ -134,7 +159,7 @@ export function Diagnostic({ student }: { student: StudentResponse }) {
                   onChange={(e) => { setAnswer(e.target.value); setFieldError(null); }}
                   aria-invalid={fieldError ? true : undefined}
                   aria-describedby={fieldError ? `${uid}-err` : undefined}
-                  className="mt-1 block w-40 rounded-md border border-line bg-surface px-3 py-2"
+                  className={`mt-1 block !w-40 ${field}`}
                 />
               </div>
             )}
@@ -145,11 +170,13 @@ export function Diagnostic({ student }: { student: StudentResponse }) {
             <label htmlFor={`${uid}-why`} className="font-semibold">How did you get there? <span className="font-normal text-muted">(optional)</span></label>
             <textarea
               id={`${uid}-why`}
+              name="reasoning"
+              autoComplete="off"
               rows={3}
               value={reasoning}
               disabled={locked}
               onChange={(e) => setReasoning(e.target.value)}
-              className="mt-1 w-full rounded-md border border-line bg-surface px-3 py-2"
+              className={`mt-1 ${field}`}
             />
           </div>
 
@@ -157,12 +184,12 @@ export function Diagnostic({ student }: { student: StudentResponse }) {
             <button
               type="submit"
               disabled={pending}
-              className="mt-5 rounded-md bg-primary px-5 py-2.5 font-semibold text-primary-fg hover:bg-primary-hover disabled:opacity-60"
+              className={`mt-6 ${btnPrimary}`}
             >
               {pending ? "Checking…" : "Submit answer"}
             </button>
           )}
-          {submitError && <p className="mt-3 rounded-md bg-danger-bg px-3 py-2 font-semibold text-danger-fg" role="alert">{submitError}</p>}
+          {submitError && <p className="mt-3 rounded-lg border border-danger-fg bg-danger-bg px-3 py-2 font-semibold text-danger-fg" role="alert">{submitError}</p>}
           {result && <Feedback result={result} />}
           {result && <p className="mt-4 text-sm text-muted">Follow-up questions, findings and priorities come in the next steps.</p>}
         </form>

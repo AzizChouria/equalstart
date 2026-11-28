@@ -3,6 +3,16 @@ import { useId, useState, type FormEvent } from "react";
 import { Choices } from "../components/Choices";
 import { EXPLANATION_OPTIONS, PROGRAMMING_OPTIONS, SPOKEN_OPTIONS, type Profile } from "../lib/profile";
 import { usePrefs } from "../lib/prefs";
+import { btnPrimary, field, h1, panel } from "../lib/ui";
+
+/** Default explanation language from the browser's preferred languages (de/fr/ar/en), else English. */
+function browserLang(): Profile["explanationLang"] {
+  for (const l of navigator.languages ?? []) {
+    const code = l.toLowerCase().split("-")[0];
+    if (code === "de" || code === "fr" || code === "ar" || code === "en") return code;
+  }
+  return "en";
+}
 
 const splitOther = (s: string) => s.split(",").map((x) => x.trim()).filter(Boolean);
 
@@ -23,7 +33,7 @@ export function Onboarding({ initial, onDone }: Props) {
   const [spokenOther, setSpokenOther] = useState(
     initial?.spokenLanguages.filter((l) => !(SPOKEN_OPTIONS as readonly string[]).includes(l)).join(", ") ?? "",
   );
-  const [lang, setLang] = useState<Profile["explanationLang"]>(initial?.explanationLang ?? "en");
+  const [lang, setLang] = useState<Profile["explanationLang"]>(initial?.explanationLang ?? browserLang());
   const [errors, setErrors] = useState<{ prog?: string; spoken?: string }>({});
 
   function submit(e: FormEvent) {
@@ -36,6 +46,9 @@ export function Onboarding({ initial, onDone }: Props) {
     setErrors(next);
     if (next.prog || next.spoken) {
       announce(`Please fix ${Object.keys(next).length} problem${Object.keys(next).length > 1 ? "s" : ""} in the form.`, "assertive");
+      // Move focus to the first invalid group so keyboard and screen-reader users land on the problem.
+      const first = next.prog ? `${uid}-prog` : `${uid}-spoken`;
+      document.getElementById(first)?.querySelector<HTMLInputElement>("input")?.focus();
       return;
     }
     onDone({ background: background.trim(), programmingLanguages, spokenLanguages, explanationLang: lang });
@@ -43,25 +56,30 @@ export function Onboarding({ initial, onDone }: Props) {
 
   return (
     <section aria-labelledby={`${uid}-h`}>
-      <h1 id={`${uid}-h`} className="text-2xl font-bold">Tell us about you</h1>
-      <p className="mt-2 max-w-2xl text-muted">
+      <h1 id={`${uid}-h`} className={h1}>Tell us about you</h1>
+      <p className="mt-2 max-w-prose text-muted">
         We use this to explain things in the way that fits you — for example by building on a language you already know.
       </p>
 
-      <form onSubmit={submit} noValidate className="mt-6 flex max-w-2xl flex-col gap-6">
+      <form onSubmit={submit} noValidate className={`mt-6 flex max-w-2xl flex-col gap-6 ${panel}`}>
         <div>
           <label htmlFor={`${uid}-bg`} className="text-base font-semibold">Your background <span className="font-normal text-muted">(optional)</span></label>
           <p className="mt-1 text-sm text-muted">For example: studies, previous courses, what you already programmed.</p>
           <textarea
             id={`${uid}-bg`}
+            name="background"
+            autoComplete="off"
             rows={3}
             value={background}
             onChange={(e) => setBackground(e.target.value)}
-            className="mt-2 w-full rounded-md border border-line bg-surface px-3 py-2"
+            className={`mt-2 ${field}`}
           />
         </div>
 
+        <div className="border-t border-line" />
+
         <Choices
+          id={`${uid}-prog`}
           legend="Programming languages you know"
           options={PROGRAMMING_OPTIONS}
           exclusive={{ value: "none", label: "None yet" }}
@@ -70,11 +88,15 @@ export function Onboarding({ initial, onDone }: Props) {
           otherText={progOther}
           onOtherText={setProgOther}
           otherLabel="Other programming languages"
+          otherPlaceholder="e.g. Rust, Go…"
           error={errors.prog}
           errorId={`${uid}-prog-err`}
         />
 
+        <div className="border-t border-line" />
+
         <Choices
+          id={`${uid}-spoken`}
           legend="Languages you speak"
           options={SPOKEN_OPTIONS}
           selected={spoken}
@@ -82,9 +104,12 @@ export function Onboarding({ initial, onDone }: Props) {
           otherText={spokenOther}
           onOtherText={setSpokenOther}
           otherLabel="Other spoken languages"
+          otherPlaceholder="e.g. Swedish, Polish…"
           error={errors.spoken}
           errorId={`${uid}-spoken-err`}
         />
+
+        <div className="border-t border-line" />
 
         <fieldset>
           <legend className="text-base font-semibold">Preferred explanation language</legend>
@@ -98,12 +123,12 @@ export function Onboarding({ initial, onDone }: Props) {
                   <label
                     htmlFor={id}
                     lang={o.value}
-                    className={`flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm font-medium peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus ${
-                      checked ? "border-primary bg-primary-soft" : "border-line bg-surface hover:bg-primary-soft"
+                    className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border-2 px-3 py-2 text-sm font-medium transition-colors duration-150 peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus ${
+                      checked ? "border-primary bg-primary-soft" : "border-control bg-surface hover:bg-primary-soft"
                     }`}
                   >
-                    <span aria-hidden="true" className={`flex h-4 w-4 items-center justify-center rounded-full border-2 border-line ${checked ? "bg-primary" : "bg-surface"}`}>
-                      {checked && <span className="h-1.5 w-1.5 rounded-full bg-primary-fg" />}
+                    <span aria-hidden="true" className={`flex h-5 w-5 items-center justify-center rounded-full border-2 ${checked ? "border-primary bg-primary" : "border-control bg-surface"}`}>
+                      {checked && <span className="h-2 w-2 rounded-full bg-primary-fg" />}
                     </span>
                     {o.label}
                   </label>
@@ -114,7 +139,7 @@ export function Onboarding({ initial, onDone }: Props) {
         </fieldset>
 
         <div>
-          <button type="submit" className="rounded-md bg-primary px-5 py-2.5 font-semibold text-primary-fg hover:bg-primary-hover">
+          <button type="submit" className={btnPrimary}>
             Continue to upload
           </button>
         </div>
