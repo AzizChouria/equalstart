@@ -16,7 +16,7 @@ ROLE_TIER = {
     "quiz_solver": "mid",         # independent check of generated quiz answer keys
     "ana_chat": "mid",            # Ana's messages and intent parsing
     "prescription": "large",      # Ana's study plan (prescription.py): large, then mid, then a code-sorted plan
-    "diagnosis_summary": "large",  # planned
+    "diagnosis_summary": "large",  # Ana's diagnosis text (diagnosis.py): large, then mid, then the fixed text
 }
 
 # Which provider serves each tier. Never "mock": mocks are only ever chosen explicitly (MOCK_LLM=1).
@@ -42,6 +42,8 @@ BUDGET_EUR = {
     # A hard cap on this role's spend per session: a call whose worst case would pass it is not made.
     # Room for two large calls (about 0.024 each at worst) and one mid call.
     "prescription": 0.06,
+    # The same kind of cap: one large call (about 0.02 at worst) and one mid call.
+    "diagnosis_summary": 0.03,
 }
 
 
