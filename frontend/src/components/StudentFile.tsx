@@ -1,7 +1,8 @@
 // The "Student file": the right-hand board of the Ana screen. It is only ever updated by Ana's ui_actions
 // (prerequisites, graph, finding, roadmap, module) and reuses the readiness components.
 import { useEffect, useState } from "react";
-import type { AnaFinding, AnaStage, GraphNode, Prerequisite, Roadmap } from "../api/ana";
+import type { BoardSnapshot, FindingWithTopic, GraphPayload } from "../api/ana-extensions";
+import type { AnaResponse, Roadmap } from "../api/types";
 import { getCourse, getModule, getStudent } from "../api/client";
 import type { CourseConcept, ModuleResponse } from "../api/course-types";
 import { Learn } from "../screens/Learn";
@@ -16,25 +17,27 @@ import { ReadinessGraph } from "./ReadinessGraph";
 /** Everything the board shows, accumulated from ui_actions. */
 export interface Board {
   goal: string | null;
-  prerequisites: Prerequisite[];
-  graph: { nodes: GraphNode[]; target: string | null } | null;
-  finding: AnaFinding | null;
+  prerequisites: BoardSnapshot["prerequisites"];
+  graph: GraphPayload | null;
+  finding: FindingWithTopic | null;
   roadmap: Roadmap | null;
   moduleId: string | null;
 }
+type AnaStage = AnaResponse["stage"];
 export const EMPTY_BOARD: Board = { goal: null, prerequisites: [], graph: null, finding: null, roadmap: null, moduleId: null };
 
-const GAP_BADGE: Record<AnaFinding["gap_type"], string> = {
+const GAP_BADGE: Record<FindingWithTopic["gap_type"], string> = {
   terminology: "Terminology", concept: "Concept", mixed: "Mixed", uncertain: "Not sure yet",
 };
 
 /** Small finding card: gap type as a text badge, the detail, and the evidence it rests on. */
-export function FindingCard({ finding, stage, graph }: { finding: AnaFinding | null; stage: AnaStage; graph: Board["graph"] }) {
-  let badge: string; let title: string; let detail: string | null = null; let evidence: AnaFinding["evidence"] = [];
+export function FindingCard({ finding, stage, graph }: { finding: FindingWithTopic | null; stage: AnaStage; graph: Board["graph"] }) {
+  let badge: string; let title: string; let subtitle: string | null = null; let detail: string | null = null; let evidence: FindingWithTopic["evidence"] = [];
   if (finding) {
-    const notation = finding.detail?.includes("notation");
+    const notation = Array.isArray(finding.detail) && finding.detail.includes("notation");
     badge = GAP_BADGE[finding.gap_type] + (notation ? " · notation" : "");
-    title = finding.label;
+    title = finding.label;  // the prerequisite that was checked (e.g. "Calculus"), not the goal
+    subtitle = finding.topic ?? null;
     detail = notation ? "The symbols differ between the languages; the idea is the same." : null;
     evidence = finding.evidence;
   } else {
@@ -53,17 +56,21 @@ export function FindingCard({ finding, stage, graph }: { finding: AnaFinding | n
         </span>
         <span>{title}</span>
       </p>
+      {subtitle && <p className="mt-1 text-sm text-muted">Skill checked: {subtitle}</p>}
       {detail && <p className="mt-1 text-sm">{detail}</p>}
       {evidence.length > 0 && (
         <>
           <p className="mt-3 text-sm text-muted">What this is based on:</p>
           <ul className="mt-1 list-disc pl-5 text-sm">
-            {evidence.map((e, i) => (
-              <li key={e.response_id ?? e.question_id ?? i}>
-                {e.observation}
-                {e.pdf_page != null && <> · {e.source_slide ? `slide ${e.source_slide}` : `page ${e.pdf_page}`}{e.excerpt && <>: “{e.excerpt}”</>}</>}
-              </li>
-            ))}
+            {evidence.map((e, i) => {
+              const page = e as { pdf_page?: number; source_slide?: number | null; excerpt?: string };  // present when the finding cites a PDF
+              return (
+                <li key={`${e.question_id}-${i}`}>
+                  {e.observation}
+                  {page.pdf_page != null && <> · {page.source_slide ? `slide ${page.source_slide}` : `page ${page.pdf_page}`}{page.excerpt && <>: “{page.excerpt}”</>}</>}
+                </li>
+              );
+            })}
           </ul>
         </>
       )}

@@ -1,8 +1,8 @@
 // Course-first app: Onboarding → Upload → Analysis → Diagnostic → Priorities → Learn → Progress.
 // The current step lives in the URL hash (Back/Forward work), and ids are kept in sessionStorage so a reload resumes.
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { AnaResponse } from "./api/ana";
 import { getCourse, getModule, getStudent, postChat } from "./api/client";
+import type { AnaResponse } from "./api/types";
 import { describeError } from "./lib/errors";
 import type { CourseResponse, ModuleResponse, StudentResponse } from "./api/course-types";
 import { Shell } from "./components/Shell";

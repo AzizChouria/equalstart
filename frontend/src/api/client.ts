@@ -2,12 +2,12 @@
 // Everything else in the app calls these functions and never checks the flag itself,
 // except the UI that must *show* the "Demo fixtures" badge (reads `usingFixtures`).
 import type { CourseQuestion, CourseResponse, CourseSubmission, CreateStudent, DiagnosticResult, ModuleAttemptResult, ModuleResponse, NextQuestionResponse, PrioritiesResponse, ProgressResponse, ReassessmentResult, ReflectionRequest, ReflectionResult, StudentResponse } from "./course-types";
-import type { ErrorResponse } from "./types";
+import type { AnaRequest, AnaResponse, ErrorResponse } from "./types";
 import type { CourseFocus, MentorQuestionId, MentorRun } from "./course-types";
 import { FIXTURE_COURSE } from "./fixtures/course";
 import { fixtureAnswer, fixtureCreateStudent, fixtureGetStudent, fixtureNext, fixturePriorities } from "./fixtures/diagnostic";
 import { fixtureAttempt, fixtureCreateModule, fixtureGetModule, fixtureProgress, fixtureReassess, fixtureReflection } from "./fixtures/learning";
-import type { AnaRequest, AnaResponse, AnaSessionView, MentorAnswerBody } from "./ana";
+import type { AnaSessionView, MentorAnswerBody } from "./ana-extensions";
 import { fixtureChatGet, fixtureChatPost } from "./fixtures/chat";
 import type { Profile } from "../lib/profile";
 

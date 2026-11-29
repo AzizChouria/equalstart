@@ -1,7 +1,9 @@
 // A mentor check question: radio choices, "Submit answer" and "I don't know yet" (sends choice: null).
 // The component never learns whether an answer is right; correctness is shown only by the server's own summary.
 import { useState } from "react";
-import type { MentorCheckQuestion } from "../api/ana";
+import type { MentorQuestionPayload } from "../api/ana-extensions";
+
+type MentorCheckQuestion = MentorQuestionPayload["question"];
 import { btnPrimary, btnSecondary } from "../lib/ui";
 
 interface Props {

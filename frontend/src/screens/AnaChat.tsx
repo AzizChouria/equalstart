@@ -2,7 +2,8 @@
 // Ana decides WHAT happens (a stage machine on the server); this screen renders her messages and her ui_actions
 // with the existing components. Answers are posted to the endpoints Ana names and graded by code, never here.
 import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import type { AnaEvent, AnaMessage, AnaRequest, AnaResponse, AnaStage, Chip, MentorQuestionPayload, DiagnosticQuestionPayload, RequestUpload, ShowQuestion, UiAction } from "../api/ana";
+import type { AnaAction, AnaChip, AnaEvent, AnaRequest, AnaResponse } from "../api/types";
+import type { BoardSnapshot, ChipGroup, ChipsExtra, DiagnosticQuestionPayload, MentorQuestionPayload, ShowQuestionPayload, UploadExtra, UploadSlot } from "../api/ana-extensions";
 import { ApiError, getChat, postAnswer, postChat, usingFixtures } from "../api/client";
 import { AnswerInput } from "../components/AnswerInput";
 import { Icon } from "../components/Icon";
@@ -17,6 +18,9 @@ import { Upload } from "./Upload";
 
 const TROUBLE = "having trouble reaching my model";
 const SLOW_MS = 2500;
+type AnaMessage = AnaResponse["messages"][number];
+type AnaStage = AnaResponse["stage"];
+type UiAction = AnaAction;
 const boardKey = (sid: string) => `equalstart.ana.board.${sid}`;
 
 /** Fold one response's ui_actions into the board. Chips, questions and uploads live in the chat, not on the board. */
@@ -30,6 +34,19 @@ function applyToBoard(board: Board, actions: UiAction[]): Board {
     else if (a.type === "start_module") next = { ...next, moduleId: a.payload.module_id };
   }
   return next;
+}
+
+/** The server's snapshot wins; the cached board only fills what the snapshot leaves empty (an older server, fixtures). */
+function boardFromSnapshot(snapshot: BoardSnapshot | undefined, cached: Board): Board {
+  if (!snapshot) return cached;
+  return {
+    goal: snapshot.goal ?? cached.goal,
+    prerequisites: snapshot.prerequisites.length ? snapshot.prerequisites : cached.prerequisites,
+    graph: snapshot.graph ?? cached.graph,
+    finding: snapshot.finding ?? cached.finding,
+    roadmap: snapshot.roadmap ?? cached.roadmap,
+    moduleId: snapshot.module_id ?? cached.moduleId,
+  };
 }
 
 type Busy = null | "typing" | "building";
@@ -125,12 +142,70 @@ function DiagnosticQuestionCard({ payload, recorded, busy, onAnswer }: {
   );
 }
 
-function UploadCard({ payload, goal, onCourse }: { payload: RequestUpload; goal: string; onCourse: (courseId: string) => void }) {
+/** One card for every prerequisite: an optional PDF per slot, then one submit. "Skip all" is a chip below it. */
+function MaterialsCard({ slots, goal, disabled, onSubmit }: {
+  slots: UploadSlot[]; goal: string; disabled: boolean; onSubmit: (pairs: [string, string][]) => void;
+}) {
+  const [added, setAdded] = useState<Record<string, { courseId: string; title: string }>>({});
+  const [open, setOpen] = useState<string | null>(null);
+  const count = Object.keys(added).length;
   return (
-    <section aria-label={`Add a PDF for ${payload.prerequisite}`} className={`${panel} !p-4`}>
-      <p className="mb-3 text-sm text-muted">{payload.reason}</p>
-      <Upload compact focus={{ target: goal, prerequisite: payload.prerequisite, reason: payload.reason }} onCourse={(c) => onCourse(c.course_id)} />
+    <section aria-label="Add course PDFs (optional)" className={`${panel} !p-4`}>
+      <h3 className="font-display text-lg font-bold">Course PDFs (optional)</h3>
+      <ul className="mt-3 flex flex-col gap-3">
+        {slots.map((slot) => {
+          const done = added[slot.prerequisite_id];
+          return (
+            <li key={slot.prerequisite_id} className="rounded-xl border border-line p-3">
+              <p className="font-semibold">{slot.prerequisite}</p>
+              {done ? <p className="mt-1 flex items-center gap-2 text-sm"><Icon name="check" size={16} />PDF added: {done.title}</p>
+                : open === slot.prerequisite_id ? (
+                  <div className="mt-2">
+                    <Upload compact focus={{ target: goal, prerequisite: slot.prerequisite, reason: slot.reason }}
+                      onCourse={(c) => { setAdded((a) => ({ ...a, [slot.prerequisite_id]: { courseId: c.course_id, title: c.title } })); setOpen(null); }} />
+                    <button type="button" className="mt-2 min-h-11 font-semibold text-primary underline" onClick={() => setOpen(null)}>Cancel</button>
+                  </div>
+                ) : <button type="button" disabled={disabled} className={`mt-2 ${btnSecondary}`} onClick={() => setOpen(slot.prerequisite_id)}>Add a PDF for {slot.prerequisite}</button>}
+            </li>
+          );
+        })}
+      </ul>
+      <button type="button" disabled={disabled || count === 0} className={`mt-4 ${btnPrimary}`}
+        onClick={() => onSubmit(Object.entries(added).map(([id, v]) => [id, v.courseId]))}>
+        {count ? `Continue with ${count} PDF${count > 1 ? "s" : ""}` : "Add a PDF to continue"}
+      </button>
     </section>
+  );
+}
+
+/** One row of 1–5 per prerequisite and one submit: a single turn for all of them. */
+function RatingCard({ groups, submit, disabled, onSubmit }: {
+  groups: ChipGroup[]; submit: { chip: string; label: string }; disabled: boolean; onSubmit: (value: string) => void;
+}) {
+  const [picked, setPicked] = useState<Record<string, string>>(() =>
+    Object.fromEntries(groups.filter((g) => g.selected).map((g) => [g.id, String(g.selected)])));
+  const complete = groups.every((g) => picked[g.id]);
+  return (
+    <form className={`${panel} !p-4`} onSubmit={(e) => { e.preventDefault(); if (complete) onSubmit(groups.map((g) => `${g.id}:${picked[g.id]}`).join(",")); }}>
+      <div className="flex flex-col gap-4">
+        {groups.map((g) => (
+          <fieldset key={g.id} disabled={disabled}>
+            <legend className="font-semibold">{g.label}</legend>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {g.options.map((o) => (
+                <label key={o.value} className={`flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-lg border-2 px-3 font-semibold ${picked[g.id] === o.value ? "border-primary bg-primary text-primary-fg" : "border-control bg-surface"}`}>
+                  <input type="radio" name={`rate-${g.id}`} value={o.value} checked={picked[g.id] === o.value} className="sr-only"
+                    onChange={() => setPicked((p) => ({ ...p, [g.id]: o.value }))} />
+                  {o.label}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        ))}
+      </div>
+      <p className="mt-3 text-sm text-muted">1 = not at all, 5 = very confident.</p>
+      <button type="submit" disabled={disabled || !complete} className={`mt-3 ${btnPrimary}`}>{submit.label}</button>
+    </form>
   );
 }
 
@@ -185,7 +260,7 @@ export function AnaChat({ sessionId, initial, goal }: Props) {
     setMessages(r.messages);
     setStage(r.stage);
     setPending(r.ui_actions);
-    setBoard((b) => applyToBoard(b, r.ui_actions));
+    setBoard((b) => applyToBoard(boardFromSnapshot(r.board, b), r.ui_actions));
     setRecorded(null);
   }, []);
 
@@ -230,9 +305,8 @@ export function AnaChat({ sessionId, initial, goal }: Props) {
   const send = useCallback((payload: { message: string } | { event: AnaEvent }, kind?: Exclude<Busy, null>) => {
     const body = { submission_id: crypto.randomUUID(), session_id: sid.current, ...payload } as AnaRequest;
     const event = "event" in payload ? payload.event : null;
-    const buildsCheck = stageRef.current === "request_material" && (event?.type === "pdf_uploaded" || event?.chip === "skip" || event?.chip === "continue")
+    const buildsCheck = stageRef.current === "request_material" && (event?.type === "pdf_uploaded" || ["skip", "skip_all", "materials", "continue"].includes(event && "chip" in event ? event.chip : ""))
       || event?.type === "answer_graded";
-    if ("message" in payload) setMessages((m) => [...m, { role: "user", text_md: payload.message }]);
     void run(async () => applyTurn(await postChat(body)), kind ?? (buildsCheck ? "building" : "typing"));
   }, [applyTurn, run]);
 
@@ -240,7 +314,7 @@ export function AnaChat({ sessionId, initial, goal }: Props) {
     if (retryGoal && goal) { setRetryGoal(false); send({ event: { type: "chip_selected", chip: "goal", value: goal } }); }
   }, [retryGoal, goal, send]);
 
-  const sendChip = (c: Chip) => send({ event: { type: "chip_selected", chip: c.chip, value: c.value, ...(c.prerequisite_id ? { prerequisite_id: c.prerequisite_id } : {}) } });
+  const sendChip = (c: AnaChip) => send({ event: { type: "chip_selected", chip: c.chip, value: c.value, ...(c.prerequisite_id ? { prerequisite_id: c.prerequisite_id } : {}) } });
 
   /** Post the answer to the endpoint Ana named, then tell Ana it was graded. Both steps are retried together. */
   const answer = (path: string, answerBody: Record<string, unknown>, questionId: string) => {
@@ -265,12 +339,14 @@ export function AnaChat({ sessionId, initial, goal }: Props) {
 
   const last = [...messages].reverse().find((m) => m.role === "ana");
   const modelDown = !!last && last.text_md.toLowerCase().includes(TROUBLE);
-  let chips: Chip[] | undefined; let ask: ShowQuestion | undefined; let upload: RequestUpload | undefined;
+  let chipsAction: (AnaChip[] & ChipsExtra) | undefined; let ask: ShowQuestionPayload | undefined; let upload: (UploadExtra & { prerequisite_id: string; prerequisite: string; reason: string }) | undefined;
+  let chipsExtra: ChipsExtra = {};
   for (const a of pending) {
-    if (a.type === "show_chips") chips = a.payload.chips;
+    if (a.type === "show_chips") { chipsAction = a.payload.chips as AnaChip[] & ChipsExtra; chipsExtra = a.payload as ChipsExtra; }
     else if (a.type === "show_question") ask = a.payload;
-    else if (a.type === "request_upload") upload = a.payload;
+    else if (a.type === "request_upload") upload = a.payload as typeof upload;
   }
+  const chips = chipsAction;
   const locked = busy !== null;
 
   if (booting) return <p className="text-muted" role="status">Opening your conversation with Ana…</p>;
@@ -309,8 +385,9 @@ export function AnaChat({ sessionId, initial, goal }: Props) {
               </div>
             )}
             {!busy && upload && (
-              <UploadCard payload={upload} goal={board.goal ?? ""}
-                onCourse={(courseId) => send({ event: { type: "pdf_uploaded", course_id: courseId, prerequisite_id: upload.prerequisite_id } })} />
+              <MaterialsCard slots={upload.slots ?? [{ prerequisite_id: upload.prerequisite_id, prerequisite: upload.prerequisite, reason: upload.reason }]}
+                goal={board.goal ?? ""} disabled={locked}
+                onSubmit={(pairs) => send({ event: { type: "chip_selected", chip: "materials", value: pairs.map(([id, course]) => `${id}:${course}`).join(",") } })} />
             )}
             {ask && (busy === null || recorded !== null) && (
               ask.source === "mentor" ? (
@@ -326,7 +403,11 @@ export function AnaChat({ sessionId, initial, goal }: Props) {
                   }, ask.question.question_id)} />
               )
             )}
-            {!busy && chips && (
+            {!busy && chipsExtra.groups && chipsExtra.submit && (
+              <RatingCard key={chipsExtra.groups.map((g) => g.id).join()} groups={chipsExtra.groups} submit={chipsExtra.submit} disabled={locked}
+                onSubmit={(value) => send({ event: { type: "chip_selected", chip: chipsExtra.submit!.chip, value } })} />
+            )}
+            {!busy && chips && chips.length > 0 && (
               <div role="group" aria-label="Quick replies" className="flex flex-wrap gap-2">
                 {chips.map((c) => (
                   <button key={`${c.chip}-${c.value}-${c.prerequisite_id ?? ""}`} type="button" className={btnSecondary} onClick={() => sendChip(c)}>{c.label}</button>

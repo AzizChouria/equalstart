@@ -1,0 +1,954 @@
+{
+ "_label": "FIXTURE — not real analysis: a recorded conversation, replayed in order",
+ "turns": [
+  {
+   "session_id": "ana_93b8f5898ff34caab48cbb76ba36e551",
+   "stage": "intake_goal",
+   "messages": [
+    {
+     "role": "ana",
+     "text_md": "Hi, I'm Ana, and I'm glad you're here. What would you like to learn?"
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "show_chips",
+     "payload": {
+      "chips": [
+       {
+        "chip": "goal",
+        "value": "Java",
+        "label": "Java"
+       },
+       {
+        "chip": "goal",
+        "value": "Machine learning",
+        "label": "Machine learning"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "session_id": "ana_93b8f5898ff34caab48cbb76ba36e551",
+   "stage": "show_prerequisites",
+   "messages": [
+    {
+     "role": "user",
+     "text_md": "Java"
+    },
+    {
+     "role": "ana",
+     "text_md": "Here are the prerequisites that usually help before Java: **Programming fundamentals**, **Discrete mathematics**, and **Computer organization**. Does this look right to you?"
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "show_prerequisites",
+     "payload": {
+      "goal": "Java",
+      "prerequisites": [
+       {
+        "id": "p0",
+        "subject": "Programming fundamentals",
+        "reason": "Java programs need variables, loops, conditionals and functions; learners must already read and write simple code logic."
+       },
+       {
+        "id": "p1",
+        "subject": "Discrete mathematics",
+        "reason": "Java course work uses logic, sets, and recursion-style reasoning, which rely on precise formal thinking from discrete mathematics."
+       },
+       {
+        "id": "p2",
+        "subject": "Computer organization",
+        "reason": "Understanding memory, references, and how code runs on a machine helps explain Java's object references and runtime behavior."
+       }
+      ]
+     }
+    },
+    {
+     "type": "show_chips",
+     "payload": {
+      "chips": [
+       {
+        "chip": "continue",
+        "value": "yes",
+        "label": "Looks right"
+       },
+       {
+        "chip": "change_goal",
+        "value": "yes",
+        "label": "Change subject"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "session_id": "ana_93b8f5898ff34caab48cbb76ba36e551",
+   "stage": "intake_background",
+   "messages": [
+    {
+     "role": "user",
+     "text_md": "Looks right"
+    },
+    {
+     "role": "ana",
+     "text_md": "Thanks, that helps me see where you're starting. Which programming languages do you already know?"
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "show_chips",
+     "payload": {
+      "chips": [
+       {
+        "chip": "prior_languages",
+        "value": "Pascal",
+        "label": "Pascal"
+       },
+       {
+        "chip": "prior_languages",
+        "value": "Python",
+        "label": "Python"
+       },
+       {
+        "chip": "prior_languages",
+        "value": "C",
+        "label": "C"
+       },
+       {
+        "chip": "prior_languages",
+        "value": "none",
+        "label": "None yet"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "session_id": "ana_93b8f5898ff34caab48cbb76ba36e551",
+   "stage": "intake_background",
+   "messages": [
+    {
+     "role": "user",
+     "text_md": "Pascal"
+    },
+    {
+     "role": "ana",
+     "text_md": "Thanks, that gives me a clearer picture. Which languages do you speak?"
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "show_chips",
+     "payload": {
+      "chips": [
+       {
+        "chip": "spoken_languages",
+        "value": "Deutsch",
+        "label": "Deutsch"
+       },
+       {
+        "chip": "spoken_languages",
+        "value": "English",
+        "label": "English"
+       },
+       {
+        "chip": "spoken_languages",
+        "value": "Français",
+        "label": "Français"
+       },
+       {
+        "chip": "spoken_languages",
+        "value": "العربية",
+        "label": "العربية"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "session_id": "ana_93b8f5898ff34caab48cbb76ba36e551",
+   "stage": "intake_background",
+   "messages": [
+    {
+     "role": "user",
+     "text_md": "Français"
+    },
+    {
+     "role": "ana",
+     "text_md": "Since you know Pascal, I added a bridge from Pascal to Java to your plan. In which language should I explain things?"
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "show_prerequisites",
+     "payload": {
+      "goal": "Java",
+      "prerequisites": [
+       {
+        "id": "p0",
+        "subject": "Programming fundamentals",
+        "reason": "Variable tracing matters in Java because learners must follow how typed variables change through statements, loops, and method calls to predict program output."
+       },
+       {
+        "id": "p1",
+        "subject": "Discrete mathematics",
+        "reason": "Builds comfort with logical conditions, sets, and counting, which Java programs use in if statements, loops, and boolean expressions."
+       },
+       {
+        "id": "p2",
+        "subject": "Computer architecture basics",
+        "reason": "Explains how memory, variables, and data types are stored, helping learners understand Java's primitive types, references, and object memory."
+       }
+      ]
+     }
+    },
+    {
+     "type": "show_chips",
+     "payload": {
+      "chips": [
+       {
+        "chip": "explanation_language",
+        "value": "de",
+        "label": "Deutsch"
+       },
+       {
+        "chip": "explanation_language",
+        "value": "en",
+        "label": "English"
+       },
+       {
+        "chip": "explanation_language",
+        "value": "fr",
+        "label": "Français"
+       },
+       {
+        "chip": "explanation_language",
+        "value": "ar",
+        "label": "العربية"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "session_id": "ana_93b8f5898ff34caab48cbb76ba36e551",
+   "stage": "intake_background",
+   "messages": [
+    {
+     "role": "user",
+     "text_md": "Français"
+    },
+    {
+     "role": "ana",
+     "text_md": "Comment te sens-tu pour chacun de ces prérequis, de 1 (pas du tout) à 5 (très bien) ? Choisis un chiffre par ligne, puis enregistre."
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "show_chips",
+     "payload": {
+      "chips": [],
+      "groups": [
+       {
+        "id": "p0",
+        "label": "Programming fundamentals",
+        "selected": null,
+        "options": [
+         {
+          "value": "1",
+          "label": "1"
+         },
+         {
+          "value": "2",
+          "label": "2"
+         },
+         {
+          "value": "3",
+          "label": "3"
+         },
+         {
+          "value": "4",
+          "label": "4"
+         },
+         {
+          "value": "5",
+          "label": "5"
+         }
+        ]
+       },
+       {
+        "id": "p1",
+        "label": "Discrete mathematics",
+        "selected": null,
+        "options": [
+         {
+          "value": "1",
+          "label": "1"
+         },
+         {
+          "value": "2",
+          "label": "2"
+         },
+         {
+          "value": "3",
+          "label": "3"
+         },
+         {
+          "value": "4",
+          "label": "4"
+         },
+         {
+          "value": "5",
+          "label": "5"
+         }
+        ]
+       },
+       {
+        "id": "p2",
+        "label": "Computer architecture basics",
+        "selected": null,
+        "options": [
+         {
+          "value": "1",
+          "label": "1"
+         },
+         {
+          "value": "2",
+          "label": "2"
+         },
+         {
+          "value": "3",
+          "label": "3"
+         },
+         {
+          "value": "4",
+          "label": "4"
+         },
+         {
+          "value": "5",
+          "label": "5"
+         }
+        ]
+       }
+      ],
+      "submit": {
+       "chip": "confidence_all",
+       "label": "Save my ratings"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "session_id": "ana_93b8f5898ff34caab48cbb76ba36e551",
+   "stage": "request_material",
+   "messages": [
+    {
+     "role": "user",
+     "text_md": "Confidence: Programming fundamentals 1/5, Discrete mathematics 4/5, Computer architecture basics 4/5"
+    },
+    {
+     "role": "ana",
+     "text_md": "Tu as des supports de cours (PDF) pour l'un de ces prérequis : **Programming fundamentals**, **Discrete mathematics**, **Computer architecture basics** ? Tu peux en ajouter un par prérequis, ou n'en envoyer aucun : c'est optionnel."
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "request_upload",
+     "payload": {
+      "prerequisite_id": "p0",
+      "prerequisite": "Programming fundamentals",
+      "reason": "Variable tracing matters in Java because learners must follow how typed variables change through statements, loops, and method calls to predict program output.",
+      "optional": true,
+      "slots": [
+       {
+        "prerequisite_id": "p0",
+        "prerequisite": "Programming fundamentals",
+        "reason": "Variable tracing matters in Java because learners must follow how typed variables change through statements, loops, and method calls to predict program output."
+       },
+       {
+        "prerequisite_id": "p1",
+        "prerequisite": "Discrete mathematics",
+        "reason": "Builds comfort with logical conditions, sets, and counting, which Java programs use in if statements, loops, and boolean expressions."
+       },
+       {
+        "prerequisite_id": "p2",
+        "prerequisite": "Computer architecture basics",
+        "reason": "Explains how memory, variables, and data types are stored, helping learners understand Java's primitive types, references, and object memory."
+       }
+      ]
+     }
+    },
+    {
+     "type": "show_chips",
+     "payload": {
+      "chips": [
+       {
+        "chip": "skip_all",
+        "value": "yes",
+        "label": "Skip all"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "session_id": "ana_93b8f5898ff34caab48cbb76ba36e551",
+   "stage": "check",
+   "messages": [
+    {
+     "role": "user",
+     "text_md": "Skip all"
+    },
+    {
+     "role": "ana",
+     "text_md": "Voici la question 1 sur **Programming fundamentals**. Prends ton temps."
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "show_question",
+     "payload": {
+      "source": "mentor",
+      "question": {
+       "id": "foundation",
+       "prompt": "En Pascal, après les instructions suivantes, quelle est la valeur de n ?\n\nn := 4;\nn := n * 3;\nn := n - 5;\n\nRéponses :",
+       "choices": [
+        "7",
+        "12",
+        "4"
+       ],
+       "language": "fr"
+      },
+      "answer": {
+       "method": "POST",
+       "path": "/api/mentor/mentor_55458b064fb8499c80a21d85895ddff0/answer",
+       "assessment_source": "ai",
+       "assessment_id": "1ca995ce8e53460e9fc8b60e7de511bd",
+       "choice_null_means": "I don't know yet"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "session_id": "ana_93b8f5898ff34caab48cbb76ba36e551",
+   "stage": "language_followup",
+   "messages": [
+    {
+     "role": "user",
+     "text_md": "12"
+    },
+    {
+     "role": "ana",
+     "text_md": "Ta réponse est bien enregistrée. Voici la question 2 sur **Programming fundamentals**. Elle porte sur la formulation et la notation, pas sur tes capacités."
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "show_question",
+     "payload": {
+      "source": "mentor",
+      "question": {
+       "id": "notation",
+       "prompt": "Quelle instruction Java affecte la valeur 9 à la variable score (déjà déclarée) ?",
+       "choices": [
+        "score := 9;",
+        "score == 9;",
+        "score = 9;"
+       ],
+       "language": "fr"
+      },
+      "answer": {
+       "method": "POST",
+       "path": "/api/mentor/mentor_55458b064fb8499c80a21d85895ddff0/answer",
+       "assessment_source": "ai",
+       "assessment_id": "1ca995ce8e53460e9fc8b60e7de511bd",
+       "choice_null_means": "I don't know yet"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "session_id": "ana_93b8f5898ff34caab48cbb76ba36e551",
+   "stage": "language_followup",
+   "messages": [
+    {
+     "role": "user",
+     "text_md": "score = 9;"
+    },
+    {
+     "role": "ana",
+     "text_md": "Ta réponse est bien enregistrée. Voici la question 3 sur **Programming fundamentals**. Elle porte sur la formulation et la notation, pas sur tes capacités."
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "show_question",
+     "payload": {
+      "source": "mentor",
+      "question": {
+       "id": "terminology",
+       "prompt": "En allemand, le terme « Zuweisung » désigne en programmation :",
+       "choices": [
+        "la comparaison de deux valeurs pour savoir si elles sont égales",
+        "l'opération qui place une valeur dans une variable",
+        "la déclaration d'une fonction qui renvoie un résultat"
+       ],
+       "language": "fr"
+      },
+      "answer": {
+       "method": "POST",
+       "path": "/api/mentor/mentor_55458b064fb8499c80a21d85895ddff0/answer",
+       "assessment_source": "ai",
+       "assessment_id": "1ca995ce8e53460e9fc8b60e7de511bd",
+       "choice_null_means": "I don't know yet"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "session_id": "ana_93b8f5898ff34caab48cbb76ba36e551",
+   "stage": "check",
+   "messages": [
+    {
+     "role": "user",
+     "text_md": "l'opération qui place une valeur dans une variable"
+    },
+    {
+     "role": "ana",
+     "text_md": "Ta réponse est bien enregistrée. Voici la question 4 sur **Programming fundamentals**. Prends ton temps."
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "show_question",
+     "payload": {
+      "source": "mentor",
+      "question": {
+       "id": "transfer",
+       "prompt": "Gegeben ist folgender Java-Code:\n\nint lager = 20;\nlager = lager - 6;\nlager = lager + 3;\nSystem.out.println(lager);\n\nWelchen Wert gibt das Programm aus, und welche Entscheidung sollte man daraus für die Bestandsprüfung ableiten?",
+       "choices": [
+        "Ausgabe 17; der Bestand ist nach allen Zuweisungen 17 und kann vor der Prüfung noch verwendet werden.",
+        "Ausgabe 23; lager bleibt 20, weil Zuweisungen den ursprünglichen Wert nicht ändern.",
+        "Ausgabe 26; die Zeile lager = lager - 6 fügt 6 hinzu, daher muss man den Bestand um 6 erhöhen."
+       ],
+       "language": "de"
+      },
+      "answer": {
+       "method": "POST",
+       "path": "/api/mentor/mentor_55458b064fb8499c80a21d85895ddff0/answer",
+       "assessment_source": "ai",
+       "assessment_id": "1ca995ce8e53460e9fc8b60e7de511bd",
+       "choice_null_means": "I don't know yet"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "session_id": "ana_93b8f5898ff34caab48cbb76ba36e551",
+   "stage": "check",
+   "messages": [
+    {
+     "role": "user",
+     "text_md": "Ausgabe 23; lager bleibt 20, weil Zuweisungen den ursprünglichen Wert nicht ändern."
+    },
+    {
+     "role": "ana",
+     "text_md": "Ta réponse est bien enregistrée. Voici la question 5 sur **Programming fundamentals**. Prends ton temps."
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "show_question",
+     "payload": {
+      "source": "mentor",
+      "question": {
+       "id": "practice",
+       "prompt": "En Java, quelle est la valeur de punkte après ce code ?\n\nint punkte = 2;\npunkte = punkte * 5;\npunkte = punkte + 1;\nif (punkte == 11) { punkte = 0; }\n\nRéponses :",
+       "choices": [
+        "11",
+        "0",
+        "10"
+       ],
+       "language": "fr"
+      },
+      "answer": {
+       "method": "POST",
+       "path": "/api/mentor/mentor_55458b064fb8499c80a21d85895ddff0/answer",
+       "assessment_source": "ai",
+       "assessment_id": "1ca995ce8e53460e9fc8b60e7de511bd",
+       "choice_null_means": "I don't know yet"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "session_id": "ana_93b8f5898ff34caab48cbb76ba36e551",
+   "stage": "check",
+   "messages": [
+    {
+     "role": "user",
+     "text_md": "10"
+    },
+    {
+     "role": "ana",
+     "text_md": "Ta réponse est bien enregistrée. Voici la question 6 sur **Programming fundamentals**. Prends ton temps."
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "show_question",
+     "payload": {
+      "source": "mentor",
+      "question": {
+       "id": "reassessment",
+       "prompt": "Gegeben ist folgender Java-Code:\n\nint kapitel = 15;\nkapitel = kapitel / 2;\nkapitel = kapitel + 4;\nboolean fertig = (kapitel == 11);\n\nWas ist der Wert von fertig, und was bedeutet er für die Seitenplanung?",
+       "choices": [
+        "fertig ist false; die Zuweisung kapitel = kapitel / 2 ergibt 7 (ganzzahlig), also ist die Planung noch nicht abgeschlossen.",
+        "fertig ist true; kapitel ist 11, also ist die Planung abgeschlossen.",
+        "fertig ist 11; == weist den Wert 11 zu, daher ist die Planung abgeschlossen."
+       ],
+       "language": "de"
+      },
+      "answer": {
+       "method": "POST",
+       "path": "/api/mentor/mentor_55458b064fb8499c80a21d85895ddff0/answer",
+       "assessment_source": "ai",
+       "assessment_id": "1ca995ce8e53460e9fc8b60e7de511bd",
+       "choice_null_means": "I don't know yet"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "session_id": "ana_93b8f5898ff34caab48cbb76ba36e551",
+   "stage": "check",
+   "messages": [
+    {
+     "role": "user",
+     "text_md": "fertig ist 11; == weist den Wert 11 zu, daher ist die Planung abgeschlossen."
+    },
+    {
+     "role": "ana",
+     "text_md": "Ta réponse est bien enregistrée. Voici la question 1 sur **Discrete mathematics**. Prends ton temps."
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "show_question",
+     "payload": {
+      "source": "mentor",
+      "question": {
+       "id": "foundation",
+       "prompt": "Discrete math reasoning: let n = 4. Consider the condition (n < 10 && n > 6). Using only logic, what is the truth value of the whole condition? Assume the two parts are 'n < 10' and 'n > 6'.",
+       "choices": [
+        "True, because at least one part is true",
+        "False, because the part 'n > 6' is false",
+        "True, because both parts are true"
+       ],
+       "language": "en"
+      },
+      "answer": {
+       "method": "POST",
+       "path": "/api/mentor/mentor_55458b064fb8499c80a21d85895ddff0/answer",
+       "assessment_source": "ai",
+       "assessment_id": "c4f21657931a44198f0cbfca454a46dc",
+       "choice_null_means": "I don't know yet"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "session_id": "ana_93b8f5898ff34caab48cbb76ba36e551",
+   "stage": "check",
+   "messages": [
+    {
+     "role": "user",
+     "text_md": "Je ne sais pas encore"
+    },
+    {
+     "role": "ana",
+     "text_md": "Ta réponse est bien enregistrée. Voici la question 2 sur **Discrete mathematics**. Prends ton temps."
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "show_question",
+     "payload": {
+      "source": "mentor",
+      "question": {
+       "id": "transfer",
+       "prompt": "A Java course uses this check to decide whether a student can enter a club: if (age >= 16 || hasParentConsent). Let age = 14 and hasParentConsent = true. Using the OR rule from discrete logic, should the student be allowed in?",
+       "choices": [
+        "No, because both parts must be true for OR",
+        "Yes, because at least one part is true",
+        "No, because age 14 is below 16 so the whole condition is false"
+       ],
+       "language": "en"
+      },
+      "answer": {
+       "method": "POST",
+       "path": "/api/mentor/mentor_55458b064fb8499c80a21d85895ddff0/answer",
+       "assessment_source": "ai",
+       "assessment_id": "c4f21657931a44198f0cbfca454a46dc",
+       "choice_null_means": "I don't know yet"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "session_id": "ana_93b8f5898ff34caab48cbb76ba36e551",
+   "stage": "check",
+   "messages": [
+    {
+     "role": "user",
+     "text_md": "Yes, because at least one part is true"
+    },
+    {
+     "role": "ana",
+     "text_md": "Ta réponse est bien enregistrée. Voici la question 3 sur **Discrete mathematics**. Prends ton temps."
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "show_question",
+     "payload": {
+      "source": "mentor",
+      "question": {
+       "id": "practice",
+       "prompt": "In discrete logic, NOT flips a truth value. Let p = true (the door is locked). Which statement is true in Java terms for the condition !p && q, where q = false?",
+       "choices": [
+        "True, because !p is false and q is false, so the AND is false",
+        "False, because !p is false and the AND of false with false is false",
+        "True, because the NOT makes the whole condition true"
+       ],
+       "language": "en"
+      },
+      "answer": {
+       "method": "POST",
+       "path": "/api/mentor/mentor_55458b064fb8499c80a21d85895ddff0/answer",
+       "assessment_source": "ai",
+       "assessment_id": "c4f21657931a44198f0cbfca454a46dc",
+       "choice_null_means": "I don't know yet"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "session_id": "ana_93b8f5898ff34caab48cbb76ba36e551",
+   "stage": "check",
+   "messages": [
+    {
+     "role": "user",
+     "text_md": "False, because !p is false and the AND of false with false is false"
+    },
+    {
+     "role": "ana",
+     "text_md": "Ta réponse est bien enregistrée. Voici la question 4 sur **Discrete mathematics**. Prends ton temps."
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "show_question",
+     "payload": {
+      "source": "mentor",
+      "question": {
+       "id": "reassessment",
+       "prompt": "A while loop in Java runs while (count < 5 && !found). Let count = 5 and found = false. Using discrete logic: does the loop body run again?",
+       "choices": [
+        "Yes, because found is false so !found is true",
+        "No, because count < 5 is false, so the AND is false",
+        "Yes, because the OR of the two parts is true"
+       ],
+       "language": "en"
+      },
+      "answer": {
+       "method": "POST",
+       "path": "/api/mentor/mentor_55458b064fb8499c80a21d85895ddff0/answer",
+       "assessment_source": "ai",
+       "assessment_id": "c4f21657931a44198f0cbfca454a46dc",
+       "choice_null_means": "I don't know yet"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "session_id": "ana_93b8f5898ff34caab48cbb76ba36e551",
+   "stage": "diagnosis",
+   "messages": [
+    {
+     "role": "user",
+     "text_md": "No, because count < 5 is false, so the AND is false"
+    },
+    {
+     "role": "ana",
+     "text_md": "Tes réponses montrent un écart sur le concept lui-même, pas seulement sur le vocabulaire. Passons maintenant à ton plan pour le travailler : tu peux le consulter dès maintenant."
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "update_graph",
+     "payload": {
+      "graph": {
+       "nodes": [
+        {
+         "id": "p0",
+         "label": "Programming fundamentals",
+         "state": "needs_practice",
+         "confidence": 1
+        },
+        {
+         "id": "p1",
+         "label": "Discrete mathematics",
+         "state": "not_assessed",
+         "confidence": 4
+        },
+        {
+         "id": "p2",
+         "label": "Computer architecture basics",
+         "state": "not_assessed",
+         "confidence": 4
+        }
+       ],
+       "target": "Java"
+      }
+     }
+    },
+    {
+     "type": "show_finding",
+     "payload": {
+      "finding": {
+       "gap_type": "concept",
+       "label": "Programming fundamentals",
+       "topic": "Affectation de variables (Pascal vers Java)",
+       "source": "mentor",
+       "evidence": [
+        {
+         "question_id": "foundation",
+         "correct": false,
+         "observation": "Foundation question: not right"
+        },
+        {
+         "question_id": "notation",
+         "correct": true,
+         "observation": "Notation question: right"
+        },
+        {
+         "question_id": "terminology",
+         "correct": true,
+         "observation": "Terminology question: right"
+        },
+        {
+         "question_id": "transfer",
+         "correct": false,
+         "observation": "Transfer question: not right"
+        },
+        {
+         "question_id": "practice",
+         "correct": false,
+         "observation": "Practice question: not right"
+        },
+        {
+         "question_id": "reassessment",
+         "correct": false,
+         "observation": "Reassessment question: not right"
+        }
+       ],
+       "detail": []
+      }
+     }
+    },
+    {
+     "type": "show_chips",
+     "payload": {
+      "chips": [
+       {
+        "chip": "continue",
+        "value": "yes",
+        "label": "See my plan"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "session_id": "ana_93b8f5898ff34caab48cbb76ba36e551",
+   "stage": "prescription",
+   "messages": [
+    {
+     "role": "user",
+     "text_md": "See my plan"
+    },
+    {
+     "role": "ana",
+     "text_md": "Ton plan est prêt, dans un ordre qui a du sens. Commence par **Programming fundamentals**, puis **Discrete mathematics** et **Computer architecture basics** pour aller vers Java. Tu peux le consulter dès maintenant."
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "show_prescription",
+     "payload": {
+      "roadmap": {
+       "goal": "Java",
+       "items": [
+        {
+         "order": 1,
+         "concept_id": "p0",
+         "label": "Programming fundamentals",
+         "why_md": "Your check showed a concept gap here.",
+         "builds_on": []
+        },
+        {
+         "order": 2,
+         "concept_id": "p1",
+         "label": "Discrete mathematics",
+         "why_md": "Not checked yet; you rated yourself 4 of 5.",
+         "builds_on": []
+        },
+        {
+         "order": 3,
+         "concept_id": "p2",
+         "label": "Computer architecture basics",
+         "why_md": "Not checked yet; you rated yourself 4 of 5.",
+         "builds_on": []
+        }
+       ]
+      }
+     }
+    },
+    {
+     "type": "show_chips",
+     "payload": {
+      "chips": [
+       {
+        "chip": "continue",
+        "value": "yes",
+        "label": "Start my first lesson"
+       }
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}
