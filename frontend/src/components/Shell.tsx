@@ -1,9 +1,12 @@
-// App shell: skip link, the studio band (brand, "Demo fixtures" badge, a11y controls, journey track), main region.
+// App shell: skip link, the studio band (brand logo, "Demo fixtures" badge, New student, a11y controls, journey track), main region.
 import { useEffect, useRef, type ReactNode } from "react";
 import { usingFixtures } from "../api/client";
+import brand from "../assets/equalstart.svg";
 import { A11yControls } from "./A11yControls";
 import { StepBar } from "./StepBar";
 import type { StepId } from "../lib/steps";
+import "./mentor-arena.css";
+import "./skill-map.css";
 
 interface Props {
   step?: StepId;
@@ -13,17 +16,6 @@ interface Props {
   learningDone?: boolean;
   /** Extra header control, next to the accessibility controls. */
   action?: ReactNode;
-}
-
-/** The "equals" mark: two bars — an even start — drawn as geometry. */
-function BrandMark() {
-  return (
-    <svg width="34" height="34" viewBox="0 0 28 28" aria-hidden="true" focusable="false">
-      <rect width="28" height="28" rx="8" fill="var(--band-fg)" />
-      <rect x="7" y="9" width="14" height="3.2" rx="1.6" fill="var(--primary)" />
-      <rect x="7" y="15.8" width="14" height="3.2" rx="1.6" fill="var(--primary)" />
-    </svg>
-  );
 }
 
 export function Shell({ step, reachable, onGo, children, learningDone = false, action }: Props) {
@@ -42,9 +34,9 @@ export function Shell({ step, reachable, onGo, children, learningDone = false, a
         Skip to main content
       </a>
       <header className="on-band bg-band text-band-fg">
-        <div className={`mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 pt-4 sm:px-6 ${step ? "" : "pb-4"}`}>
+        <div className={`mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 pt-4 sm:px-8 ${step ? "" : "pb-4"}`}>
           <div className="flex items-center gap-3">
-            <BrandMark />
+            <img src={brand} width={42} height={42} alt="" />
             <div className="leading-tight">
               <span translate="no" className="block font-display text-xl font-bold tracking-tight">EqualStart AI</span>
               <span className="hidden text-sm text-band-muted sm:block">Recognize what you know · bridge the gap · prove it</span>
@@ -66,7 +58,7 @@ export function Shell({ step, reachable, onGo, children, learningDone = false, a
           </div>
         )}
       </header>
-      <main key={step} id="main" ref={mainRef} tabIndex={-1} className="screen-in mx-auto max-w-6xl px-4 pb-20 pt-10 sm:px-6">
+      <main key={step} id="main" ref={mainRef} tabIndex={-1} className="screen-in mx-auto max-w-7xl px-4 pb-8 pt-6 sm:px-8 sm:pt-8">
         {children}
       </main>
     </>

@@ -1,0 +1,357 @@
+/* Scoped Strictly to the Goal Entry Screen (Mentor.tsx): never behind AnaChat or StudentFile. */
+.mentor-arena {
+  --bg: #f5efff;
+  --surface: #fcf9ff;
+  --text: #24203a;
+  --muted: #5b5174;
+  --border: #ded3ef;
+  --control: #8872a3;
+  --primary: #5630b4;
+  --primary-hover: #462399;
+  --primary-fg: #fff;
+  --primary-soft: #eee2ff;
+  --focus: #7740da;
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.75rem;
+  padding: clamp(2rem, 5vh, 3.75rem) clamp(1rem, 4vw, 2.75rem);
+  color: #f8f1ff;
+  background: #251449;
+  box-shadow: 0 18px 44px #12092229;
+}
+
+.arena-atmosphere {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  border-radius: inherit;
+}
+.arena-atmosphere::before {
+  position: absolute;
+  inset: 0;
+  content: "";
+  /* Dark in the middle, where the text is: the artwork stays bright around it. */
+  background: radial-gradient(ellipse 48% 62% at 50% 40%, #1b0d38e0 0, #1b0d38b8 50%, #190d3266 100%),
+    #241444 var(--arena-artwork) center / cover;
+  animation: arena-reveal 1.45s cubic-bezier(.2,.75,.28,1) both;
+}
+
+.arena-atmosphere i {
+  position: absolute;
+  width: clamp(5rem, 14vw, 14rem);
+  aspect-ratio: 1;
+  border: 1.25rem solid #a78bfa50;
+  border-radius: 32%;
+  top: 24%;
+  left: -4rem;
+  transform: rotate(31deg);
+  animation: arena-drift 4.2s cubic-bezier(.18,.69,.26,1) both;
+}
+.arena-atmosphere i:nth-child(2) {
+  top: 18%;
+  right: -3rem;
+  left: auto;
+  width: clamp(4rem, 12vw, 11rem);
+  border-color: #a8efc44a;
+  border-radius: 50%;
+  animation-delay: .12s;
+}
+.arena-atmosphere i:nth-child(3) {
+  top: auto;
+  right: 7%;
+  bottom: -4rem;
+  left: auto;
+  border-color: #d496ff42;
+  animation-delay: .22s;
+}
+
+.arena-sheet {
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid #d6b9fe;
+  border-radius: 1.55rem;
+  box-shadow: 0 7px 0 #190d36b8, 0 20px 45px #12092235;
+}
+.arena-hero {
+  max-width: 48rem;
+  margin: 0 auto;
+  text-align: center;
+}
+.arena-title {
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: -.055em;
+  line-height: .98;
+}
+.arena-hero h1 {
+  max-width: 14ch;
+  margin: auto;
+  font-size: clamp(2.45rem, 6.6vw, 5.15rem);
+  text-shadow: 0 5px 0 #22113f;
+  animation: arena-lift .58s cubic-bezier(.18,.7,.25,1) both;
+}
+.arena-hero form {
+  position: relative;
+  max-width: 34rem;
+  margin: 1.75rem auto 0;
+  text-align: left;
+  animation: arena-lift .58s .08s cubic-bezier(.18,.7,.25,1) both;
+}
+
+.arena-muted { color: #ecddff; }
+.arena-link {
+  align-content: center;
+  min-height: 2.75rem;
+  padding-inline: .85rem;
+  border: 1px solid #bc9aeb70;
+  border-radius: .8rem;
+  color: #f3e8ff;
+  background: #241444f0;
+  font-weight: 700;
+  text-underline-offset: .22em;
+  text-decoration: underline;
+}
+.arena-link:focus-visible { outline-color: #eeffbb; }
+
+.arena-action {
+  min-height: 3.125rem;
+  border-radius: .85rem;
+  background: #d6f780;
+  color: #262042;
+  font-weight: 800;
+  box-shadow: 0 .25rem 0 #8ea24b;
+  transition: transform .16s ease, box-shadow .16s ease, background-color .16s ease;
+}
+.arena-action:enabled:hover { background: #e4ffa3; transform: translateY(-2px); }
+.arena-action:enabled:active { transform: translateY(2px); box-shadow: 0 .125rem 0 #8ea24b; }
+.arena-action:disabled { box-shadow: none; }
+
+.arena-question {
+  container-type: inline-size; /* tiles follow the card's width: the chat is narrow even on a wide screen */
+  animation: arena-lift .4s cubic-bezier(.18,.7,.25,1) both;
+}
+.arena-options {
+  display: grid;
+  gap: .6rem;
+  margin-top: .9rem;
+}
+.arena-option {
+  /* One neutral style for every answer: colour must never suggest that a choice is right or wrong. */
+  --tile: var(--surface);
+  --rim: var(--control);
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  min-width: 0;
+  min-height: 3.25rem;
+  padding: .5rem 2.6rem .5rem .7rem;
+  border: 2px solid var(--rim);
+  border-radius: 1rem;
+  background: var(--tile);
+  box-shadow: 0 .24rem 0 var(--rim);
+  color: var(--text);
+  cursor: pointer;
+  font-weight: 750;
+  transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease;
+  animation: arena-lift .38s cubic-bezier(.18,.7,.25,1) both;
+}
+.arena-option:nth-child(2) { animation-delay: .05s; }
+.arena-option:nth-child(3) { animation-delay: .1s; }
+.arena-option:hover { transform: translateY(-3px); }
+.arena-option:active { transform: translateY(2px); box-shadow: 0 .1rem 0 var(--rim); }
+.arena-option[data-selected="true"] {
+  /* Selected, not "correct": a dot like a radio button, a heavier border, and no tint that could pass for right or wrong. */
+  border-color: var(--primary);
+  box-shadow: 0 .24rem 0 var(--primary), inset 0 0 0 1px var(--primary);
+}
+.arena-option-selected {
+  position: absolute;
+  top: .72rem;
+  right: .75rem;
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  color: var(--primary-fg);
+  background: var(--primary);
+  animation: arena-pick .22s cubic-bezier(.2,1.55,.5,1) both;
+}
+.arena-option:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 4px; }
+.arena-option:has(input:disabled) { cursor: wait; }
+.arena-option-letter {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  border-radius: .6rem;
+  color: var(--primary-fg);
+  background: var(--primary);
+  font-weight: 850;
+}
+
+/* Checkpoint: a prerequisite became demonstrated after the first lesson. Ordinary content with a decorative burst. */
+.checkpoint {
+  position: relative;
+  display: flex;
+  gap: .9rem;
+  align-items: center;
+  overflow: hidden;
+  padding: 1rem 1.2rem;
+  border: 2px solid var(--ok-border);
+  border-radius: 1.2rem;
+  background: var(--ok-bg);
+  color: var(--ok-fg);
+  animation: arena-lift .4s cubic-bezier(.18,.7,.25,1) both;
+}
+.checkpoint-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  color: var(--ok-bg);
+  background: var(--ok-fg);
+}
+.arena-burst {
+  position: absolute;
+  z-index: 1;
+  top: 0.9rem;
+  right: min(22%, 4.5rem);
+  pointer-events: none;
+}
+.arena-burst span {
+  --spread-x: 2.8rem;
+  --spread-y: 1.2rem;
+  position: absolute;
+  width: .44rem;
+  height: .44rem;
+  border-radius: 2px;
+  background: #a481ed;
+  animation: arena-burst .72s cubic-bezier(.16,.75,.35,1) both;
+}
+.arena-burst span:nth-child(2) { --spread-x: 2.1rem; --spread-y: -.85rem; background: #e9916d; }
+.arena-burst span:nth-child(3) { --spread-x: -2.8rem; --spread-y: 1.35rem; background: #76bfaa; }
+.arena-burst span:nth-child(4) { --spread-x: -1.6rem; --spread-y: -1.1rem; background: #c89ce8; }
+.arena-burst span:nth-child(5) { --spread-x: 3.3rem; --spread-y: -1rem; background: #6fc5ad; }
+.arena-burst span:nth-child(6) { --spread-x: -3.1rem; --spread-y: -.75rem; background: #e8a27a; }
+
+@container (min-width: 34rem) {
+  .arena-options[data-short="true"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .arena-options[data-short="true"] .arena-option { min-height: 6.2rem; align-items: flex-start; flex-direction: column; }
+}
+@keyframes arena-reveal { from { transform: scale(1.08); opacity: .45; } to { transform: none; opacity: 1; } }
+@keyframes arena-drift {
+  from { opacity: 0; translate: -3rem 3rem; rotate: -12deg; }
+  45% { opacity: 1; }
+  to { opacity: 1; translate: 0 0; rotate: 0deg; }
+}
+@keyframes arena-lift { from { opacity: .15; translate: 0 .8rem; } to { opacity: 1; translate: 0 0; } }
+@keyframes arena-pick { from { opacity: 0; scale: .6; } to { opacity: 1; scale: 1; } }
+@keyframes arena-burst {
+  0% { opacity: 0; transform: translate(0, 0) rotate(0); }
+  18% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--spread-x), var(--spread-y)) rotate(170deg); }
+}
+
+/* Laptops: the whole goal page fits, so moving through it with Tab does not scroll the page. */
+@media (max-height: 50rem) and (min-width: 48rem) {
+  .mentor-arena { padding-block: 1.5rem; }
+  .arena-hero h1 { font-size: clamp(2.45rem, 5vw, 3.75rem); }
+  .arena-hero .arena-muted { margin-top: .75rem; }
+  .arena-hero form { margin-top: 1.1rem; padding-block: 1.25rem; }
+  .arena-hero form + p { margin-top: 1rem; }
+}
+
+@media (max-width: 40rem) {
+  .arena-atmosphere::before { background-position: center, 23% center; }
+}
+
+/* High-contrast mode compatibility for arena goal card and answer tiles */
+:root[data-contrast="high"] .mentor-arena {
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --text: #000000;
+  --muted: #000000;
+  --border: #000000;
+  --control: #000000;
+  --primary: #1e1b8b;
+  --primary-hover: #000000;
+  --primary-fg: #ffffff;
+  --primary-soft: #e4e4e4;
+  --focus: #000000;
+  background: #000000;
+  color: #ffffff;
+  border: 2px solid #000000;
+  box-shadow: none;
+}
+:root[data-contrast="high"] .arena-atmosphere { display: none; }
+:root[data-contrast="high"] .arena-hero h1 { text-shadow: none; }
+:root[data-contrast="high"] .arena-muted { color: #ffffff; }
+:root[data-contrast="high"] .arena-sheet {
+  border: 2px solid #000000;
+  box-shadow: none;
+}
+:root[data-contrast="high"] .arena-link {
+  background: #000000;
+  color: #ffffff;
+  border: 2px solid #ffffff;
+}
+:root[data-contrast="high"] .arena-action {
+  background: #1e1b8b;
+  color: #ffffff;
+  border: 2px solid #000000;
+  box-shadow: none;
+}
+:root[data-contrast="high"] .arena-action:enabled:hover {
+  background: #000000;
+}
+:root[data-contrast="high"] .arena-option {
+  background: #ffffff;
+  color: #000000;
+  border: 2px solid #000000;
+  box-shadow: none;
+}
+:root[data-contrast="high"] .arena-option[data-selected="true"] {
+  border: 3px solid #1e1b8b;
+  background: #e4e4e4;
+  box-shadow: none;
+}
+:root[data-contrast="high"] .arena-option-letter {
+  background: #000000;
+  color: #ffffff;
+}
+:root[data-contrast="high"] .arena-option-selected {
+  background: #1e1b8b;
+  color: #ffffff;
+}
+
+@media (prefers-contrast: more) {
+  .mentor-arena {
+    background: #000000;
+    color: #ffffff;
+    border: 2px solid #000000;
+    box-shadow: none;
+  }
+  .arena-atmosphere { display: none; }
+  .arena-hero h1 { text-shadow: none; }
+  .arena-muted { color: #ffffff; }
+  .arena-sheet { border: 2px solid #000000; box-shadow: none; }
+  .arena-action { background: #1e1b8b; color: #ffffff; border: 2px solid #000000; box-shadow: none; }
+  .arena-option { background: #ffffff; color: #000000; border: 2px solid #000000; box-shadow: none; }
+  .arena-option[data-selected="true"] { border: 3px solid #1e1b8b; background: #e4e4e4; box-shadow: none; }
+  .arena-option-letter { background: #000000; color: #ffffff; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arena-atmosphere i, .arena-hero form, .arena-option, .skill-map-wide .skill-route li { animation-delay: 0s !important; animation: none !important; }
+  .arena-burst { display: none !important; } /* the checkpoint is text only */
+  .checkpoint { animation: none !important; }
+  .arena-option:hover, .arena-option:active, .arena-action:enabled:hover, .arena-action:enabled:active { transform: none; }
+}

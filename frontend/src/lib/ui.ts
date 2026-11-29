@@ -1,10 +1,10 @@
 // Shared class vocabulary so every button, input and panel looks and behaves the same on every screen.
-// Elevation is declared once: panels use a border; only the primary button carries a soft offset shadow.
+// Elevation is declared once: panels use a border; primary buttons use a solid fill.
 // Touch targets are at least 44px tall.
 const BTN =
   "inline-flex min-h-12 touch-manipulation items-center justify-center gap-2 rounded-xl px-6 py-2 font-semibold transition-[background-color,box-shadow,transform] duration-150 disabled:cursor-not-allowed disabled:opacity-50 enabled:active:translate-y-px";
 
-export const btnPrimary = `${BTN} bg-primary text-primary-fg shadow-[0_6px_16px_-6px_rgb(67_56_202/0.55)] enabled:hover:bg-primary-hover`;
+export const btnPrimary = `${BTN} bg-primary text-primary-fg enabled:hover:bg-primary-hover`;
 export const btnSecondary = `${BTN} border-2 border-primary bg-surface text-primary enabled:hover:bg-primary-soft`;
 
 /** Text input / textarea. */

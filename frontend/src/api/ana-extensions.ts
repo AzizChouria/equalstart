@@ -1,4 +1,5 @@
 // Moved to types.ts. This re-export keeps the existing imports working.
+import type { PdfRef as ServerPdfRef } from "./types";
 export type {
   ChipGroup,
   ChipsExtra,
@@ -9,7 +10,6 @@ export type {
   MentorQuestionPayload,
   DiagnosticQuestionPayload,
   GraphEvidence,
-  PdfRef,
   GraphGap,
   GraphNodeExtra,
   RichGraph,
@@ -28,3 +28,7 @@ export type {
   ExtraAction,
   MentorAnswerBody,
 } from "./types";
+
+/** ana.py also sends `course_id`, the analysed PDF, with each citation (pdf_refs and finding evidence): PageSource needs it to show
+ *  the passage on the slide. A proposal for the shared PdfRef in types.ts. */
+export interface PdfRef extends ServerPdfRef { course_id?: string }

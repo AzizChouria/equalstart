@@ -255,9 +255,9 @@ export async function getProgress(studentId: string): Promise<ProgressResponse> 
 
 // ---- Ana, the mentor agent ----
 /** POST /chat. Every call carries its own submission_id; resend the SAME body (same id) to retry. */
-export async function postChat(body: AnaRequest): Promise<AnaTurn> {
+export async function postChat(body: AnaRequest, signal?: AbortSignal): Promise<AnaTurn> {
   if (usingFixtures) return fixtureChatPost(body);
-  return request<AnaTurn>("/chat", json(body));
+  return request<AnaTurn>("/chat", { ...json(body), signal });
 }
 
 /** GET /chat/{session_id}: history, stage and the pending actions, after a reload. */
@@ -270,7 +270,7 @@ export async function getChat(sessionId: string): Promise<AnaSessionView> {
  * POST the answer to a question Ana showed, to the endpoint named in the ui_action payload
  * (graded by code, never by Ana). The response is discarded on purpose: correctness is not shown client-side.
  */
-export async function postAnswer(path: string, body: MentorAnswerBody | Record<string, unknown>): Promise<void> {
+export async function postAnswer(path: string, body: MentorAnswerBody | Record<string, unknown>, signal?: AbortSignal): Promise<void> {
   if (usingFixtures) { await sleep(300); return; }
-  await request<unknown>(path.replace(/^\/api/, ""), json(body));
+  await request<unknown>(path.replace(/^\/api/, ""), { ...json(body), signal });
 }
