@@ -601,3 +601,34 @@ def test_router_once_makes_a_single_attempt_and_reports_why_the_output_was_rejec
     with pytest.raises(InvalidOutput, match="not in this order"):
         router.call("prescription", {}, mode_for("prescription", 50), Out, "s", validate=refuse, once=True)
     assert len(calls) == 1                                                     # one attempt, one tier: no hidden retries
+
+
+# ------------------------------------------------------------------------------------------ the readiness graph (P4)
+def test_graph_nodes_carry_gap_counts_evidence_and_what_the_student_brings(world):
+    client, model, _ = world
+    sid, response = bridge_session(client, model)
+    response = play(client, sid, {"terminology": 0})
+    graph = actions(response, "update_graph")[0]["graph"]
+    assert graph["bring"] == {"prior_languages": ["Pascal"], "spoken_languages": ["Français", "Deutsch"]}
+    node = next(n for n in graph["nodes"] if n["id"] == "p1")
+    assert node["gap"] == "terminology" and node["state"] == "needs_practice"
+    assert (node["answers_right"], node["answers_total"]) == (5, 6)
+    wrong = next(e for e in node["evidence"] if e["question_id"] == "terminology")
+    assert wrong["result"] == "not right" and wrong["prompt"] and wrong["student_answer"] == "A"
+    assert all("correct_choice" not in e for e in node["evidence"])               # the answer key stays out of the board
+    assert next(n for n in graph["nodes"] if n["id"] == "p2")["gap"] is None      # unchecked: no gap, no counts
+    assert client.get(f"/api/chat/{sid}").json()["board"]["graph"]["nodes"] == graph["nodes"]
+
+
+def test_self_rating_differs_only_when_it_contradicts_the_check():
+    from app.ana import Machine, new_state
+    state = new_state()
+    state["prerequisites"] = [{"subject": s, "reason": "r"} for s in ("A", "B", "C", "D")]
+    state["background"]["confidence"] = {"p0": 5, "p1": 1, "p2": 3, "p3": 5}
+    state["results"] = [{"index": 0, "gaps": ["concept"], "detail": [], "topic": "t", "subject": "A"},        # sure, but a gap
+                        {"index": 1, "gaps": [], "detail": [], "topic": "t", "subject": "B"},                 # unsure, but shown
+                        {"index": 2, "gaps": ["terminology"], "detail": [], "topic": "t", "subject": "C"},    # middling: no marker
+                        {"index": 3, "gaps": ["not_sure"], "detail": [], "topic": "t", "subject": "D"}]       # thin evidence: no claim
+    nodes = Machine(None, ":memory:", None).graph(state)["nodes"]
+    assert [n["rating_differs"] for n in nodes] == [True, True, False, False]
+    assert [n["gap"] for n in nodes] == ["concept", None, "terminology", "not_sure"]

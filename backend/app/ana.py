@@ -494,18 +494,60 @@ class Machine:
             return self.ask_followup_question(state, question, facts)
         return await self.enter_diagnosis(state, facts)
 
+    def check_evidence(self, state) -> dict[int, dict]:
+        """Per checked prerequisite: the questions, what the student answered, the result, and the PDF pages it rests on.
+        Read from the stored run, never from the model. `correct_choice` is for the plan only and is stripped from the board."""
+        if not state["results"] or not state["mentor_id"]:
+            return {}
+        found = {}
+        with closing(db.connect(self.database)) as connection:
+            checks = read_run(connection, state["mentor_id"])["checks"]
+            for result in state["results"]:
+                i, check = result["index"], checks.get(str(result["index"]))
+                if not check:
+                    continue
+                items = {question["id"]: (question, answer) for question, answer in check["items"]}
+                evidence = []
+                for entry in check["answers"]:
+                    question, answer = items[entry["question_id"]]
+                    unsure = entry["choice"] is None
+                    evidence.append({
+                        "question_id": entry["question_id"], "language": question["language"], "prompt": question["prompt"],
+                        "student_answer": "I don't know yet" if unsure else question["choices"][entry["choice"]],
+                        "result": "unsure" if unsure else "right" if entry["correct"] else "not right",
+                        "correct_choice": question["choices"][answer]})
+                refs = [check["source_evidence"]] if check.get("source_evidence") else []
+                if str(i) in state["materials"]:
+                    course = read_course(connection, state["materials"][str(i)])
+                    refs += [c.evidence[0].model_dump() for c in course.concepts if c.evidence][:4]
+                found[i] = {"evidence": evidence, "pdf_refs": refs}
+        return found
+
     def graph(self, state):
-        nodes = []
-        checked = {r["index"]: r for r in state["results"]}
+        nodes, checked, details = [], {r["index"]: r for r in state["results"]}, self.check_evidence(state)
         for i, p in enumerate(state["prerequisites"]):
-            node_state = "not_assessed"
-            if i in checked and real_gaps(checked[i]):
-                node_state = "needs_practice"
-            elif i in checked and not checked[i]["gaps"]:
+            result, node_state, gap = checked.get(i), "not_assessed", None
+            confidence = state["background"]["confidence"].get(pid(i))
+            if result and real_gaps(result):
+                node_state, gaps = "needs_practice", set(real_gaps(result))
+                gap = "mixed" if {"concept", "terminology"} <= gaps else "concept" if "concept" in gaps else "terminology"
+            elif result and not result["gaps"]:
                 node_state = "demonstrated"
-            nodes.append({"id": pid(i), "label": p["subject"], "state": node_state,
-                          "confidence": state["background"]["confidence"].get(pid(i))})
-        return {"nodes": nodes, "target": state["goal"]}
+            elif result:
+                gap = "not_sure"
+            evidence = [{k: v for k, v in e.items() if k != "correct_choice"} for e in details.get(i, {}).get("evidence", [])]
+            nodes.append({
+                "id": pid(i), "label": p["subject"], "state": node_state, "confidence": confidence,
+                "gap": gap, "detail": result["detail"] if result and gap in ("terminology", "mixed") else [],
+                "answers_right": sum(e["result"] == "right" for e in evidence), "answers_total": len(evidence),
+                "evidence": evidence, "pdf_refs": details.get(i, {}).get("pdf_refs", []),
+                # the student's own rating and the check disagree
+                "rating_differs": bool(confidence and ((confidence >= 4 and gap in ("terminology", "concept", "mixed"))
+                                                       or (confidence <= 2 and node_state == "demonstrated")))})
+        bg = state["background"]
+        return {"nodes": nodes, "target": state["goal"],
+                "bring": {"prior_languages": [l for l in bg["prior_languages"] or [] if l != "none"],
+                          "spoken_languages": bg["spoken_languages"] or []}}
 
     def mentor_finding(self, state):
         """The finding the mentor checks support: terminology, concept, mixed, or None. Gaps come from graded answers only."""
@@ -571,37 +613,24 @@ class Machine:
                  "why_md": why(i), "builds_on": []} for n, i in enumerate(order)]
 
     def prescription_facts(self, state):
-        """Everything the plan may be based on, from stored state only. Wrong choices are left out on purpose."""
+        """Everything the plan may be based on, from stored state only."""
         bg, nodes = state["background"], {n["id"]: n for n in self.graph(state)["nodes"]}
-        results = {r["index"]: r for r in state["results"]}
+        results, details = {r["index"]: r for r in state["results"]}, self.check_evidence(state)
         prerequisites = []
-        with closing(db.connect(self.database)) as connection:
-            checks = read_run(connection, state["mentor_id"])["checks"]
-            for i, p in enumerate(state["prerequisites"]):
-                result, check = results.get(i), checks.get(str(i))
-                findings, evidence, refs = [], [], []
-                if result and check:
-                    gaps = real_gaps(result)
-                    findings = [*dict.fromkeys(gaps), *[d for d in result["detail"] if d not in gaps]]
-                    items = {question["id"]: (question, answer) for question, answer in check["items"]}
-                    for entry in check["answers"]:
-                        question, answer = items[entry["question_id"]]
-                        unsure = entry["choice"] is None
-                        evidence.append({
-                            "question": entry["question_id"], "language": question["language"], "prompt": question["prompt"],
-                            "student_answer": "I don't know yet" if unsure else question["choices"][entry["choice"]],
-                            "result": "unsure" if unsure else "right" if entry["correct"] else "not right",
-                            "correct_choice": question["choices"][answer]})
-                    if check.get("source_evidence"):
-                        refs.append(check["source_evidence"])
-                if str(i) in state["materials"]:
-                    course = read_course(connection, state["materials"][str(i)])
-                    refs += [c.evidence[0].model_dump() for c in course.concepts if c.evidence][:4]
-                pages = dict.fromkeys(f"slide {r['source_slide']}" if r.get("source_slide") else f"page {r['pdf_page']}" for r in refs)
-                prerequisites.append({
-                    "id": pid(i), "subject": p["subject"], "state": nodes[pid(i)]["state"],
-                    "confidence": bg["confidence"].get(pid(i)), "findings": findings,
-                    "skill_checked": result["topic"] if result else None, "evidence": evidence, "pdf_refs": list(pages)})
+        for i, p in enumerate(state["prerequisites"]):
+            result, detail = results.get(i), details.get(i, {"evidence": [], "pdf_refs": []})
+            findings = []
+            if result:
+                gaps = real_gaps(result)
+                findings = [*dict.fromkeys(gaps), *[d for d in result["detail"] if d not in gaps]]
+            refs = list(dict.fromkeys(f"slide {r['source_slide']}" if r.get("source_slide") else f"page {r['pdf_page']}"
+                                      for r in detail["pdf_refs"]))
+            prerequisites.append({
+                "id": pid(i), "subject": p["subject"], "state": nodes[pid(i)]["state"],
+                "confidence": bg["confidence"].get(pid(i)), "findings": findings,
+                "skill_checked": result["topic"] if result else None,
+                "evidence": [{k: v for k, v in e.items() if k != "question_id"} | {"question": e["question_id"]} for e in detail["evidence"]],
+                "pdf_refs": refs})
         return {"goal": state["goal"], "explanation_language": bg["explanation_language"] or "en",
                 "prior_languages": bg["prior_languages"] or [], "spoken_languages": bg["spoken_languages"] or [],
                 "prerequisites": prerequisites}

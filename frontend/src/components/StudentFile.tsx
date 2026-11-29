@@ -80,6 +80,30 @@ export function FindingCard({ finding, stage, graph }: { finding: FindingWithTop
 
 const SOURCE_LABEL = { large: "Plan by Sonnet", mid: "Plan by Haiku (fallback)", default: "Default order" } as const;
 
+/** One plan item's body: why, first step, how Ana verifies it, the term bridge. Shared by the plan and the graph's side panel. */
+function PlanItemBody({ item, roadmap }: { item: RichRoadmap["items"][number]; roadmap: RichRoadmap }) {
+  return (
+    <>
+      <div className="mt-2 text-sm"><Markdown text={item.why_md} /></div>
+      {item.first_step_md && <div className="mt-2 text-sm"><strong>First:</strong> <Markdown text={item.first_step_md} /></div>}
+      {item.verify_md && <div className="mt-1 text-sm"><strong>How Ana checks it:</strong> <Markdown text={item.verify_md} /></div>}
+      {item.term_bridge && item.term_bridge.length > 0 && (
+        <table className="mt-2 text-sm">
+          <caption className="text-left font-semibold">Term bridge</caption>
+          <tbody>
+            {item.term_bridge.map((t) => (
+              <tr key={t.de}><th scope="row" lang="de" className="pr-3 text-left font-bold">{t.de}</th><td>↔ {t.explanation}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {item.builds_on.length > 0 && (
+        <p className="mt-2 text-sm text-muted">Builds on: {item.builds_on.map((id) => roadmap.items.find((i) => i.concept_id === id)?.label ?? id).join(", ")}</p>
+      )}
+    </>
+  );
+}
+
 function RoadmapList({ roadmap }: { roadmap: RichRoadmap }) {
   return (
     <section aria-labelledby="roadmap-h">
@@ -93,22 +117,7 @@ function RoadmapList({ roadmap }: { roadmap: RichRoadmap }) {
         {roadmap.items.map((item) => (
           <li key={item.concept_id} className={`${panel} !p-4`}>
             <h3 className="font-display font-bold"><span className="mr-2 rounded-full bg-band px-2 py-0.5 text-sm text-band-fg">{item.order}</span>{item.label}</h3>
-            <div className="mt-2 text-sm"><Markdown text={item.why_md} /></div>
-            {item.first_step_md && <div className="mt-2 text-sm"><strong>First:</strong> <Markdown text={item.first_step_md} /></div>}
-            {item.verify_md && <div className="mt-1 text-sm"><strong>How Ana checks it:</strong> <Markdown text={item.verify_md} /></div>}
-            {item.term_bridge && item.term_bridge.length > 0 && (
-              <table className="mt-2 text-sm">
-                <caption className="text-left font-semibold">Term bridge</caption>
-                <tbody>
-                  {item.term_bridge.map((t) => (
-                    <tr key={t.de}><th scope="row" lang="de" className="pr-3 text-left font-bold">{t.de}</th><td>↔ {t.explanation}</td></tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-            {item.builds_on.length > 0 && (
-              <p className="mt-2 text-sm text-muted">Builds on: {item.builds_on.map((id) => roadmap.items.find((i) => i.concept_id === id)?.label ?? id).join(", ")}</p>
-            )}
+            <PlanItemBody item={item} roadmap={roadmap} />
           </li>
         ))}
       </ol>
@@ -173,9 +182,18 @@ export function StudentFile({ board, stage }: Props) {
 
       {board.graph && board.graph.target && (
         <ReadinessGraph target={board.graph.target} headingId="ana-graph"
-          targetMilestone={`${nodes.filter((n) => n.state !== "not_assessed").length} of ${nodes.length} checked`}
-          nodes={nodes.map((n) => ({ id: n.id, label: n.label, state: n.state,
-            milestone: n.confidence ? `Your confidence: ${n.confidence} of 5` : "No confidence rating yet" }))} />
+          targetMilestone={`${nodes.filter((n) => n.state !== "not_assessed").length} of ${nodes.length} prerequisites checked`}
+          bring={board.graph.bring ? { priorLanguages: board.graph.bring.prior_languages, spokenLanguages: board.graph.bring.spoken_languages } : undefined}
+          planItem={(id) => {
+            const item = board.roadmap?.items.find((i) => i.concept_id === id);
+            return item && board.roadmap ? <><h4 className="text-sm font-bold text-muted">In your plan: step {item.order}</h4><PlanItemBody item={item} roadmap={board.roadmap} /></> : null;
+          }}
+          nodes={nodes.map((n) => ({
+            id: n.id, label: n.label, state: n.state, confidence: n.confidence, gap: n.gap, detail: n.detail,
+            answersRight: n.answers_right, answersTotal: n.answers_total, ratingDiffers: n.rating_differs,
+            evidence: n.evidence, pdfRefs: n.pdf_refs,
+            milestone: n.gap === undefined ? (n.confidence ? `Your confidence: ${n.confidence} of 5` : "No confidence rating yet") : undefined,
+          }))} />
       )}
 
       {(board.finding || (board.graph && afterChecks)) && <FindingCard finding={board.finding} stage={stage} graph={board.graph} />}

@@ -12,7 +12,33 @@ export interface UploadExtra { slots?: UploadSlot[] }
 export type ShowQuestionPayload = Extract<AnaAction, { type: "show_question" }>["payload"];
 export type MentorQuestionPayload = Extract<ShowQuestionPayload, { source: "mentor" }>;
 export type DiagnosticQuestionPayload = Extract<ShowQuestionPayload, { source: "diagnostic" }>;
-export type GraphPayload = Extract<AnaAction, { type: "update_graph" }>["payload"]["graph"];
+type BaseGraph = Extract<AnaAction, { type: "update_graph" }>["payload"]["graph"];
+
+/** What a check showed for one prerequisite, read by the server from the stored run. Present once the prerequisite was checked. */
+export interface GraphEvidence {
+  question_id: string;
+  language: string;
+  prompt: string;
+  student_answer: string;
+  result: "right" | "not right" | "unsure";
+}
+export interface PdfRef { pdf_page: number; source_slide?: number | null; excerpt?: string }
+export type GraphGap = "terminology" | "concept" | "mixed" | "not_sure";
+export interface GraphNodeExtra {
+  gap: GraphGap | null;
+  detail: string[];            // ["notation"] when a terminology gap is really about notation
+  answers_right: number;       // counts, not percentages ("3 of 4 answers right")
+  answers_total: number;
+  evidence: GraphEvidence[];
+  pdf_refs: PdfRef[];
+  rating_differs: boolean;     // confidence >= 4 and a gap, or confidence <= 2 and demonstrated
+}
+/** update_graph carries per-node detail and what the student brings (languages), for the three-column readiness graph. */
+export type RichGraph = Omit<BaseGraph, "nodes"> & {
+  nodes: (BaseGraph["nodes"][number] & Partial<GraphNodeExtra>)[];
+  bring?: { prior_languages: string[]; spoken_languages: string[] };
+};
+export type GraphPayload = RichGraph;
 
 /** The mentor finding also carries `topic` (the skill the questions sampled); its `label` is the prerequisite checked. */
 export type FindingWithTopic = AnaFinding & { topic?: string };
