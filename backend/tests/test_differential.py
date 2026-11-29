@@ -288,7 +288,7 @@ def test_a_reply_that_judges_or_leaks_is_replaced(world, reply):
 
 def test_the_diagnosis_never_claims_mastery_from_a_picked_answer(world):
     for claim in ("Tu maîtrises l'idée d'affectation en Pascal.", "Tu sais écrire une instruction.", "Tu écris correctement l'instruction.",
-                  "Tu sais expliquer avec tes mots ce qu'est une Zuweisung.", "Tu définis bien le mot.", "Tu as su évaluer.",
+                  "Tu sais expliquer avec tes mots ce qu'est une Zuweisung.", "Tu définis bien le mot.", "Tu as su évaluer.", "Tu as décrit la deuxième ligne.",
                   "Tu connais la syntaxe Java.", "You know how to trace it.", "Du beherrschst die Idee.", "Du kannst Variablen verfolgen."):
         assert dx.MASTERY.search(claim), claim
     for fine in ("Tu as choisi la bonne instruction.", "Tu ne sais pas encore.", "Tu connais Pascal.", "Du kannst dir den Plan ansehen."):

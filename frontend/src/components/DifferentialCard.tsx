@@ -24,16 +24,16 @@ function Row({ row, entry }: { row: HypothesisRow; entry: Differential }) {
   const quotes = cited.flatMap((stage) => entry.answers[stage] ? [{ stage, ...entry.answers[stage] }] : []);
   return (
     <li data-hypothesis={row.id} data-status={row.status}
-      className={`border-l-4 pl-3 transition-colors duration-500 motion-reduce:transition-none ${row.status === "likely" ? "border-primary" : "border-line"}`}>
+      className={`border-l-4 pl-3 motion-safe:transition-colors motion-safe:duration-500 ${row.status === "likely" ? "border-primary" : "border-line"}`}>
       <p className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         {out ? <s className="text-muted decoration-2">{t(row.id)}</s> : <strong>{t(row.id)}</strong>}
-        <span className={`inline-flex items-center gap-1 rounded-full border-2 px-2.5 text-sm font-bold transition-colors duration-500 motion-reduce:transition-none ${look.chip}`}>
+        <span className={`inline-flex items-center gap-1 rounded-full border-2 px-2.5 text-sm font-bold motion-safe:transition-colors motion-safe:duration-500 ${look.chip}`}>
           <Icon name={look.icon} size={14} />{t(row.status)}
         </span>
       </p>
       {row.status !== "open" && (
-        // The key restarts the short rise when the status changes. index.css and motion-reduce turn it off.
-        <div key={row.status} className="screen-in text-sm motion-reduce:animate-none">
+        // The key restarts the short rise (index.css) when the status changes. With reduced motion there is none.
+        <div key={row.status} className="text-sm motion-safe:animate-[screen-in_220ms_ease-out]" data-change>
           {quotes.length > 0 && (
             <p className="text-muted [overflow-wrap:anywhere]">
               {t("because")}{" "}

@@ -50,7 +50,8 @@ OVERCLAIM = re.compile(r"\b(master|perfect|excellent|fully|complete(ly)?|always|
 # Seen live: "tu maîtrises l'idée", and "tu sais écrire" or "tu définis bien" for an option that was only picked.
 MASTERY = re.compile(r"\b(maîtris|parfait|beherrsch|perfekt|perfect|master|tu sais\b(?! pas)|you know how|you can\b|du kannst\b(?! dir)|"
                      r"du weißt\b(?! (es )?n)|tu as su\b|tu connais (bien )?(le|la|les|l['’])|you know the\b|du kennst d|"
-                     r"tu (écris|rédiges|définis|expliques)|you (write|wrote|define|explain)|du (erklärst|definierst)|du (schreibst|hast geschrieben))", re.IGNORECASE)
+                     r"tu (écris|rédiges|définis|expliques|décris)|tu as (bien )?(écrit|rédigé|défini|expliqué|décrit)\b|"
+                     r"you (write|wrote|define|explain)|du (erklärst|definierst)|du (schreibst|hast geschrieben))", re.IGNORECASE)
 # Seen live: "ton résultat pour b n'était pas juste", when b was right and only the other half of the option was wrong.
 # The model has no answer keys, so it cannot know which part of a wrong answer is wrong.
 PART = re.compile(r"\b(ton|le|votre) (résultat|calcul)\b|\b(ta|la) valeur (pour|de|finale) .{0,30}(n'|pas |faux|fausse|incorrect)|"
