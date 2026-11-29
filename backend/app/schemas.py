@@ -456,7 +456,11 @@ class MentorCheckDraft(CourseModel):
                     raise ValueError("Give every question a stage id.")
                 if stage not in stages or stage in normalized:
                     raise ValueError("Question stage ids must be known and unique.")
-                normalized[stage] = {key: item for key, item in question.items() if key != "id"}
+                choices, answer = question.get("choices"), question.get("answer")
+                if not isinstance(choices, dict) or choices.keys() != {"A", "B", "C"} or answer not in ("A", "B", "C"):
+                    raise ValueError("Use choices labeled A, B and C and give the correct label.")
+                normalized[stage] = {"prompt": question.get("prompt"), "choices": [choices[label] for label in "ABC"],
+                                     "answer": "ABC".index(answer)}
             return normalized
         # Some Bedrock responses put the whole tool payload under the first stage.
         nested = value.get("foundation")
@@ -472,7 +476,7 @@ class MentorBridgeDraft(MentorCheckDraft):
 
 class QuizSolution(CourseModel):
     id: MentorStage
-    choice: Annotated[int, Field(strict=True, ge=0, le=2)] | None
+    choice: Literal["A", "B", "C", "ambiguous"]
 
 
 class QuizSolutions(CourseModel):

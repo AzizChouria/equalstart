@@ -136,8 +136,8 @@ skill that the transfer question later applies. The API returns the course excer
 question with choices. Answer keys remain server-side. Learners see results after both checks,
 followed by practice and a fresh transfer question when either initial check needs practice.
 For new AI checks, an independent solver receives each question and its choices without the
-draft key. If it finds an ambiguous choice or disagrees with the key, creation returns a
-retryable 503 `mentor_unavailable` before any check is saved.
+draft key. A sustained disagreement or ambiguous answer triggers one fresh draft. If no draft
+passes verification, creation returns a retryable 503 `mentor_unavailable` before saving.
 One check per prerequisite can be saved in each plan. `select` resumes a saved
 check by prerequisite index. `progress` reports every prerequisite's sampled status, next
 action, and source evidence. When there is more than one check, send `assessment_id`

@@ -31,7 +31,8 @@ def test_retention_transfer_and_fresh_check(tmp_path, monkeypatch, target, found
             assert role == "quiz_solver"
             assert {question["id"] for question in messages["questions"]} == keys.keys()
             assert all(set(question) == {"id", "prompt", "choices"} for question in messages["questions"])
-            result = result_type(solutions=[{"id": stage, "choice": key} for stage, key in keys.items()])
+            assert all(list(question["choices"]) == ["A", "B", "C"] for question in messages["questions"])
+            result = result_type(solutions=[{"id": stage, "choice": "ABC"[key]} for stage, key in keys.items()])
             validate(result)
             return result
         assert role == "readiness_mentor" and messages["target"] == target
@@ -49,7 +50,7 @@ def test_retention_transfer_and_fresh_check(tmp_path, monkeypatch, target, found
                                  target_connection="For model scores.",
                                  lesson="Start with a simple example and work through it in small steps.",
                                  questions=[{"id": stage, "prompt": f"A new question generated for {target}: {stage}?",
-                                             "choices": ["One", "Two", "Three"], "answer": key}
+                                             "choices": {"A": "One", "B": "Two", "C": "Three"}, "answer": "ABC"[key]}
                                             for stage, key in keys.items()])
         validate(result)
         return result
@@ -121,7 +122,7 @@ def test_generated_plan_checks_material_and_preserves_verified_excerpt(tmp_path,
     client = TestClient(create_app(database))
     seed_course(database)
     calls = []
-    solver_choice = 1
+    solver_choice = "B"
 
     def provide(self, role, messages, mode, result_type, session_id, *, validate=None, schema=None):
         calls.append(result_type)
@@ -188,9 +189,10 @@ def test_generated_plan_checks_material_and_preserves_verified_excerpt(tmp_path,
     assert resumed["question"]["id"] == "transfer"
 
     before = client.post(url + "/material", json={"prerequisite_index": 2, "course_id": "demo"}).raise_for_status().json()
-    solver_choice = None
+    solver_choice = "ambiguous"
     rejected = client.post(url + "/check", json={"prerequisite_index": 2})
     assert rejected.status_code == 503 and rejected.json()["error"] == "mentor_unavailable"
+    assert calls[-4:] == [MentorCheckDraft, QuizSolutions, MentorCheckDraft, QuizSolutions]
     assert client.get(url).json() == before
 
     def unavailable(*args, **kwargs):
