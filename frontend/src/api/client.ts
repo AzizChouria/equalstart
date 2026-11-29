@@ -45,9 +45,6 @@ export const getMentorRun = (id: string) => request<MentorRun>(`/mentor/${encode
 export const getMentorFeedback = (id: string, assessmentId: string, signal?: AbortSignal) =>
   request<MentorFeedback>(`/mentor/${encodeURIComponent(id)}/feedback?assessment_id=${encodeURIComponent(assessmentId)}`, { signal });
 
-export const saveMentorReflection = (id: string, assessment_id: string, text: string) =>
-  request<{ assessment_id: string; text: string }>(`/mentor/${encodeURIComponent(id)}/reflection`, json({ assessment_id, text }));
-
 export async function getMarkedSlide(courseId: string, evidence: PageEvidence, pdf: Blob): Promise<Blob> {
   const form = new FormData();
   form.set("pdf", pdf, "course.pdf");

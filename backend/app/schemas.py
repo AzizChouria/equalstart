@@ -6,6 +6,7 @@ and CONTRACT.md, and both teammates must agree.
 from __future__ import annotations
 
 from datetime import datetime
+from secrets import randbelow
 from typing import Annotated, Literal, Optional, Union
 
 from pydantic import BaseModel, Field
@@ -456,11 +457,16 @@ class MentorCheckDraft(CourseModel):
                     raise ValueError("Give every question a stage id.")
                 if stage not in stages or stage in normalized:
                     raise ValueError("Question stage ids must be known and unique.")
-                choices, answer = question.get("choices"), question.get("answer")
-                if not isinstance(choices, dict) or choices.keys() != {"A", "B", "C"} or answer not in ("A", "B", "C"):
-                    raise ValueError("Use choices labeled A, B and C and give the correct label.")
-                normalized[stage] = {"prompt": question.get("prompt"), "choices": [choices[label] for label in "ABC"],
-                                     "answer": "ABC".index(answer)}
+                if "correct_answer" in question:
+                    choices = [question.get("distractor_1"), question.get("distractor_2")]
+                    answer = randbelow(3)
+                    choices.insert(answer, question["correct_answer"])
+                else:
+                    labeled, label = question.get("choices"), question.get("answer")
+                    if not isinstance(labeled, dict) or labeled.keys() != {"A", "B", "C"} or label not in ("A", "B", "C"):
+                        raise ValueError("Give a correct answer and two distractors.")
+                    choices, answer = [labeled[letter] for letter in "ABC"], "ABC".index(label)
+                normalized[stage] = {"prompt": question.get("prompt"), "choices": choices, "answer": answer}
             return normalized
         # Some Bedrock responses put the whole tool payload under the first stage.
         nested = value.get("foundation")
@@ -476,12 +482,20 @@ class MentorBridgeDraft(MentorCheckDraft):
 
 class QuizSolution(CourseModel):
     id: MentorStage
-    choice: Literal["A", "B", "C", "ambiguous"]
+    choice: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=180)]
     explanation: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=320)]
 
 
 class QuizSolutions(CourseModel):
     solutions: list[QuizSolution] = Field(min_length=4, max_length=6)
+
+    @model_validator(mode="before")
+    @classmethod
+    def from_stage_keys(cls, value):
+        if isinstance(value, dict) and "solutions" not in value:
+            return {"solutions": [dict(solution, id=stage) if isinstance(solution, dict) else solution
+                                  for stage, solution in value.items()]}
+        return value
 
 
 class MentorAnswerFeedback(CourseModel):

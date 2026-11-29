@@ -67,6 +67,26 @@
   background: #1e113bbd;
   border-bottom: 1px solid #bc9aeb57;
 }
+.arena-workspace-header {
+  border: 1px solid #caa5ff54;
+  border-radius: 1.25rem;
+  background: #241444e0;
+}
+.arena-stages {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .45rem;
+  color: var(--muted);
+  font-size: .8rem;
+  font-weight: 700;
+}
+.arena-stages li {
+  padding-top: .45rem;
+  border-top: .25rem solid var(--border);
+  transition: border-color .2s ease;
+}
+.arena-stages li[data-reached="true"] { border-color: #a988ed; }
+.arena-stages li[aria-current="step"] { border-color: var(--primary); color: var(--primary); }
 .arena-sheet {
   color: var(--text);
   background: var(--surface);

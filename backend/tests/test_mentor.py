@@ -25,14 +25,16 @@ def test_retention_transfer_and_fresh_check(tmp_path, monkeypatch, target, found
     keys = {"foundation": 1 if probes else 0, "transfer": 2, "practice": 0, "reassessment": 1}
     if probes:
         keys.update(notation=2, terminology=0)
+    positions = iter(keys.values())
+    monkeypatch.setattr("app.schemas.randbelow", lambda _: next(positions))
 
     def provide(self, role, messages, mode, result_type, session_id, *, validate=None, schema=None):
         if result_type is QuizSolutions:
             assert role == "quiz_solver"
             assert {question["id"] for question in messages["questions"]} == keys.keys()
             assert all(set(question) == {"id", "prompt", "choices"} for question in messages["questions"])
-            assert all(list(question["choices"]) == ["A", "B", "C"] for question in messages["questions"])
-            result = result_type(solutions=[{"id": stage, "choice": "ABC"[key],
+            assert all(question["choices"] == ["One", "Two", "Three"] for question in messages["questions"])
+            result = result_type(solutions=[{"id": stage, "choice": ["One", "Two", "Three"][key],
                                              "explanation": "The result follows the rule used in this question."}
                                             for stage, key in keys.items()])
             validate(result)
@@ -44,16 +46,22 @@ def test_retention_transfer_and_fresh_check(tmp_path, monkeypatch, target, found
                                                for name in names])
         else:
             assert result_type is (MentorBridgeDraft if probes else MentorCheckDraft)
-            assert set(schema["properties"]["questions"]["items"]["required"]) == {"id", "prompt", "choices", "answer"}
+            assert set(schema["properties"]["questions"]["items"]["required"]) == {
+                "id", "prompt", "correct_answer", "distractor_1", "distractor_2"
+            }
             assert "$defs" not in schema
             assert messages["concepts"] == {} and messages["prerequisite"] == subject
             assert "assume no course attendance" in messages["task"]
+            questions = []
+            for stage, key in keys.items():
+                options = ["One", "Two", "Three"]
+                correct = options.pop(key)
+                questions.append({"id": stage, "prompt": f"A new question generated for {target}: {stage}?",
+                                  "correct_answer": correct, "distractor_1": options[0], "distractor_2": options[1]})
             result = result_type(source_concept_id="no_material", topic=subject,
                                  target_connection="For model scores.",
                                  lesson="Start with a simple example and work through it in small steps.",
-                                 questions=[{"id": stage, "prompt": f"A new question generated for {target}: {stage}?",
-                                             "choices": {"A": "One", "B": "Two", "C": "Three"}, "answer": "ABC"[key]}
-                                            for stage, key in keys.items()])
+                                 questions=questions)
         validate(result)
         return result
 
@@ -138,13 +146,17 @@ def test_generated_plan_checks_material_and_preserves_verified_excerpt(tmp_path,
     client = TestClient(create_app(database))
     seed_course(database)
     calls = []
-    solver_choice = "B"
+    solver_choice = "Two"
 
     def provide(self, role, messages, mode, result_type, session_id, *, validate=None, schema=None):
         calls.append(result_type)
         if result_type is QuizSolutions:
-            result = result_type(solutions=[{"id": q["id"], "choice": solver_choice, "explanation": "Apply the assignment rule."}
-                                            for q in messages["questions"]])
+            stages = [q["id"] for q in messages["questions"]]
+            assert schema["required"] == stages
+            assert all(node["required"] == ["explanation", "choice"] for node in schema["properties"].values())
+            result = result_type.model_validate({
+                stage: {"choice": solver_choice, "explanation": "Apply the assignment rule."} for stage in stages
+            })
             try:
                 validate(result)
             except ValueError as exc:
@@ -207,10 +219,10 @@ def test_generated_plan_checks_material_and_preserves_verified_excerpt(tmp_path,
     assert resumed["question"]["id"] == "transfer"
 
     before = client.post(url + "/material", json={"prerequisite_index": 2, "course_id": "demo"}).raise_for_status().json()
-    solver_choice = "ambiguous"
+    solver_choice = "__ambiguous__"
     rejected = client.post(url + "/check", json={"prerequisite_index": 2})
     assert rejected.status_code == 503 and rejected.json()["error"] == "mentor_unavailable"
-    assert calls[-4:] == [MentorCheckDraft, QuizSolutions, MentorCheckDraft, QuizSolutions]
+    assert calls[-6:] == [MentorCheckDraft, QuizSolutions] * 3
     assert client.get(url).json() == before
 
     def unavailable(*args, **kwargs):

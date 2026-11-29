@@ -1,6 +1,7 @@
 // App shell with the brand, skip link, and course navigation.
 import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { usingFixtures } from "../api/client";
+import brand from "../assets/equalstart.svg";
 import arenaArtwork from "../assets/quiz-arena.jpg";
 import { StepBar } from "./StepBar";
 import type { StepId } from "../lib/steps";
@@ -12,17 +13,6 @@ interface Props {
   onGo?: (id: StepId) => void;
   children: ReactNode;
   learningDone?: boolean;
-}
-
-/** The "equals" mark: two bars — an even start — drawn as geometry. */
-function BrandMark() {
-  return (
-    <svg width="34" height="34" viewBox="0 0 28 28" aria-hidden="true" focusable="false">
-      <rect width="28" height="28" rx="7" fill="var(--brand-mark-bg)" />
-      <rect x="7" y="9" width="14" height="3" rx="1.5" fill="var(--brand-mark-fg)" />
-      <rect x="7" y="16" width="14" height="3" rx="1.5" fill="var(--brand-mark-fg)" />
-    </svg>
-  );
 }
 
 export function Shell({ step, reachable, onGo, children, learningDone = false }: Props) {
@@ -46,11 +36,10 @@ export function Shell({ step, reachable, onGo, children, learningDone = false }:
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-fg">
         Skip to main content
       </a>
-      <header className={step ? "on-band bg-band text-band-fg [--brand-mark-bg:var(--band-fg)] [--brand-mark-fg:var(--band)]" :
-        "arena-header [--brand-mark-bg:#d6f780] [--brand-mark-fg:#241444]"}>
+      <header className={step ? "on-band bg-band text-band-fg" : "arena-header"}>
         <div className={`mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 pt-5 sm:px-8 ${step ? "" : "pb-5"}`}>
           <div className="flex items-center gap-3">
-            <BrandMark />
+            <img src={brand} width={42} height={42} alt="" />
             <div className="leading-tight">
               <span translate="no" className="block font-display text-xl font-bold tracking-tight">EqualStart AI</span>
             </div>

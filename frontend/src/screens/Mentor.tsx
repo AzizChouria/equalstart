@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { ApiError, answerMentorQuestion, attachMentorMaterial, buildMentorCheck, createMentorRun, getCourse, getMentorFeedback, getMentorRun, saveMentorReflection, selectMentorCheck } from "../api/client";
-import type { CourseConcept, CourseResponse, MentorAnswerFeedback, MentorFeedback, MentorFinding, MentorQuestionId, MentorRun } from "../api/course-types";
-import { ConceptGraph } from "../components/ConceptGraph";
+import { ApiError, answerMentorQuestion, attachMentorMaterial, buildMentorCheck, createMentorRun, getCourse, getMentorFeedback, getMentorRun, selectMentorCheck } from "../api/client";
+import type { CourseResponse, MentorAnswerFeedback, MentorFeedback, MentorFinding, MentorQuestionId, MentorRun } from "../api/course-types";
 import { Icon } from "../components/Icon";
 import { PageSource } from "../components/PageSource";
 import { SkillMap } from "../components/SkillMap";
@@ -46,36 +45,12 @@ function AnswerResult({ answer, animate = false }: { answer: MentorAnswerFeedbac
   );
 }
 
-function graphNode(id: string, label: string, role: CourseConcept["role"]): CourseConcept {
-  return { id, label: { en: label, de: "" }, description: "", role, origin: "inferred", evidence: [] };
-}
-
-function MentorGraph({ run }: { run: MentorRun }) {
-  const completed = Object.values(run.progress).filter((entry) => entry.complete).length;
-  const milestones: Record<string, string> = { target: `${completed} of ${run.prerequisites.length} checks complete` };
-  const states = Object.fromEntries(Object.entries(run.progress).map(([i, p]) => [`prerequisite-${i}`, p.state]));
-  const concepts = run.prerequisites.map((p, index) => {
-    const id = `prerequisite-${index}`;
-    const progress = run.progress[index];
-    milestones[id] = progress.complete ? "Check complete"
-      : progress.has_check ? "Check in progress" : "No answers yet";
-    return graphNode(id, p.subject, "prerequisite");
-  });
-  return (
-    <section aria-label="Dependency graph" className="mt-3">
-      <p className="mb-3 text-sm text-muted">Arrows point from prerequisites to the target course.</p>
-      <ConceptGraph concepts={[...concepts, graphNode("target", run.subject, "taught")]}
-        edges={concepts.map(({ id }) => ({ source: id, target: "target" }))}
-        states={states} milestones={milestones} />
-    </section>
-  );
-}
-
 export function Mentor() {
   const [subject, setSubject] = useState("");
   const [run, setRun] = useState<MentorRun | null>(null);
   const [savedId, setSavedId] = useState(() => sessionStorage.getItem(KEY));
   const [busy, setBusy] = useState(false);
+  const [preparingCheck, setPreparingCheck] = useState(false);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [choice, setChoice] = useState<number | null>(null);
@@ -84,14 +59,11 @@ export function Mentor() {
   const [syllabus, setSyllabus] = useState<CourseResponse | null>(null);
   const [pascalBridge, setPascalBridge] = useState(false);
   const [material, setMaterial] = useState<CourseResponse | null>(null);
-  const [graphOpen, setGraphOpen] = useState(false);
   const [feedback, setFeedback] = useState<{ run: MentorRun; data: MentorFeedback } | null>(null);
   const [feedbackError, setFeedbackError] = useState("");
   const [feedbackRetry, setFeedbackRetry] = useState(0);
   const [reviewQuestion, setReviewQuestion] = useState<MentorQuestionId | null>(null);
   const [selectedSkill, setSelectedSkill] = useState<number | null>(null);
-  const [reflection, setReflection] = useState("");
-  const [reflectionError, setReflectionError] = useState("");
   const uploadToken = useRef(0);
   const uploadIndexToken = uploadToken.current;
   const question = run?.question;
@@ -129,9 +101,9 @@ export function Mentor() {
   function reset() {
     sessionStorage.removeItem(KEY);
     setRun(null); setSavedId(null); setChoice(null); setError(""); setMaterial(null); setSubject(""); setSyllabus(null);
-    setPascalBridge(false); setGraphOpen(false);
+    setPascalBridge(false);
     setReviewQuestion(null); setFeedback(null);
-    setSelectedSkill(null); setReflection(""); setReflectionError("");
+    setSelectedSkill(null);
     requestAnimationFrame(() => goalHeading.current?.focus());
   }
 
@@ -177,7 +149,6 @@ export function Mentor() {
     if (await update(action)) {
       setReviewQuestion(null);
       setSelectedSkill(null);
-      setReflection(""); setReflectionError("");
       requestAnimationFrame(() => checkHeading.current?.focus());
     }
   }
@@ -270,27 +241,17 @@ export function Mentor() {
   const reviewed = feedbackData?.answers.find((answer) => answer.question_id === reviewQuestion);
   const citation = feedbackData?.source ?? run.assessment_evidence;
   const sourceCourse = feedbackData?.course_id ?? activeProgress?.material_course_id;
-  const startCheck = (index: number) => void openCheck(() => buildMentorCheck(run.id, index));
-  const selectCheck = (index: number) => run.progress[index].has_check
-    ? void openCheck(() => selectMentorCheck(run.id, index)) : startCheck(index);
-  const needsReflection = question?.id === "reassessment" && !feedbackData?.reflection;
-  const focusCheck = () => requestAnimationFrame(() => checkHeading.current?.focus());
-
-  async function submitReflection(event: FormEvent) {
-    event.preventDefault();
-    if (!run?.assessment_id || !feedbackData || !reflection.trim() || busy) return;
-    setBusy(true);
-    setReflectionError("");
+  const startCheck = async (index: number) => {
+    setPreparingCheck(true);
     try {
-      const result = await saveMentorReflection(run.id, run.assessment_id, reflection.trim());
-      setFeedback({ run, data: { ...feedbackData, reflection: result.text } });
-      focusCheck();
-    } catch (e) {
-      setReflectionError(e instanceof Error ? e.message : "Could not save your reflection.");
+      await openCheck(() => buildMentorCheck(run.id, index));
     } finally {
-      setBusy(false);
+      setPreparingCheck(false);
     }
-  }
+  };
+  const selectCheck = (index: number) => run.progress[index].has_check
+    ? void openCheck(() => selectMentorCheck(run.id, index)) : void startCheck(index);
+  const focusCheck = () => requestAnimationFrame(() => checkHeading.current?.focus());
 
   async function submitAnswer(answer: number | null) {
     if (!run || !question || !run.assessment_source || !run.assessment_id || busy) return;
@@ -301,11 +262,10 @@ export function Mentor() {
     }
   }
 
-  const checkTitle = reviewQuestion ? "Answer review" : needsReflection ? "Reflect before the retry" : activeProgress?.complete ? "Check results"
+  const checkTitle = reviewQuestion ? "Answer review" : activeProgress?.complete ? "Check results"
     : question?.id === "practice" ? "Practice" : question?.id === "reassessment" ? "Reassessment" : "Readiness check";
   const stage = reviewQuestion === "practice" || (!reviewQuestion && question?.id === "practice") ? 1
-    : reviewQuestion === "reassessment" || (!needsReflection && question?.id === "reassessment") ? 3
-    : needsReflection ? 2 : activeProgress?.complete ? 4 : 0;
+    : reviewQuestion === "reassessment" || question?.id === "reassessment" ? 2 : 0;
   const map = (
     <SkillMap run={run} selected={selectedIndex} busy={busy} compact={Boolean(run.review_topic)} onSelect={(index) => {
       setSelectedSkill(index);
@@ -317,7 +277,7 @@ export function Mentor() {
 
   return (
     <section>
-      <header className="mb-6 flex flex-wrap items-end justify-between gap-3 border-b border-white/25 pb-5 sm:mb-8">
+      <header className="arena-workspace-header mb-6 flex flex-wrap items-end justify-between gap-3 px-4 py-4 sm:mb-8 sm:px-6 sm:py-5">
         <div className="min-w-0">
           <p className="arena-muted mb-2 text-sm font-semibold">Preparing for</p>
           <h1 ref={goalHeading} tabIndex={-1} className="arena-title break-words text-4xl sm:text-6xl">{run.subject}</h1>
@@ -333,13 +293,19 @@ export function Mentor() {
       {!run.review_topic && map}
       <div className={`mt-5 grid items-start gap-5 ${run.review_topic ? "lg:grid-cols-[21rem_minmax(0,1fr)]" : ""}`}>
         <div className={`arena-sheet min-w-0 px-5 py-7 sm:px-9 sm:py-9 ${run.review_topic ? "lg:col-start-2 lg:row-start-1" : ""}`}>
-          {busy && !question && <p className="mb-4 text-muted" role="status">Updating your study plan…</p>}
+          {preparingCheck ? (
+            <div className="mb-4 rounded-xl bg-primary-soft px-4 py-3" role="status">
+              <p className="font-semibold text-primary">Preparing and verifying your questions…</p>
+              <div aria-hidden="true" className="mt-2 h-1 overflow-hidden rounded-full bg-white">
+                <div className="indeterminate-bar h-full w-1/4 rounded-full bg-primary" />
+              </div>
+            </div>
+          ) : busy && !question && <p className="mb-4 text-muted" role="status">Updating your study plan…</p>}
           {error && <p className="mb-4 rounded-lg bg-danger-bg p-3 text-danger-fg" role="alert">{error}</p>}
           {material && (
             <section className="mb-6 rounded-2xl border border-line bg-bg p-4">
               <h2 className={h2}>{material.title}</h2>
               <p className="mt-2 text-sm text-muted">PDF analysis · {material.analysis_source}</p>
-              {material.analyzed_pages && <p className="mt-2 text-sm">Selected pages {material.analyzed_pages.join(", ")} of {material.page_count}</p>}
               <ul className="mt-2 list-disc pl-5 text-sm">
                 {material.concepts.map((concept) => <li key={concept.id}>{concept.label.en}</li>)}
               </ul>
@@ -353,10 +319,9 @@ export function Mentor() {
               <h2 id="mentor-check" ref={checkHeading} tabIndex={-1} className="arena-title text-3xl sm:text-4xl">{checkTitle}</h2>
               <p className="mt-2 break-words text-muted">{run.review_topic}</p>
               {!activeProgress?.complete && (
-                <ol aria-label="Skill check stages" className="mt-4 flex flex-wrap gap-x-3 gap-y-1 border-b border-line pb-3 text-xs font-semibold">
-                  {["Check", "Practice", "Reflect", "Reassess"].map((label, index) => (
-                    <li key={label} aria-current={stage === index ? "step" : undefined}
-                      className={stage === index ? "rounded-full bg-primary-soft px-2 py-1 text-primary" : "px-2 py-1 text-muted"}>{label}</li>
+                <ol aria-label="Skill check stages" className="arena-stages mt-5 mb-6 max-w-lg">
+                  {["Check", "Practice", "Reassess"].map((label, index) => (
+                    <li key={label} aria-current={stage === index ? "step" : undefined} data-reached={index <= stage}>{label}</li>
                   ))}
                 </ol>
               )}
@@ -376,7 +341,7 @@ export function Mentor() {
                   <button type="button" disabled={!reviewed && !feedbackError} className={"arena-action mt-5 " + btnPrimary} onClick={() => {
                     setReviewQuestion(null);
                     focusCheck();
-                  }}>{question?.id === "reassessment" ? "Continue to reflection" : question ? "Continue" : "See check results"}</button>
+                  }}>{question?.id === "reassessment" ? "Try a fresh question" : question ? "Continue" : "See check results"}</button>
                 </div>
               )}
 
@@ -401,28 +366,7 @@ export function Mentor() {
                 </details>
               )}
 
-              {!reviewQuestion && needsReflection && (
-                feedbackError ? (
-                  <div className="mt-5">
-                    <p role="alert" className="text-danger-fg">{feedbackError}</p>
-                    <button type="button" className="min-h-11 font-semibold text-primary underline"
-                      onClick={() => setFeedbackRetry((value) => value + 1)}>Retry loading reflection</button>
-                  </div>
-                ) : feedbackData ? (
-                  <form onSubmit={(event) => void submitReflection(event)} className="mt-5 max-w-2xl rounded-2xl border border-line bg-bg p-4 sm:p-6">
-                    <label htmlFor="mentor-reflection" className="block text-lg font-semibold">What will you do differently on the next question?</label>
-                    <p className="mt-1 text-sm text-muted">A sentence about the rule or approach you’ll use is enough.</p>
-                    <textarea id="mentor-reflection" value={reflection} onChange={(event) => setReflection(event.target.value)}
-                      rows={3} maxLength={500} required disabled={busy} className={"mt-3 " + field} />
-                    {reflectionError && <p role="alert" className="mt-2 text-danger-fg">{reflectionError}</p>}
-                    <button type="submit" disabled={busy || !reflection.trim()} className={"arena-action mt-4 " + btnPrimary}>
-                      {busy ? "Saving reflection…" : "Save and unlock fresh question"}
-                    </button>
-                  </form>
-                ) : <p role="status" className="mt-5 text-muted">Loading the reflection step…</p>
-              )}
-
-              {!reviewQuestion && question && !needsReflection && (
+              {!reviewQuestion && question && (
                 <form key={question.id} className="arena-question mt-6 max-w-2xl" onSubmit={(event) => {
                   event.preventDefault();
                   if (choice !== null) void submitAnswer(choice);
@@ -484,7 +428,7 @@ export function Mentor() {
                     <p className="mt-1 max-w-prose text-muted">{prerequisite.reason}</p>
                     <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
                       {(!progress.has_check || (run.materials[index] && progress.can_generate)) && (
-                        <button type="button" className={"arena-action " + btnPrimary} disabled={busy} onClick={() => startCheck(index)}>
+                        <button type="button" className={"arena-action " + btnPrimary} disabled={busy} onClick={() => void startCheck(index)}>
                           {run.materials[index] ? "Start check from PDF" : "Start check without a PDF"}
                         </button>
                       )}
@@ -511,11 +455,6 @@ export function Mentor() {
 
         {run.review_topic && <aside aria-label="Study plan" className="min-w-0 lg:col-start-1 lg:row-start-1">{map}</aside>}
       </div>
-      <details className="arena-sheet mt-5 p-4 sm:p-6" open={graphOpen}
-        onToggle={(event) => setGraphOpen(event.currentTarget.open)}>
-        <summary className="cursor-pointer font-semibold text-primary">View dependency graph</summary>
-        {graphOpen && <MentorGraph run={run} />}
-      </details>
     </section>
   );
 }

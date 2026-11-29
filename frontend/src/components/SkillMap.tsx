@@ -28,8 +28,7 @@ export function SkillMap({ run, selected, compact, busy, onSelect }: Props) {
             <span key={subject} data-complete={run.progress[index].complete} data-state={run.progress[index].state} />
           ))}
         </div>
-        <p className="arena-muted mt-4 text-sm">Choose a skill to explore or check.</p>
-        <ol className="skill-route">
+        <ul className="skill-route">
           {run.prerequisites.map(({ subject }, index) => {
             const progress = run.progress[index];
             const state = progress.state;
@@ -48,7 +47,7 @@ export function SkillMap({ run, selected, compact, busy, onSelect }: Props) {
               </li>
             );
           })}
-        </ol>
+        </ul>
         <p className="skill-destination"><span>Course goal</span> <strong>{run.subject}</strong></p>
       </div>
     </section>

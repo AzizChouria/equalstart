@@ -139,7 +139,7 @@ skill that the transfer question later applies. The API returns the course excer
 question with choices. Answer keys remain server-side. Learners see results after both checks,
 followed by practice and a fresh transfer question when either initial check needs practice.
 For new AI checks, an independent solver receives each question and its choices without the
-draft key. A sustained disagreement or ambiguous answer triggers one fresh draft. If no draft
+draft key. A disagreement or ambiguous answer triggers up to two simpler drafts. If no draft
 passes verification, creation returns a retryable 503 `mentor_unavailable` before saving.
 One check per prerequisite can be saved in each plan. `select` resumes a saved
 check by prerequisite index. `progress` reports every prerequisite's sampled status, next
@@ -152,9 +152,9 @@ Started checks retain their original question sequences.
 
 The feedback endpoint returns only submitted answers, with a true, false, or
 unanswered result, the correct choice, and a short explanation on new checks.
-It also returns the learner's saved reflection, if any. The study workspace asks
-the learner to save a short reflection after practice before showing the fresh
-question. Submitting the same reflection again is safe.
+It also returns the learner's saved reflection, if any. The mentor workspace
+opens the fresh question directly after practice feedback. Clients can still
+save a reflection before reassessment, and identical submissions are safe.
 When the check uses a PDF, its saved citation is available after the first answer.
 The marked-slide endpoint checks the original PDF hash and saved excerpt before
 highlighting matching text on the page. If it cannot place the highlight, the

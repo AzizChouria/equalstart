@@ -19,7 +19,7 @@ The study workspace opens with a free-entry course field and optional syllabus. 
 
 The mentor uses a quiz arena with animated answer tiles and a short celebration when the grader confirms a correct answer. Checkpoints animate when recorded evidence changes the skill map. The experience respects the learner’s reduced-motion preference.
 
-The playable skill map lets learners choose which prerequisite to explore. Checkpoints animate when evidence changes their state. After practice, learners save a reflection before seeing a fresh question. The map shows checks completed and skills demonstrated as separate counts.
+The skill map is the mentor's single view for choosing prerequisites and following progress. After practice feedback, learners go straight to a fresh question. PDF summaries show key topics and answer reviews retain supporting slide citations.
 
 ### Next delivery sequence
 
