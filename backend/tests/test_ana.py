@@ -19,12 +19,15 @@ class Model:
 
     def __init__(self):
         self.intents, self.down, self.sleep, self.calls, self.texts = [], False, 0.0, [], []
+        self.cannot_build = set()
 
     def install(self, monkeypatch):
         script = self
 
         def call(self, role, messages, mode, result_type, session_id, *, mock=None, schema=None, validate=None, image=None):
             script.calls.append((role, result_type.__name__))
+            if role == "readiness_mentor" and result_type is not MentorPlan and messages["prerequisite"] in script.cannot_build:
+                raise LLMUnavailable("no draft")
             if role == "readiness_mentor" and result_type is not MentorPlan:  # the mentor builds a check
                 names = ["foundation", "transfer", "practice", "reassessment"]
                 if result_type is MentorBridgeDraft:
@@ -310,9 +313,9 @@ def test_provider_failure_ana_says_so_and_offers_steps_that_need_no_model(world)
     assert actions(opening, "show_chips")                                    # buttons still work
     response = chip(client, sid, "goal", "Java")                              # workers do not need ana_chat
     assert response["stage"] == "show_prerequisites" and actions(response, "show_prerequisites")
-    assert ana_module.TROUBLE in response["messages"][0]["text_md"]
+    assert ana_module.TROUBLE in response["messages"][-1]["text_md"]
     typed = say(client, sid, message="continue please")                      # free text cannot be parsed without the model
-    assert typed["stage"] == "show_prerequisites" and ana_module.TROUBLE in typed["messages"][0]["text_md"]
+    assert typed["stage"] == "show_prerequisites" and ana_module.TROUBLE in typed["messages"][-1]["text_md"]
     assert chip(client, sid, "continue")["stage"] == "intake_background"      # the chip still moves on
 
 
@@ -364,3 +367,77 @@ def test_cost_endpoint_accepts_the_ana_chat_role(world):
     response = client.get("/api/cost")
     assert response.status_code == 200
     assert "ana_chat" in str(response.json())
+
+
+def test_chips_and_answers_become_user_messages_and_survive_a_reload(world):
+    client, model, database = world
+    sid = say(client)["session_id"]
+    response = chip(client, sid, "goal", "Java")
+    assert [m["role"] for m in response["messages"]] == ["user", "ana"] and response["messages"][0]["text_md"] == "Java"
+    chip(client, sid, "continue")
+    chip(client, sid, "prior_languages", "Pascal")
+    history = client.get(f"/api/chat/{sid}").json()["messages"]
+    assert [m["text_md"] for m in history if m["role"] == "user"] == ["Java", "Looks right", "Pascal"]
+
+
+def test_confidence_and_pdfs_are_one_card_and_one_turn_each(world):
+    client, model, _ = world
+    sid = walk_to_prerequisites(client, model)
+    for slot, value in (("prior_languages", "Python"), ("spoken_languages", "English"), ("explanation_language", "en")):
+        response = chip(client, sid, slot, value)
+    card = actions(response, "show_chips")[0]
+    assert [g["id"] for g in card["groups"]] == ["p0", "p1", "p2"] and card["submit"]["chip"] == "confidence_all"
+    refused = say(client, sid, event={"type": "chip_selected", "chip": "confidence_all", "value": "p0:3,p1:2"}, expect=400)
+    assert refused["error"] == "bad_request"                                            # every prerequisite must be rated
+    response = say(client, sid, event={"type": "chip_selected", "chip": "confidence_all", "value": "p0:3,p1:2,p2:4"})
+    assert response["stage"] == "request_material" and response["messages"][0]["text_md"].startswith("Confidence:")
+    upload = actions(response, "request_upload")[0]
+    assert [slot["prerequisite_id"] for slot in upload["slots"]] == ["p0", "p1", "p2"]
+    response = say(client, sid, event={"type": "chip_selected", "chip": "materials", "value": "p1:demo"})   # one turn
+    assert response["stage"] == "check" and "PDF added for" in response["messages"][0]["text_md"]
+
+
+def test_no_check_for_a_prerequisite_is_said_and_the_other_one_is_named(world):
+    client, model, _ = world
+    model.cannot_build = {"Programming fundamentals"}     # the bridge prerequisite, which has the lowest confidence
+    sid, response = bridge_session(client, model, pdf=False)
+    assert response["stage"] == "check"
+    facts = model.texts[-1]["facts"]
+    assert facts["check_unavailable"] == ["Programming fundamentals"] and facts["check_instead"] in {"Problem solving", "Discrete mathematics"}
+    draft = model.texts[-1]["draft"]
+    assert "I could not build a check for Programming fundamentals" in draft and facts["check_instead"] in draft
+
+
+def test_no_correct_or_wrong_during_a_check_and_the_finding_names_the_prerequisite(world):
+    client, model, _ = world
+    sid, response = bridge_session(client, model)
+    qid = answer_mentor(client, response, 1)
+    response = say(client, sid, event={"type": "answer_graded", "question_id": qid})
+    assert model.texts[-1]["draft"].startswith("Answer saved. ")
+    assert "correct" not in model.texts[-1]["facts"] and "check_results" not in model.texts[-1]["facts"]
+    response = play(client, sid, {"terminology": 0})
+    finding = actions(response, "show_finding")[0]["finding"]
+    assert finding["label"] == "Programming fundamentals" and finding["topic"]      # the prerequisite, not the goal
+
+
+def test_plan_puts_gaps_first_with_one_short_why_line(world):
+    client, model, _ = world
+    sid, response = bridge_session(client, model)
+    response = play(client, sid, {"terminology": 0})
+    items = actions(chip(client, sid, "continue"), "show_prescription")[0]["roadmap"]["items"]
+    assert items[0]["label"] == "Programming fundamentals" and items[0]["why_md"] == "Your check showed a terminology gap here."
+    assert all(len(i["why_md"]) < 80 and i["builds_on"] == [] for i in items)
+    assert model.texts[-1]["facts"]["finding_stated"] is True
+
+
+def test_reload_restores_the_board_from_the_server(world):
+    client, model, database = world
+    sid, response = bridge_session(client, model)
+    response = play(client, sid, {"terminology": 0})
+    chip(client, sid, "continue")
+    board = TestClient(create_app(database)).get(f"/api/chat/{sid}").json()["board"]
+    assert board["goal"] == "Java" and [p["id"] for p in board["prerequisites"]] == ["p0", "p1", "p2"]
+    assert board["finding"]["gap_type"] == "terminology" and board["roadmap"]["items"] and board["graph"]["target"] == "Java"
+    assert board["question"] is None
+    opening = say(client)["session_id"]
+    assert client.get(f"/api/chat/{opening}").json()["board"]["prerequisites"] == []
