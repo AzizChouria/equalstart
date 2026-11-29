@@ -41,16 +41,16 @@ def test_retention_transfer_and_fresh_check(tmp_path, monkeypatch, target, found
                                                for name in names])
         else:
             assert result_type is (MentorBridgeDraft if probes else MentorCheckDraft)
-            assert set(schema["properties"]["foundation"]["required"]) == {"prompt", "choices", "answer"}
+            assert set(schema["properties"]["questions"]["items"]["required"]) == {"id", "prompt", "choices", "answer"}
             assert "$defs" not in schema
             assert messages["concepts"] == {} and messages["prerequisite"] == subject
             assert "assume no course attendance" in messages["task"]
             result = result_type(source_concept_id="no_material", topic=subject,
                                  target_connection="For model scores.",
                                  lesson="Start with a simple example and work through it in small steps.",
-                                 **{stage: {"prompt": f"A new question generated for {target}: {stage}?",
-                                            "choices": ["One", "Two", "Three"], "answer": key}
-                                    for stage, key in keys.items()})
+                                 questions=[{"id": stage, "prompt": f"A new question generated for {target}: {stage}?",
+                                             "choices": ["One", "Two", "Three"], "answer": key}
+                                            for stage, key in keys.items()])
         validate(result)
         return result
 

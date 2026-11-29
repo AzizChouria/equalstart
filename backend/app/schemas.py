@@ -444,9 +444,22 @@ class MentorCheckDraft(CourseModel):
 
     @model_validator(mode="before")
     @classmethod
-    def unwrap_complete_draft(cls, value):
+    def normalize_questions(cls, value):
+        if not isinstance(value, dict):
+            return value
+        questions = value.get("questions")
+        if isinstance(questions, list):
+            stages = set(cls.model_fields) - {"source_concept_id", "topic", "target_connection", "lesson"}
+            normalized = {key: item for key, item in value.items() if key not in stages and key != "questions"}
+            for question in questions:
+                if not isinstance(question, dict) or not isinstance(stage := question.get("id"), str):
+                    raise ValueError("Give every question a stage id.")
+                if stage not in stages or stage in normalized:
+                    raise ValueError("Question stage ids must be known and unique.")
+                normalized[stage] = {key: item for key, item in question.items() if key != "id"}
+            return normalized
         # Some Bedrock responses put the whole tool payload under the first stage.
-        nested = value.get("foundation") if isinstance(value, dict) else None
+        nested = value.get("foundation")
         if isinstance(nested, dict) and {"source_concept_id", "foundation"} <= nested.keys():
             return nested
         return value

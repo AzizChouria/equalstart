@@ -336,9 +336,9 @@ def mentor_routes(database, router):
                      "Choose fresh variable names, values and operations across questions.")
         task += (
             " Return ONE object with only these top-level fields: source_concept_id, topic, target_connection, "
-            f"lesson, {', '.join(stages)}. Every listed stage is required, even for unrelated material. "
-            "Put each question at its own top-level stage key, using an object with prompt (a sentence), "
-            "choices (three strings), and answer (0, 1 or 2). Do not nest the draft under any stage key. "
+            f"lesson and questions. questions is an array with exactly {len(stages)} entries. "
+            f"Include one entry per stage id: {', '.join(stages)}. Every stage is required. "
+            "Each entry has id, prompt, choices (three strings), and answer (0, 1 or 2). "
             "Keep target_connection to one sentence, "
             "ideally under 250 characters, and lesson to a short paragraph, ideally under 600 characters."
         )
@@ -357,10 +357,16 @@ def mentor_routes(database, router):
         draft_type = MentorBridgeDraft if bridge else MentorCheckDraft
         schema = draft_type.model_json_schema()
         schema["additionalProperties"] = False
-        # The Bedrock tool should see each stage's fields directly.
+        # A single array gives the tool one repeatable question shape for every stage.
         question_schema = schema.pop("$defs")["MentorQuestionDraft"]
+        question_schema["properties"]["id"] = {"type": "string", "enum": list(stages)}
+        question_schema["required"].insert(0, "id")
         for stage in stages:
-            schema["properties"][stage] = question_schema
+            del schema["properties"][stage]
+        schema["properties"]["questions"] = {
+            "type": "array", "items": question_schema, "minItems": len(stages), "maxItems": len(stages),
+        }
+        schema["required"] = [key for key in schema["required"] if key not in stages] + ["questions"]
         try:
             draft = router.call("readiness_mentor", {"task": task, "target": run["subject"],
                                 "prerequisite": prerequisite["subject"], "prerequisite_reason": prerequisite["reason"],
