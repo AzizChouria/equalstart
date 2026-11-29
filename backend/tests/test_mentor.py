@@ -25,14 +25,18 @@ def test_retention_transfer_and_fresh_check(tmp_path, monkeypatch, target, found
     keys = {"foundation": 1 if probes else 0, "transfer": 2, "practice": 0, "reassessment": 1}
     if probes:
         keys.update(notation=2, terminology=0)
+    positions = iter(keys.values())
+    monkeypatch.setattr("app.schemas.randbelow", lambda _: next(positions))
 
     def provide(self, role, messages, mode, result_type, session_id, *, validate=None, schema=None):
         if result_type is QuizSolutions:
             assert role == "quiz_solver"
             assert {question["id"] for question in messages["questions"]} == keys.keys()
             assert all(set(question) == {"id", "prompt", "choices"} for question in messages["questions"])
-            assert all(list(question["choices"]) == ["A", "B", "C"] for question in messages["questions"])
-            result = result_type(solutions=[{"id": stage, "choice": "ABC"[key]} for stage, key in keys.items()])
+            assert all(question["choices"] == ["One", "Two", "Three"] for question in messages["questions"])
+            result = result_type(solutions=[{"id": stage, "choice": ["One", "Two", "Three"][key],
+                                             "explanation": "The result follows the rule used in this question."}
+                                            for stage, key in keys.items()])
             validate(result)
             return result
         assert role == "readiness_mentor" and messages["target"] == target
@@ -42,16 +46,22 @@ def test_retention_transfer_and_fresh_check(tmp_path, monkeypatch, target, found
                                                for name in names])
         else:
             assert result_type is (MentorBridgeDraft if probes else MentorCheckDraft)
-            assert set(schema["properties"]["questions"]["items"]["required"]) == {"id", "prompt", "choices", "answer"}
+            assert set(schema["properties"]["questions"]["items"]["required"]) == {
+                "id", "prompt", "correct_answer", "distractor_1", "distractor_2"
+            }
             assert "$defs" not in schema
             assert messages["concepts"] == {} and messages["prerequisite"] == subject
             assert "assume no course attendance" in messages["task"]
+            questions = []
+            for stage, key in keys.items():
+                options = ["One", "Two", "Three"]
+                correct = options.pop(key)
+                questions.append({"id": stage, "prompt": f"A new question generated for {target}: {stage}?",
+                                  "correct_answer": correct, "distractor_1": options[0], "distractor_2": options[1]})
             result = result_type(source_concept_id="no_material", topic=subject,
                                  target_connection="For model scores.",
                                  lesson="Start with a simple example and work through it in small steps.",
-                                 questions=[{"id": stage, "prompt": f"A new question generated for {target}: {stage}?",
-                                             "choices": {"A": "One", "B": "Two", "C": "Three"}, "answer": "ABC"[key]}
-                                            for stage, key in keys.items()])
+                                 questions=questions)
         validate(result)
         return result
 
@@ -71,6 +81,10 @@ def test_retention_transfer_and_fresh_check(tmp_path, monkeypatch, target, found
     assert plan["question"]["language"] == ("fr" if probes else "en")
     assert plan["target_connection"] is None
     assert set(plan["question"]) == {"id", "prompt", "choices", "language"}
+    feedback_url = url + "/feedback?assessment_id=" + plan["assessment_id"]
+    assert client.get(feedback_url).raise_for_status().json()["answers"] == []
+    reflection = {"assessment_id": plan["assessment_id"], "text": "I will apply the rule to the new example before choosing."}
+    assert client.post(url + "/reflection", json=reflection).status_code == 409
 
     def answer(stage, choice):
         return client.post(url + "/answer", json={"question_id": stage, "choice": choice,
@@ -80,6 +94,13 @@ def test_retention_transfer_and_fresh_check(tmp_path, monkeypatch, target, found
     response = answer("foundation", foundation).raise_for_status().json()
     assert response["evidence"] == []
     assert response["target_connection"] is None
+    feedback = client.get(feedback_url).raise_for_status().json()
+    assert feedback["source"] is None
+    assert [entry["question_id"] for entry in feedback["answers"]] == ["foundation"]
+    graded = feedback["answers"][0]
+    assert graded["correct"] is (None if foundation is None else foundation == keys["foundation"])
+    assert graded["correct_answer"] == ["One", "Two", "Three"][keys["foundation"]]
+    assert graded["explanation"] == "The result follows the rule used in this question."
     assert answer("foundation", foundation).json() == response
     assert answer("foundation", 2).status_code == 409
     for stage, choice in probes:
@@ -94,6 +115,9 @@ def test_retention_transfer_and_fresh_check(tmp_path, monkeypatch, target, found
     assert [record["question_id"] for record in response["evidence"]] == ["foundation", *(stage for stage, _ in probes), "transfer"]
     response = answer("practice", 0).raise_for_status().json()
     assert response["question"]["id"] == "reassessment"
+    assert client.post(url + "/reflection", json=reflection).raise_for_status().json() == reflection
+    assert client.post(url + "/reflection", json=reflection).raise_for_status().json() == reflection
+    assert TestClient(create_app(database)).get(feedback_url).json()["reflection"] == reflection["text"]
     done = answer("reassessment", 1).raise_for_status().json()
     assert done["question"] is None and done["evidence"][-1]["correct"] is True
     assert done["progress"]["1"]["complete"] is True
@@ -122,12 +146,17 @@ def test_generated_plan_checks_material_and_preserves_verified_excerpt(tmp_path,
     client = TestClient(create_app(database))
     seed_course(database)
     calls = []
-    solver_choice = "B"
+    solver_choice = "Two"
 
     def provide(self, role, messages, mode, result_type, session_id, *, validate=None, schema=None):
         calls.append(result_type)
         if result_type is QuizSolutions:
-            result = result_type(solutions=[{"id": q["id"], "choice": solver_choice} for q in messages["questions"]])
+            stages = [q["id"] for q in messages["questions"]]
+            assert schema["required"] == stages
+            assert all(node["required"] == ["explanation", "choice"] for node in schema["properties"].values())
+            result = result_type.model_validate({
+                stage: {"choice": solver_choice, "explanation": "Apply the assignment rule."} for stage in stages
+            })
             try:
                 validate(result)
             except ValueError as exc:
@@ -173,6 +202,7 @@ def test_generated_plan_checks_material_and_preserves_verified_excerpt(tmp_path,
                                                    "assessment_source": "ai"}).raise_for_status().json()
     assert result["assessment_evidence"]["source_slide"] == 23
     assert result["assessment_evidence"]["excerpt"] == "Zuweisung"
+    assert client.get(url + "/feedback", params={"assessment_id": ready["assessment_id"]}).json()["source"] == result["assessment_evidence"]
     assert result["target_connection"] == "Tracking assignments helps you debug changes in program state."
     assert result["question"] is None and result["lesson"] is None
     assert result["progress"]["0"]["state"] == "demonstrated"
@@ -189,10 +219,10 @@ def test_generated_plan_checks_material_and_preserves_verified_excerpt(tmp_path,
     assert resumed["question"]["id"] == "transfer"
 
     before = client.post(url + "/material", json={"prerequisite_index": 2, "course_id": "demo"}).raise_for_status().json()
-    solver_choice = "ambiguous"
+    solver_choice = "__ambiguous__"
     rejected = client.post(url + "/check", json={"prerequisite_index": 2})
     assert rejected.status_code == 503 and rejected.json()["error"] == "mentor_unavailable"
-    assert calls[-4:] == [MentorCheckDraft, QuizSolutions, MentorCheckDraft, QuizSolutions]
+    assert calls[-6:] == [MentorCheckDraft, QuizSolutions] * 3
     assert client.get(url).json() == before
 
     def unavailable(*args, **kwargs):

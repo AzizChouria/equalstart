@@ -98,8 +98,9 @@ class Model:
                                     **{n: question(n) for n in names})
                 validate(draft)
                 return draft
-            if role == "quiz_solver":  # the independent solver: every drafted answer is index 1, i.e. "B"
-                solutions = result_type(solutions=[{"id": q["id"], "choice": "B"} for q in messages["questions"]])
+            if role == "quiz_solver":  # the independent solver: every drafted answer is the second choice, as full text
+                solutions = result_type(solutions=[{"id": q["id"], "choice": q["choices"][1], "explanation": "It follows the rule."}
+                                                   for q in messages["questions"]])
                 validate(solutions)
                 return solutions
             if role == "readiness_mentor":

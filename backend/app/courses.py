@@ -6,6 +6,7 @@ import re
 import threading
 from collections import Counter
 from datetime import datetime, timezone
+from difflib import SequenceMatcher
 from graphlib import TopologicalSorter, CycleError
 from math import fsum, log
 from typing import Annotated
@@ -16,6 +17,7 @@ import pymupdf
 from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import Field, StringConstraints
 from starlette.concurrency import run_in_threadpool
+from starlette.responses import Response
 
 from . import db
 from .course_schemas import CourseAnalysis, CourseConcept, CourseResponse
@@ -61,6 +63,51 @@ def error(status, code, message):
 
 def normalize(text):
     return " ".join(text.split())
+
+
+async def read_pdf_form(request, byte_limit, fields=()):
+    body = bytearray()
+    async for chunk in request.stream():
+        if len(body) + len(chunk) > byte_limit + 65536:
+            raise error(413, "pdf_too_large", f"Upload exceeds {byte_limit // (1024 * 1024)} MiB.")
+        body.extend(chunk)
+
+    async def receive():
+        return {"type": "http.request", "body": bytes(body), "more_body": False}
+
+    bounded = Request(request.scope, receive)
+    async with bounded.form(max_files=1, max_fields=len(fields)) as form:
+        if (len(form.multi_items()) != len(fields) + 1 or set(form) != {"pdf", *fields}
+                or not hasattr(form["pdf"], "read") or any(not isinstance(form[key], str) for key in fields)):
+            raise error(422, "pdf_invalid", "Provide the required PDF and citation fields.")
+        data = await form["pdf"].read(byte_limit + 1)
+        if len(data) > byte_limit:
+            raise error(413, "pdf_too_large", f"Upload exceeds {byte_limit // (1024 * 1024)} MiB.")
+        return data, {key: form[key] for key in fields}
+
+
+def mark_slide(data, course, page_number, excerpt):
+    if not any(item.pdf_page == page_number and item.excerpt == excerpt
+               for concept in course.concepts for item in concept.evidence):
+        raise error(404, "source_not_found", "This passage is not a saved citation for the course.")
+    if hashlib.sha256(data).hexdigest() != course.document_sha256:
+        raise error(422, "source_mismatch", "The PDF does not match the saved course material.")
+    with pymupdf.open(stream=data, filetype="pdf") as document:
+        page = document[page_number - 1]
+        matches = page.search_for(normalize(excerpt), quads=True)
+        if not matches:
+            # Saved excerpts follow reading order and can span separate PDF text blocks.
+            words = page.get_text("words", sort=True)
+            tokens = [word[4] for word in words]
+            passage = excerpt.split()
+            match = SequenceMatcher(None, passage, tokens, autojunk=False).find_longest_match()
+            if match.size >= min(8, len(passage)):
+                matches = [pymupdf.Rect(word[:4]) for word in words[match.b:match.b + match.size]]
+        if not matches:
+            raise error(422, "source_unmarked", "The saved excerpt could not be located on the rendered slide.")
+        page.add_highlight_annot(matches)
+        scale = min(2, 1500 / max(page.rect.width, page.rect.height, 1))
+        return page.get_pixmap(matrix=pymupdf.Matrix(scale, scale)).tobytes("png")
 
 
 def index_evidence(pages):
@@ -233,6 +280,13 @@ def course_routes(database, router: Router):
     def get_course(course_id: str):
         return stored(course_id)
 
+    @api.post("/api/courses/{course_id}/marked-slide", response_class=Response)
+    async def highlighted_slide(course_id: str, request: Request, page: int = Query(ge=1)):
+        course = await run_in_threadpool(stored, course_id)
+        data, fields = await read_pdf_form(request, MAX_MENTOR_BYTES, ("excerpt",))
+        marked = await run_in_threadpool(mark_slide, data, course, page, fields["excerpt"])
+        return Response(content=marked, media_type="image/png", headers={"Cache-Control": "private, no-store"})
+
     def analyze(data, use_cached, focus, search_terms):
         pages = extract_pdf(data, focused=bool(focus))
         digest = hashlib.sha256(data).hexdigest()
@@ -332,18 +386,7 @@ def course_routes(database, router: Router):
             raise error(422, "pdf_invalid_focus", "Choose both a target course and a prerequisite.")
         focus = {"target": target, "prerequisite": prerequisite, "reason": reason} if target else None
         byte_limit = MAX_MENTOR_BYTES if focus else MAX_BYTES
-        body = bytearray()
-        async for chunk in request.stream():
-            body.extend(chunk)
-            if len(body) > byte_limit + 65536:
-                raise error(413, "pdf_too_large", f"Upload exceeds {byte_limit // (1024 * 1024)} MiB.")
-        async def receive():
-            return {"type": "http.request", "body": bytes(body), "more_body": False}
-        bounded = Request(request.scope, receive)
-        async with bounded.form(max_files=1, max_fields=0) as form:
-            if len(form.multi_items()) != 1 or "pdf" not in form or not hasattr(form["pdf"], "read"):
-                raise error(422, "pdf_invalid", "Provide one file in multipart field 'pdf'.")
-            data = await form["pdf"].read()
+        data, _ = await read_pdf_form(request, byte_limit)
         return await run_in_threadpool(analyze, data, use_cached, focus, search_term)
 
     return api

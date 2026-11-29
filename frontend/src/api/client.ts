@@ -3,7 +3,7 @@
 // except the UI that must *show* the "Demo fixtures" badge (reads `usingFixtures`).
 import type { CourseQuestion, CourseResponse, CourseSubmission, CreateStudent, DiagnosticResult, ModuleAttemptResult, ModuleResponse, NextQuestionResponse, PrioritiesResponse, ProgressResponse, ReassessmentResult, ReflectionRequest, ReflectionResult, StudentResponse } from "./course-types";
 import type { AnaRequest, ErrorResponse } from "./types";
-import type { CourseFocus, MentorQuestionId, MentorRun } from "./course-types";
+import type { CourseFocus, MentorFeedback, MentorQuestionId, MentorRun, PageEvidence } from "./course-types";
 import { FIXTURE_COURSE } from "./fixtures/course";
 import { fixtureAnswer, fixtureCreateStudent, fixtureGetStudent, fixtureNext, fixturePriorities } from "./fixtures/diagnostic";
 import { fixtureAttempt, fixtureCreateModule, fixtureGetModule, fixtureProgress, fixtureReassess, fixtureReflection } from "./fixtures/learning";
@@ -26,14 +26,18 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+async function checkedResponse(path: string, init?: RequestInit): Promise<Response> {
   const res = await fetch(`${BASE}${path}`, init);
   if (!res.ok) {
     let body: Partial<ErrorResponse> = {};
     try { body = await res.json(); } catch { /* non-JSON error body */ }
     throw new ApiError(res.status, body);
   }
-  return (await res.json()) as T;
+  return res;
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  return (await (await checkedResponse(path, init)).json()) as T;
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -41,6 +45,17 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 export const createMentorRun = (subject: string, syllabus_course_id?: string, background?: "fr_pascal") =>
   request<MentorRun>("/mentor", json({ subject, syllabus_course_id, background }));
 export const getMentorRun = (id: string) => request<MentorRun>(`/mentor/${encodeURIComponent(id)}`);
+export const getMentorFeedback = (id: string, assessmentId: string, signal?: AbortSignal) =>
+  request<MentorFeedback>(`/mentor/${encodeURIComponent(id)}/feedback?assessment_id=${encodeURIComponent(assessmentId)}`, { signal });
+
+export async function getMarkedSlide(courseId: string, evidence: PageEvidence, pdf: Blob): Promise<Blob> {
+  const form = new FormData();
+  form.set("pdf", pdf, "course.pdf");
+  form.set("excerpt", evidence.excerpt);
+  const response = await checkedResponse(`/courses/${encodeURIComponent(courseId)}/marked-slide?page=${evidence.pdf_page}`,
+    { method: "POST", body: form });
+  return response.blob();
+}
 export const answerMentorQuestion = (id: string, question_id: MentorQuestionId, choice: number | null,
   assessment_source: "reviewed" | "ai", assessment_id: string) =>
   request<MentorRun>(`/mentor/${encodeURIComponent(id)}/answer`, json({ question_id, choice, assessment_source, assessment_id }));
