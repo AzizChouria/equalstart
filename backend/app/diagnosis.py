@@ -209,7 +209,8 @@ def present(result: dict, facts: dict) -> str:
         for item in items:
             answer = " ".join(answers[item["ref"]][0]["student_answer"].split())
             answer = answer if len(answer) <= 90 else answer[:89] + "…"
-            lines.append(f"• {item['text']} ({say(language, 'your_answer', answer=answer.replace('*', '').replace('`', ''))})")
+            # Only ** is bold in the chat. A single * is a multiplication, and a quote must stay as the student saw it.
+            lines.append(f"• {item['text']} ({say(language, 'your_answer', answer=answer.replace('**', '').replace('`', ''))})")
         return lines
 
     parts = []

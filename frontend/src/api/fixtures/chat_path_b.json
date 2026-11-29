@@ -2,12 +2,12 @@
  "_label": "FIXTURE — not real analysis: a recorded conversation, replayed in order",
  "turns": [
   {
-   "session_id": "ana_d1c97b5b3e224a1882f1027cccdb1768",
+   "session_id": "ana_0ad3ff4c2e314580ba5f9eae8526e481",
    "stage": "intake_goal",
    "messages": [
     {
      "role": "ana",
-     "text_md": "Hi, I'm Ana, and I'm glad you're here. What would you like to learn?"
+     "text_md": "Welcome! I'm Ana, your study mentor. What would you like to learn?"
     }
    ],
    "ui_actions": [
@@ -32,7 +32,7 @@
    "language": "en"
   },
   {
-   "session_id": "ana_d1c97b5b3e224a1882f1027cccdb1768",
+   "session_id": "ana_0ad3ff4c2e314580ba5f9eae8526e481",
    "stage": "show_prerequisites",
    "messages": [
     {
@@ -41,7 +41,7 @@
     },
     {
      "role": "ana",
-     "text_md": "Here are the prerequisites that usually help before Java: **Programming fundamentals**, **Discrete mathematics**, and **Computer architecture basics**. Does this look right to you?"
+     "text_md": "Here is what usually helps before Java: **Programming fundamentals**, **Discrete mathematics**, and **Computer literacy and command line**. Does this look right to you?"
     }
    ],
    "ui_actions": [
@@ -53,17 +53,17 @@
        {
         "id": "p0",
         "subject": "Programming fundamentals",
-        "reason": "Java programs need variables, loops, conditionals and functions; learners must already read and write simple code logic."
+        "reason": "Java courses assume you can read and write variables, loops, conditionals, and functions before learning object-oriented features."
        },
        {
         "id": "p1",
         "subject": "Discrete mathematics",
-        "reason": "Early Java work relies on logic, Boolean conditions, sets and precise reasoning about algorithm correctness."
+        "reason": "Logic, sets, and recursive thinking help learners trace program control flow and reason about correctness in early Java exercises."
        },
        {
         "id": "p2",
-        "subject": "Computer architecture basics",
-        "reason": "Understanding how memory, data types and the call stack work helps explain Java references, primitives and object storage."
+        "subject": "Computer literacy and command line",
+        "reason": "Learners need to use a terminal, file system, and text editor to compile and run Java programs from the first week."
        }
       ]
      }
@@ -89,7 +89,7 @@
    "language": "en"
   },
   {
-   "session_id": "ana_d1c97b5b3e224a1882f1027cccdb1768",
+   "session_id": "ana_0ad3ff4c2e314580ba5f9eae8526e481",
    "stage": "intake_background",
    "messages": [
     {
@@ -98,7 +98,7 @@
     },
     {
      "role": "ana",
-     "text_md": "Thanks, that helps me see where you're starting. Which programming languages do you already know?"
+     "text_md": "Thanks for choosing Java! Before we plan your path, I'd like to know: which programming languages do you already know?"
     }
    ],
    "ui_actions": [
@@ -133,7 +133,7 @@
    "language": "en"
   },
   {
-   "session_id": "ana_d1c97b5b3e224a1882f1027cccdb1768",
+   "session_id": "ana_0ad3ff4c2e314580ba5f9eae8526e481",
    "stage": "intake_background",
    "messages": [
     {
@@ -177,7 +177,7 @@
    "language": "en"
   },
   {
-   "session_id": "ana_d1c97b5b3e224a1882f1027cccdb1768",
+   "session_id": "ana_0ad3ff4c2e314580ba5f9eae8526e481",
    "stage": "intake_background",
    "messages": [
     {
@@ -186,7 +186,7 @@
     },
     {
      "role": "ana",
-     "text_md": "Since you know Pascal and speak French, I added a bridge from Pascal to Java to your plan. In which language should I explain things?"
+     "text_md": "I've added a bridge from Pascal to Java to your plan, since you already know Pascal. In which language should I explain things?"
     }
    ],
    "ui_actions": [
@@ -198,17 +198,17 @@
        {
         "id": "p0",
         "subject": "Programming fundamentals",
-        "reason": "Variable tracing matters in Java because learners must follow how values change through assignments, loops, and method calls to predict program behavior."
+        "reason": "Variable tracing matters in Java because values change as statements run, and learners must follow types, scope, and assignments to predict output."
        },
        {
         "id": "p1",
         "subject": "Discrete mathematics",
-        "reason": "Builds logical reasoning, Boolean expressions, and set thinking that Java conditions, loops, and data structures rely on early in the course."
+        "reason": "Logic, sets, and precise reasoning help learners understand Boolean conditions, loops, and how Java expressions evaluate."
        },
        {
         "id": "p2",
         "subject": "Object-oriented programming concepts",
-        "reason": "Java is class-based, so learners need the idea of objects, classes, and methods, which differ from Pascal's record-and-procedure style."
+        "reason": "Java programs are built from classes and objects, so learners need the idea of encapsulation, instances, and methods before the course."
        }
       ]
      }
@@ -244,7 +244,7 @@
    "language": "en"
   },
   {
-   "session_id": "ana_d1c97b5b3e224a1882f1027cccdb1768",
+   "session_id": "ana_0ad3ff4c2e314580ba5f9eae8526e481",
    "stage": "intake_background",
    "messages": [
     {
@@ -253,7 +253,7 @@
     },
     {
      "role": "ana",
-     "text_md": "Tu peux me dire à quel point tu te sens à l'aise avec chaque prérequis, de 1 (pas du tout) à 5 (très) ? Choisis un chiffre par ligne, puis enregistre."
+     "text_md": "À quel point te sens-tu à l'aise avec chaque prérequis, de 1 (pas du tout) à 5 (très) ? Choisis un chiffre par ligne, puis enregistre."
     }
    ],
    "ui_actions": [
@@ -354,7 +354,7 @@
    "language": "fr"
   },
   {
-   "session_id": "ana_d1c97b5b3e224a1882f1027cccdb1768",
+   "session_id": "ana_0ad3ff4c2e314580ba5f9eae8526e481",
    "stage": "request_material",
    "messages": [
     {
@@ -372,23 +372,23 @@
      "payload": {
       "prerequisite_id": "p0",
       "prerequisite": "Programming fundamentals",
-      "reason": "Variable tracing matters in Java because learners must follow how values change through assignments, loops, and method calls to predict program behavior.",
+      "reason": "Variable tracing matters in Java because values change as statements run, and learners must follow types, scope, and assignments to predict output.",
       "optional": true,
       "slots": [
        {
         "prerequisite_id": "p0",
         "prerequisite": "Programming fundamentals",
-        "reason": "Variable tracing matters in Java because learners must follow how values change through assignments, loops, and method calls to predict program behavior."
+        "reason": "Variable tracing matters in Java because values change as statements run, and learners must follow types, scope, and assignments to predict output."
        },
        {
         "prerequisite_id": "p1",
         "prerequisite": "Discrete mathematics",
-        "reason": "Builds logical reasoning, Boolean expressions, and set thinking that Java conditions, loops, and data structures rely on early in the course."
+        "reason": "Logic, sets, and precise reasoning help learners understand Boolean conditions, loops, and how Java expressions evaluate."
        },
        {
         "prerequisite_id": "p2",
         "prerequisite": "Object-oriented programming concepts",
-        "reason": "Java is class-based, so learners need the idea of objects, classes, and methods, which differ from Pascal's record-and-procedure style."
+        "reason": "Java programs are built from classes and objects, so learners need the idea of encapsulation, instances, and methods before the course."
        }
       ]
      }
@@ -409,7 +409,7 @@
    "language": "fr"
   },
   {
-   "session_id": "ana_d1c97b5b3e224a1882f1027cccdb1768",
+   "session_id": "ana_0ad3ff4c2e314580ba5f9eae8526e481",
    "stage": "check",
    "messages": [
     {
@@ -428,19 +428,19 @@
       "source": "mentor",
       "question": {
        "id": "foundation",
-       "prompt": "En Pascal, on exécute : n := 4; n := n * 2; n := n + 1; Quelle est la valeur finale de n ?",
+       "prompt": "En Pascal, on exécute : n := 3; n := n + 4; Quelle est la valeur de n à la fin ?",
        "choices": [
-        "6",
-        "9",
-        "12"
+        "3",
+        "7",
+        "4"
        ],
        "language": "fr"
       },
       "answer": {
        "method": "POST",
-       "path": "/api/mentor/mentor_e9aa14e130b64cd59be11d262b3256e4/answer",
+       "path": "/api/mentor/mentor_0886dd0f65324890a874f28cf409aa61/answer",
        "assessment_source": "ai",
-       "assessment_id": "fa968ce50b01474fa5d2b65a46089b98",
+       "assessment_id": "2e1b329f1e9b48d1a78847af5bafa295",
        "choice_null_means": "I don't know yet"
       }
      }
@@ -449,16 +449,16 @@
    "language": "fr"
   },
   {
-   "session_id": "ana_d1c97b5b3e224a1882f1027cccdb1768",
+   "session_id": "ana_0ad3ff4c2e314580ba5f9eae8526e481",
    "stage": "language_followup",
    "messages": [
     {
      "role": "user",
-     "text_md": "12"
+     "text_md": "4"
     },
     {
      "role": "ana",
-     "text_md": "Réponse enregistrée. Je veux voir si les symboles := et * posent un obstacle quand on les lit seuls, sans contexte. Voici la question 2 sur **Programming fundamentals**. Elle porte sur les mots et la notation, pas sur tes capacités."
+     "text_md": "Réponse enregistrée. Je veux voir si les symboles seuls peuvent poser problème, indépendamment de l'idée qui se cache derrière. Voici la question 2 sur **Programming fundamentals**. Elle porte sur les mots et la notation, pas sur tes capacités."
     }
    ],
    "ui_actions": [
@@ -467,10 +467,10 @@
      "payload": {
       "notes": {
        "subject": "Programming fundamentals",
-       "hypothesis": "Je teste si c'est l'idée d'affectation qui te gêne, plutôt que la notation ou le mot allemand.",
+       "hypothesis": "Je teste si c'est l'idée elle-même (l'affectation) qui te gêne, plutôt que les symboles ou le mot allemand.",
        "confidence": "low",
        "next": "notation",
-       "why": "Je veux voir si les symboles := et * posent un obstacle quand on les lit seuls, sans contexte.",
+       "why": "Je veux voir si les symboles seuls peuvent poser problème, indépendamment de l'idée qui se cache derrière.",
        "differential": [
         {
          "prerequisite_id": "p0",
@@ -481,35 +481,36 @@
          "hypotheses": [
           {
            "id": "concept",
-           "status": "open",
+           "status": null,
            "supports": [],
            "against": [],
            "text": null
           },
           {
            "id": "notation",
-           "status": "open",
+           "status": null,
            "supports": [],
            "against": [],
            "text": null
           },
           {
            "id": "terminology",
-           "status": "open",
+           "status": null,
            "supports": [],
            "against": [],
            "text": null
           },
           {
            "id": "insufficient",
-           "status": "open",
+           "status": null,
            "supports": [],
            "against": [],
            "text": null
           }
          ],
          "answers": {},
-         "contrast": null
+         "contrast": null,
+         "testing": "notation"
         }
        ]
       },
@@ -522,19 +523,19 @@
       "source": "mentor",
       "question": {
        "id": "notation",
-       "prompt": "En Java, quelle ligne affecte la valeur 7 à la variable compteur (déjà déclarée) ?",
+       "prompt": "En Java, quelle instruction range la valeur 10 dans la variable total ?",
        "choices": [
-        "compteur == 7;",
-        "compteur := 7;",
-        "compteur = 7;"
+        "total = 10;",
+        "total == 10;",
+        "10 = total;"
        ],
        "language": "fr"
       },
       "answer": {
        "method": "POST",
-       "path": "/api/mentor/mentor_e9aa14e130b64cd59be11d262b3256e4/answer",
+       "path": "/api/mentor/mentor_0886dd0f65324890a874f28cf409aa61/answer",
        "assessment_source": "ai",
-       "assessment_id": "fa968ce50b01474fa5d2b65a46089b98",
+       "assessment_id": "2e1b329f1e9b48d1a78847af5bafa295",
        "choice_null_means": "I don't know yet"
       }
      }
@@ -543,118 +544,16 @@
    "language": "fr"
   },
   {
-   "session_id": "ana_d1c97b5b3e224a1882f1027cccdb1768",
-   "stage": "check",
-   "messages": [
-    {
-     "role": "user",
-     "text_md": "compteur = 7;"
-    },
-    {
-     "role": "ana",
-     "text_md": "Réponse enregistrée. Je veux voir si tu peux utiliser l'idée de l'affectation dans une nouvelle situation, sans la notation habituelle. Cette question est en allemand exprès, comme à la TUM : je veux voir si le terme allemand est l'obstacle. Voici la question 3 sur **Programming fundamentals**. Prends ton temps."
-    }
-   ],
-   "ui_actions": [
-    {
-     "type": "update_notes",
-     "payload": {
-      "notes": {
-       "subject": "Programming fundamentals",
-       "hypothesis": "Je teste si c'est l'idée de l'affectation qui te gêne, plutôt que la notation ou le mot allemand.",
-       "confidence": "medium",
-       "next": "transfer",
-       "why": "Je veux voir si tu peux utiliser l'idée de l'affectation dans une nouvelle situation, sans la notation habituelle.",
-       "differential": [
-        {
-         "prerequisite_id": "p0",
-         "subject": "Programming fundamentals",
-         "language": "fr",
-         "bridge": true,
-         "finished": false,
-         "hypotheses": [
-          {
-           "id": "concept",
-           "status": "open",
-           "supports": [],
-           "against": [],
-           "text": null
-          },
-          {
-           "id": "notation",
-           "status": "ruled_out",
-           "supports": [],
-           "against": [
-            "notation"
-           ],
-           "text": "Ta bonne réponse sur les symboles Java montre qu'ils ne semblent pas être l'obstacle."
-          },
-          {
-           "id": "terminology",
-           "status": "open",
-           "supports": [],
-           "against": [],
-           "text": null
-          },
-          {
-           "id": "insufficient",
-           "status": "open",
-           "supports": [],
-           "against": [],
-           "text": null
-          }
-         ],
-         "answers": {
-          "notation": {
-           "language": "fr",
-           "result": "right",
-           "student_answer": "compteur = 7;"
-          }
-         },
-         "contrast": null
-        }
-       ]
-      },
-      "open_readings": []
-     }
-    },
-    {
-     "type": "show_question",
-     "payload": {
-      "source": "mentor",
-      "question": {
-       "id": "transfer",
-       "prompt": "Ein Java-Programm enthält: int bestand = 10; bestand = bestand - 4; bestand = bestand * 3; Welchen Wert hat bestand nach diesen Zeilen, und welche Zahl sollte in einer Lagerliste angezeigt werden, wenn der Wert nach der letzten Zuweisung ausgegeben wird?",
-       "choices": [
-        "24",
-        "18",
-        "6"
-       ],
-       "language": "de"
-      },
-      "answer": {
-       "method": "POST",
-       "path": "/api/mentor/mentor_e9aa14e130b64cd59be11d262b3256e4/answer",
-       "assessment_source": "ai",
-       "assessment_id": "fa968ce50b01474fa5d2b65a46089b98",
-       "choice_null_means": "I don't know yet"
-      }
-     }
-    }
-   ],
-   "language": "fr"
-  },
-  {
-   "session_id": "ana_d1c97b5b3e224a1882f1027cccdb1768",
+   "session_id": "ana_0ad3ff4c2e314580ba5f9eae8526e481",
    "stage": "language_followup",
    "messages": [
     {
      "role": "user",
-     "text_md": "6"
+     "text_md": "total = 10;"
     },
     {
      "role": "ana",
-     "text_md": "Réponse enregistrée. Je veux voir si le mot allemand seul peut être un obstacle, indépendamment du calcul à faire. Voici la question 4 sur **Programming fundamentals**. Elle porte sur les mots et la notation, pas sur tes capacités."
+     "text_md": "Réponse enregistrée. Je veux voir si le terme allemand pour cette notion pose un obstacle, indépendamment de la notion elle-même. Cette question est en allemand exprès, comme à la TUM : je veux voir si le terme allemand est l'obstacle. Voici la question 3 sur **Programming fundamentals**. Elle porte sur les mots et la notation, pas sur tes capacités."
     }
    ],
    "ui_actions": [
@@ -663,10 +562,10 @@
      "payload": {
       "notes": {
        "subject": "Programming fundamentals",
-       "hypothesis": "Je continue à recueillir tes réponses sur Programming fundamentals.",
-       "confidence": "low",
+       "hypothesis": "Je teste si c'est le mot allemand qui te gêne, plutôt que l'idée elle-même ou les symboles.",
+       "confidence": "medium",
        "next": "terminology",
-       "why": "Je veux voir si le mot allemand seul peut être un obstacle, indépendamment du calcul à faire.",
+       "why": "Je veux voir si le terme allemand pour cette notion pose un obstacle, indépendamment de la notion elle-même.",
        "differential": [
         {
          "prerequisite_id": "p0",
@@ -677,56 +576,36 @@
          "hypotheses": [
           {
            "id": "concept",
-           "status": "likely",
-           "supports": [
-            "foundation",
-            "transfer"
-           ],
+           "status": null,
+           "supports": [],
            "against": [],
-           "text": "Ta réponse sur l'idée de base en Pascal n'était pas juste, et celle sur une nouvelle situation non plus, donc l'idée semble être l'obstacle."
+           "text": null
           },
           {
            "id": "notation",
-           "status": "ruled_out",
+           "status": null,
            "supports": [],
-           "against": [
-            "notation"
-           ],
-           "text": "Ta bonne réponse sur les symboles Java montre qu'ils ne semblent pas être l'obstacle."
+           "against": [],
+           "text": null
           },
           {
            "id": "terminology",
-           "status": "open",
+           "status": null,
            "supports": [],
            "against": [],
            "text": null
           },
           {
            "id": "insufficient",
-           "status": "open",
+           "status": null,
            "supports": [],
            "against": [],
            "text": null
           }
          ],
-         "answers": {
-          "foundation": {
-           "language": "fr",
-           "result": "not right",
-           "student_answer": "12"
-          },
-          "notation": {
-           "language": "fr",
-           "result": "right",
-           "student_answer": "compteur = 7;"
-          },
-          "transfer": {
-           "language": "de",
-           "result": "not right",
-           "student_answer": "6"
-          }
-         },
-         "contrast": null
+         "answers": {},
+         "contrast": null,
+         "testing": "terminology"
         }
        ]
       },
@@ -739,19 +618,19 @@
       "source": "mentor",
       "question": {
        "id": "terminology",
-       "prompt": "En allemand, comment appelle-t-on l'opération qui donne une valeur à une variable, comme x = 5; en Java ?",
+       "prompt": "Was bedeutet der deutsche Begriff „Zuweisung“ in der Programmierung?",
        "choices": [
-        "Vergleich",
-        "Zuweisung",
-        "Schleife"
+        "Das Vergleichen zweier Werte, um festzustellen, ob sie gleich sind",
+        "Das Speichern eines Wertes in einer Variablen, zum Beispiel x = 5;",
+        "Das Deklarieren eines neuen Programmblocks mit eigenem Gültigkeitsbereich"
        ],
        "language": "de"
       },
       "answer": {
        "method": "POST",
-       "path": "/api/mentor/mentor_e9aa14e130b64cd59be11d262b3256e4/answer",
+       "path": "/api/mentor/mentor_0886dd0f65324890a874f28cf409aa61/answer",
        "assessment_source": "ai",
-       "assessment_id": "fa968ce50b01474fa5d2b65a46089b98",
+       "assessment_id": "2e1b329f1e9b48d1a78847af5bafa295",
        "choice_null_means": "I don't know yet"
       }
      }
@@ -760,12 +639,107 @@
    "language": "fr"
   },
   {
-   "session_id": "ana_d1c97b5b3e224a1882f1027cccdb1768",
+   "session_id": "ana_0ad3ff4c2e314580ba5f9eae8526e481",
    "stage": "check",
    "messages": [
     {
      "role": "user",
-     "text_md": "Zuweisung"
+     "text_md": "Das Speichern eines Wertes in einer Variablen, zum Beispiel x = 5;"
+    },
+    {
+     "role": "ana",
+     "text_md": "Réponse enregistrée. Je veux voir si tu peux appliquer l'idée de l'affectation dans une situation nouvelle, car cela peut être un obstacle. Voici la question 4 sur **Programming fundamentals**. Prends ton temps."
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "update_notes",
+     "payload": {
+      "notes": {
+       "subject": "Programming fundamentals",
+       "hypothesis": "Je teste si c'est l'idée elle-même (la mise à jour d'une variable) qui te gêne, plutôt que les symboles ou le mot allemand.",
+       "confidence": "medium",
+       "next": "transfer",
+       "why": "Je veux voir si tu peux appliquer l'idée de l'affectation dans une situation nouvelle, car cela peut être un obstacle.",
+       "differential": [
+        {
+         "prerequisite_id": "p0",
+         "subject": "Programming fundamentals",
+         "language": "fr",
+         "bridge": true,
+         "finished": false,
+         "hypotheses": [
+          {
+           "id": "concept",
+           "status": null,
+           "supports": [],
+           "against": [],
+           "text": null
+          },
+          {
+           "id": "notation",
+           "status": null,
+           "supports": [],
+           "against": [],
+           "text": null
+          },
+          {
+           "id": "terminology",
+           "status": null,
+           "supports": [],
+           "against": [],
+           "text": null
+          },
+          {
+           "id": "insufficient",
+           "status": null,
+           "supports": [],
+           "against": [],
+           "text": null
+          }
+         ],
+         "answers": {},
+         "contrast": null,
+         "testing": "concept"
+        }
+       ]
+      },
+      "open_readings": []
+     }
+    },
+    {
+     "type": "show_question",
+     "payload": {
+      "source": "mentor",
+      "question": {
+       "id": "transfer",
+       "prompt": "Ein Java-Programm enthält: int punkte = 4; punkte = punkte * 3; punkte = punkte - 5; System.out.println(punkte); Welche Zahl wird ausgegeben, und warum?",
+       "choices": [
+        "7, weil punkte nach jeder Zuweisung den neuen Wert erhält: 4, dann 12, dann 7.",
+        "12, weil nur die letzte Multiplikation ausgegeben wird.",
+        "-1, weil die Subtraktion zuerst mit dem Anfangswert 4 ausgeführt wird."
+       ],
+       "language": "de"
+      },
+      "answer": {
+       "method": "POST",
+       "path": "/api/mentor/mentor_0886dd0f65324890a874f28cf409aa61/answer",
+       "assessment_source": "ai",
+       "assessment_id": "2e1b329f1e9b48d1a78847af5bafa295",
+       "choice_null_means": "I don't know yet"
+      }
+     }
+    }
+   ],
+   "language": "fr"
+  },
+  {
+   "session_id": "ana_0ad3ff4c2e314580ba5f9eae8526e481",
+   "stage": "check",
+   "messages": [
+    {
+     "role": "user",
+     "text_md": "12, weil nur die letzte Multiplikation ausgegeben wird."
     },
     {
      "role": "ana",
@@ -778,8 +752,8 @@
      "payload": {
       "notes": {
        "subject": "Programming fundamentals",
-       "hypothesis": "Je teste si c'est l'idée de l'affectation qui pose problème, plutôt que la notation ou le mot allemand.",
-       "confidence": "medium",
+       "hypothesis": "Je teste si c'est l'idée elle-même (la mise à jour d'une variable) qui te gêne, plutôt que les symboles ou le mot allemand.",
+       "confidence": "high",
        "next": null,
        "why": null,
        "differential": [
@@ -792,66 +766,36 @@
          "hypotheses": [
           {
            "id": "concept",
-           "status": "likely",
-           "supports": [
-            "foundation",
-            "transfer"
-           ],
+           "status": null,
+           "supports": [],
            "against": [],
-           "text": "Ta réponse sur l'idée de base en Pascal n'était pas juste, et celle sur une nouvelle situation non plus, donc l'idée semble être l'obstacle."
+           "text": null
           },
           {
            "id": "notation",
-           "status": "ruled_out",
+           "status": null,
            "supports": [],
-           "against": [
-            "notation"
-           ],
-           "text": "Ta bonne réponse sur les symboles Java montre qu'ils ne semblent pas être l'obstacle."
+           "against": [],
+           "text": null
           },
           {
            "id": "terminology",
-           "status": "ruled_out",
+           "status": null,
            "supports": [],
-           "against": [
-            "terminology"
-           ],
-           "text": "Ta réponse sur le sens du mot allemand était juste, donc ce mot ne semble pas être l'obstacle."
+           "against": [],
+           "text": null
           },
           {
            "id": "insufficient",
-           "status": "ruled_out",
+           "status": null,
            "supports": [],
-           "against": [
-            "foundation",
-            "transfer"
-           ],
-           "text": "Tes réponses suffisent pour cette première conclusion."
+           "against": [],
+           "text": null
           }
          ],
-         "answers": {
-          "foundation": {
-           "language": "fr",
-           "result": "not right",
-           "student_answer": "12"
-          },
-          "notation": {
-           "language": "fr",
-           "result": "right",
-           "student_answer": "compteur = 7;"
-          },
-          "transfer": {
-           "language": "de",
-           "result": "not right",
-           "student_answer": "6"
-          },
-          "terminology": {
-           "language": "de",
-           "result": "right",
-           "student_answer": "Zuweisung"
-          }
-         },
-         "contrast": null
+         "answers": {},
+         "contrast": null,
+         "testing": null
         }
        ]
       },
@@ -863,7 +807,7 @@
      "payload": {
       "prerequisite_id": "p0",
       "subject": "Programming fundamentals",
-      "prompt": "En Pascal, on exécute : n := 4; n := n * 2; n := n + 1; Quelle est la valeur finale de n ?",
+      "prompt": "En Pascal, on exécute : n := 3; n := n + 4; Quelle est la valeur de n à la fin ?",
       "language": "fr"
      }
     },
@@ -883,7 +827,7 @@
    "language": "fr"
   },
   {
-   "session_id": "ana_d1c97b5b3e224a1882f1027cccdb1768",
+   "session_id": "ana_0ad3ff4c2e314580ba5f9eae8526e481",
    "stage": "check",
    "messages": [
     {
@@ -901,8 +845,8 @@
      "payload": {
       "notes": {
        "subject": "Programming fundamentals",
-       "hypothesis": "Je teste si c'est l'idée de l'affectation qui pose problème, plutôt que la notation ou le mot allemand.",
-       "confidence": "medium",
+       "hypothesis": "Je teste si c'est l'idée elle-même (la mise à jour d'une variable) qui te gêne, plutôt que les symboles ou le mot allemand.",
+       "confidence": "high",
        "next": null,
        "why": null,
        "differential": [
@@ -915,66 +859,36 @@
          "hypotheses": [
           {
            "id": "concept",
-           "status": "likely",
-           "supports": [
-            "foundation",
-            "transfer"
-           ],
+           "status": null,
+           "supports": [],
            "against": [],
-           "text": "Ta réponse sur l'idée de base en Pascal n'était pas juste, et celle sur une nouvelle situation non plus, donc l'idée semble être l'obstacle."
+           "text": null
           },
           {
            "id": "notation",
-           "status": "ruled_out",
+           "status": null,
            "supports": [],
-           "against": [
-            "notation"
-           ],
-           "text": "Ta bonne réponse sur les symboles Java montre qu'ils ne semblent pas être l'obstacle."
+           "against": [],
+           "text": null
           },
           {
            "id": "terminology",
-           "status": "ruled_out",
+           "status": null,
            "supports": [],
-           "against": [
-            "terminology"
-           ],
-           "text": "Ta réponse sur le sens du mot allemand était juste, donc ce mot ne semble pas être l'obstacle."
+           "against": [],
+           "text": null
           },
           {
            "id": "insufficient",
-           "status": "ruled_out",
+           "status": null,
            "supports": [],
-           "against": [
-            "foundation",
-            "transfer"
-           ],
-           "text": "Tes réponses suffisent pour cette première conclusion."
+           "against": [],
+           "text": null
           }
          ],
-         "answers": {
-          "foundation": {
-           "language": "fr",
-           "result": "not right",
-           "student_answer": "12"
-          },
-          "notation": {
-           "language": "fr",
-           "result": "right",
-           "student_answer": "compteur = 7;"
-          },
-          "transfer": {
-           "language": "de",
-           "result": "not right",
-           "student_answer": "6"
-          },
-          "terminology": {
-           "language": "de",
-           "result": "right",
-           "student_answer": "Zuweisung"
-          }
-         },
-         "contrast": null
+         "answers": {},
+         "contrast": null,
+         "testing": null
         }
        ]
       },
@@ -982,10 +896,10 @@
        {
         "prerequisite_id": "p0",
         "subject": "Programming fundamentals",
-        "prompt": "En Pascal, on exécute : n := 4; n := n * 2; n := n + 1; Quelle est la valeur finale de n ?",
+        "prompt": "En Pascal, on exécute : n := 3; n := n + 4; Quelle est la valeur de n à la fin ?",
         "answer": "Les lignes comparent la variable avec un nombre, donc la variable garde toujours sa première valeur.",
         "understands_concept": "no",
-        "misconception": "Croit que := est une comparaison et que la variable garde sa valeur initiale, au lieu d'une affectation qui remplace la valeur.",
+        "misconception": "Croit que l'affectation « n := n + 4 » est une comparaison, donc que la variable garde sa valeur initiale (3) au lieu d'être mise à jour.",
         "quote": "Les lignes comparent la variable avec un nombre, donc la variable garde toujours sa première valeur.",
         "effect": null
        }
@@ -998,19 +912,19 @@
       "source": "mentor",
       "question": {
        "id": "foundation",
-       "prompt": "Soit p = vrai et q = faux. Dans un programme Java, la condition p && !q est-elle vraie ou fausse ? (Rappel : && signifie ET, ! signifie NON.)",
+       "prompt": "Soit a = « le nombre n est supérieur à 5 » et b = « n est impair ». Pour n = 8, a est vrai et b est faux. Quelle est la valeur de l'expression Java a && b ? Répondez par vrai ou faux.",
        "choices": [
-        "Vraie",
-        "Fausse",
-        "Elle ne compile pas"
+        "vrai",
+        "faux",
+        "Impossible à déterminer sans connaître la valeur de n"
        ],
        "language": "fr"
       },
       "answer": {
        "method": "POST",
-       "path": "/api/mentor/mentor_e9aa14e130b64cd59be11d262b3256e4/answer",
+       "path": "/api/mentor/mentor_0886dd0f65324890a874f28cf409aa61/answer",
        "assessment_source": "ai",
-       "assessment_id": "306a8b8756024fefb177565b347a3304",
+       "assessment_id": "03ff67fcc6a74c68b7f51e916796329b",
        "choice_null_means": "I don't know yet"
       }
      }
@@ -1019,7 +933,7 @@
    "language": "fr"
   },
   {
-   "session_id": "ana_d1c97b5b3e224a1882f1027cccdb1768",
+   "session_id": "ana_0ad3ff4c2e314580ba5f9eae8526e481",
    "stage": "check",
    "messages": [
     {
@@ -1028,7 +942,7 @@
     },
     {
      "role": "ana",
-     "text_md": "Réponse enregistrée. Je veux voir si tu peux appliquer la même logique à une nouvelle situation, sans le rappel des symboles. Voici la question 2 sur **Discrete mathematics**. Prends ton temps."
+     "text_md": "Réponse enregistrée. Je veux voir si tu peux utiliser cette idée dans une situation nouvelle, sans que la question de notation ne prenne le dessus. Voici la question 2 sur **Discrete mathematics**. Prends ton temps."
     }
    ],
    "ui_actions": [
@@ -1037,81 +951,11 @@
      "payload": {
       "notes": {
        "subject": "Discrete mathematics",
-       "hypothesis": "Je continue à recueillir tes réponses sur Discrete mathematics.",
+       "hypothesis": "Je teste si c'est l'idée elle-même (la conjonction logique « et ») qui te gêne, plutôt que la notation Java &&.",
        "confidence": "low",
        "next": "transfer",
-       "why": "Je veux voir si tu peux appliquer la même logique à une nouvelle situation, sans le rappel des symboles.",
+       "why": "Je veux voir si tu peux utiliser cette idée dans une situation nouvelle, sans que la question de notation ne prenne le dessus.",
        "differential": [
-        {
-         "prerequisite_id": "p0",
-         "subject": "Programming fundamentals",
-         "language": "fr",
-         "bridge": true,
-         "finished": true,
-         "hypotheses": [
-          {
-           "id": "concept",
-           "status": "likely",
-           "supports": [
-            "foundation",
-            "transfer"
-           ],
-           "against": [],
-           "text": "Ta réponse sur l'idée de base en Pascal n'était pas juste, et celle sur une nouvelle situation non plus, donc l'idée semble être l'obstacle."
-          },
-          {
-           "id": "notation",
-           "status": "ruled_out",
-           "supports": [],
-           "against": [
-            "notation"
-           ],
-           "text": "Ta bonne réponse sur les symboles Java montre qu'ils ne semblent pas être l'obstacle."
-          },
-          {
-           "id": "terminology",
-           "status": "ruled_out",
-           "supports": [],
-           "against": [
-            "terminology"
-           ],
-           "text": "Ta réponse sur le sens du mot allemand était juste, donc ce mot ne semble pas être l'obstacle."
-          },
-          {
-           "id": "insufficient",
-           "status": "ruled_out",
-           "supports": [],
-           "against": [
-            "foundation",
-            "transfer"
-           ],
-           "text": "Tes réponses suffisent pour cette première conclusion."
-          }
-         ],
-         "answers": {
-          "foundation": {
-           "language": "fr",
-           "result": "not right",
-           "student_answer": "12"
-          },
-          "notation": {
-           "language": "fr",
-           "result": "right",
-           "student_answer": "compteur = 7;"
-          },
-          "transfer": {
-           "language": "de",
-           "result": "not right",
-           "student_answer": "6"
-          },
-          "terminology": {
-           "language": "de",
-           "result": "right",
-           "student_answer": "Zuweisung"
-          }
-         },
-         "contrast": null
-        },
         {
          "prerequisite_id": "p1",
          "subject": "Discrete mathematics",
@@ -1121,28 +965,29 @@
          "hypotheses": [
           {
            "id": "concept",
-           "status": "open",
+           "status": null,
            "supports": [],
            "against": [],
            "text": null
           },
           {
            "id": "application",
-           "status": "open",
+           "status": null,
            "supports": [],
            "against": [],
            "text": null
           },
           {
            "id": "insufficient",
-           "status": "open",
+           "status": null,
            "supports": [],
            "against": [],
            "text": null
           }
          ],
          "answers": {},
-         "contrast": null
+         "contrast": null,
+         "testing": "application"
         }
        ]
       },
@@ -1150,10 +995,10 @@
        {
         "prerequisite_id": "p0",
         "subject": "Programming fundamentals",
-        "prompt": "En Pascal, on exécute : n := 4; n := n * 2; n := n + 1; Quelle est la valeur finale de n ?",
+        "prompt": "En Pascal, on exécute : n := 3; n := n + 4; Quelle est la valeur de n à la fin ?",
         "answer": "Les lignes comparent la variable avec un nombre, donc la variable garde toujours sa première valeur.",
         "understands_concept": "no",
-        "misconception": "Croit que := est une comparaison et que la variable garde sa valeur initiale, au lieu d'une affectation qui remplace la valeur.",
+        "misconception": "Croit que l'affectation « n := n + 4 » est une comparaison, donc que la variable garde sa valeur initiale (3) au lieu d'être mise à jour.",
         "quote": "Les lignes comparent la variable avec un nombre, donc la variable garde toujours sa première valeur.",
         "effect": null
        }
@@ -1166,19 +1011,19 @@
       "source": "mentor",
       "question": {
        "id": "transfer",
-       "prompt": "Un programme Java doit afficher un avertissement si la température t est inférieure à 0 OU si l'humidité h est supérieure à 90. Avec t = 5 et h = 95, la condition if (t < 0 || h > 90) est-elle vraie ou fausse ? Répondez en considérant seulement la logique de la condition.",
+       "prompt": "Un programme Java affiche un message si `(temperature > 30 || !estClimatise) && heure < 20`. Pour temperature = 25, estClimatise = false et heure = 18, le message s'affiche-t-il ? Répondez oui ou non.",
        "choices": [
-        "Fausse, car il faut que les deux parties soient vraies",
-        "Vraie, car h > 90 est vraie et le OU suffit",
-        "Fausse, car t < 0 est fausse"
+        "non",
+        "Cela dépend de la valeur de heure, qui n'est pas connue",
+        "oui"
        ],
        "language": "fr"
       },
       "answer": {
        "method": "POST",
-       "path": "/api/mentor/mentor_e9aa14e130b64cd59be11d262b3256e4/answer",
+       "path": "/api/mentor/mentor_0886dd0f65324890a874f28cf409aa61/answer",
        "assessment_source": "ai",
-       "assessment_id": "306a8b8756024fefb177565b347a3304",
+       "assessment_id": "03ff67fcc6a74c68b7f51e916796329b",
        "choice_null_means": "I don't know yet"
       }
      }
@@ -1187,12 +1032,12 @@
    "language": "fr"
   },
   {
-   "session_id": "ana_d1c97b5b3e224a1882f1027cccdb1768",
+   "session_id": "ana_0ad3ff4c2e314580ba5f9eae8526e481",
    "stage": "check",
    "messages": [
     {
      "role": "user",
-     "text_md": "Vraie, car h > 90 est vraie et le OU suffit"
+     "text_md": "oui"
     },
     {
      "role": "ana",
@@ -1205,81 +1050,11 @@
      "payload": {
       "notes": {
        "subject": "Discrete mathematics",
-       "hypothesis": "Je continue à recueillir tes réponses sur Discrete mathematics.",
+       "hypothesis": "Je teste si c'est l'idée elle-même (les conditions combinées) qui te gêne, plutôt que la notation de l'opérateur.",
        "confidence": "low",
        "next": null,
        "why": null,
        "differential": [
-        {
-         "prerequisite_id": "p0",
-         "subject": "Programming fundamentals",
-         "language": "fr",
-         "bridge": true,
-         "finished": true,
-         "hypotheses": [
-          {
-           "id": "concept",
-           "status": "likely",
-           "supports": [
-            "foundation",
-            "transfer"
-           ],
-           "against": [],
-           "text": "Ta réponse sur l'idée de base en Pascal n'était pas juste, et celle sur une nouvelle situation non plus, donc l'idée semble être l'obstacle."
-          },
-          {
-           "id": "notation",
-           "status": "ruled_out",
-           "supports": [],
-           "against": [
-            "notation"
-           ],
-           "text": "Ta bonne réponse sur les symboles Java montre qu'ils ne semblent pas être l'obstacle."
-          },
-          {
-           "id": "terminology",
-           "status": "ruled_out",
-           "supports": [],
-           "against": [
-            "terminology"
-           ],
-           "text": "Ta réponse sur le sens du mot allemand était juste, donc ce mot ne semble pas être l'obstacle."
-          },
-          {
-           "id": "insufficient",
-           "status": "ruled_out",
-           "supports": [],
-           "against": [
-            "foundation",
-            "transfer"
-           ],
-           "text": "Tes réponses suffisent pour cette première conclusion."
-          }
-         ],
-         "answers": {
-          "foundation": {
-           "language": "fr",
-           "result": "not right",
-           "student_answer": "12"
-          },
-          "notation": {
-           "language": "fr",
-           "result": "right",
-           "student_answer": "compteur = 7;"
-          },
-          "transfer": {
-           "language": "de",
-           "result": "not right",
-           "student_answer": "6"
-          },
-          "terminology": {
-           "language": "de",
-           "result": "right",
-           "student_answer": "Zuweisung"
-          }
-         },
-         "contrast": null
-        },
         {
          "prerequisite_id": "p1",
          "subject": "Discrete mathematics",
@@ -1289,36 +1064,29 @@
          "hypotheses": [
           {
            "id": "concept",
-           "status": "open",
+           "status": null,
            "supports": [],
            "against": [],
            "text": null
           },
           {
            "id": "application",
-           "status": "ruled_out",
+           "status": null,
            "supports": [],
-           "against": [
-            "transfer"
-           ],
-           "text": "Ta réponse sur l'utilisation de l'idée dans une nouvelle situation était juste, donc cela ne semble pas être l'obstacle."
+           "against": [],
+           "text": null
           },
           {
            "id": "insufficient",
-           "status": "likely",
+           "status": null,
            "supports": [],
            "against": [],
-           "text": "Tes réponses ne suffisent pas encore pour trancher."
+           "text": null
           }
          ],
-         "answers": {
-          "transfer": {
-           "language": "fr",
-           "result": "right",
-           "student_answer": "Vraie, car h > 90 est vraie et le OU suffit"
-          }
-         },
-         "contrast": null
+         "answers": {},
+         "contrast": null,
+         "testing": null
         }
        ]
       },
@@ -1326,10 +1094,10 @@
        {
         "prerequisite_id": "p0",
         "subject": "Programming fundamentals",
-        "prompt": "En Pascal, on exécute : n := 4; n := n * 2; n := n + 1; Quelle est la valeur finale de n ?",
+        "prompt": "En Pascal, on exécute : n := 3; n := n + 4; Quelle est la valeur de n à la fin ?",
         "answer": "Les lignes comparent la variable avec un nombre, donc la variable garde toujours sa première valeur.",
         "understands_concept": "no",
-        "misconception": "Croit que := est une comparaison et que la variable garde sa valeur initiale, au lieu d'une affectation qui remplace la valeur.",
+        "misconception": "Croit que l'affectation « n := n + 4 » est une comparaison, donc que la variable garde sa valeur initiale (3) au lieu d'être mise à jour.",
         "quote": "Les lignes comparent la variable avec un nombre, donc la variable garde toujours sa première valeur.",
         "effect": null
        }
@@ -1341,7 +1109,7 @@
      "payload": {
       "prerequisite_id": "p1",
       "subject": "Discrete mathematics",
-      "prompt": "Soit p = vrai et q = faux. Dans un programme Java, la condition p && !q est-elle vraie ou fausse ? (Rappel : && signifie ET, ! signifie NON.)",
+      "prompt": "Soit a = « le nombre n est supérieur à 5 » et b = « n est impair ». Pour n = 8, a est vrai et b est faux. Quelle est la valeur de l'expression Java a && b ? Répondez par vrai ou faux.",
       "language": "fr"
      }
     },
@@ -1361,7 +1129,7 @@
    "language": "fr"
   },
   {
-   "session_id": "ana_d1c97b5b3e224a1882f1027cccdb1768",
+   "session_id": "ana_0ad3ff4c2e314580ba5f9eae8526e481",
    "stage": "diagnosis",
    "messages": [
     {
@@ -1370,7 +1138,7 @@
     },
     {
      "role": "ana",
-     "text_md": "**Ce que tu as montré**\n\n• Tu as choisi la ligne « compteur = 7; » pour donner une valeur à une variable déjà déclarée en Java : la forme de l'affectation semble claire pour toi. (ta réponse : « compteur = 7; »)\n\n• Tu as trouvé le mot **Zuweisung** pour désigner l'opération qui donne une valeur à une variable : ce vocabulaire allemand semble en place. (ta réponse : « Zuweisung »)\n\n**Ce que j'ai écarté**\n\n• Tu as choisi la bonne forme d'écriture pour une affectation en Java, donc les symboles ne semblent pas être l'obstacle. (ta réponse : « compteur = 7; »)\n\n• Tu as trouvé le mot **Zuweisung**, donc le vocabulaire allemand ne semble pas être l'obstacle. (ta réponse : « Zuweisung »)\n\n**Ce qui manque**\n\n• Ta réponse sur la suite d'instructions en Pascal n'était pas juste dans son ensemble : l'idée que chaque affectation remplace la valeur précédente semble encore fragile. (ta réponse : « 12 »)\n\n• Ta réponse sur la suite d'affectations en Java (bestand) n'était pas juste non plus, ce qui semble confirmer la même difficulté à suivre l'évolution d'une variable d'une ligne à l'autre. (ta réponse : « 6 »)\n\nLe point à travailler semble être l'idée elle-même : comment une variable change de valeur au fil des affectations dans Programming fundamentals. L'écriture Java et le mot **Zuweisung** ne semblent pas poser problème.\n\n**Ce dont je ne suis pas encore sûre**\n\n• Discrete mathematics : une réponse était « je ne sais pas encore », donc il n'y a pas assez d'éléments pour conclure.\n\n• Object-oriented programming concepts n'a pas été vérifié.\n\n• Ta réponse libre, lue par une IA et non notée, donne l'impression d'une confusion sur ce que fait une affectation, ce qui irait dans le même sens.\n\nTu peux maintenant regarder ton plan."
+     "text_md": "**Ce que tu as montré**\n\n• Tu as choisi l'instruction Java « total = 10; » pour ranger une valeur dans une variable : la notation Java de l'affectation ne semble pas poser problème. (ta réponse : « total = 10; »)\n\n• Tu as trouvé la définition de **Zuweisung** comme le fait de stocker une valeur dans une variable : le mot allemand semble compris. (ta réponse : « Das Speichern eines Wertes in einer Variablen, zum Beispiel x = 5; »)\n\n**Ce que j'ai écarté**\n\n• Tu as trouvé la bonne instruction Java pour ranger une valeur, donc les symboles Java ne semblent pas être l'obstacle. (ta réponse : « total = 10; »)\n\n• Tu as trouvé le sens de **Zuweisung**, donc le mot allemand ne semble pas être l'obstacle. (ta réponse : « Das Speichern eines Wertes in einer Variablen, zum Beispiel x = 5; »)\n\n**Ce qui manque**\n\n• Pour la suite d'instructions en Pascal, la réponse choisie n'était pas juste dans son ensemble : l'idée qu'une affectation met à jour la valeur d'une variable ne semble pas encore stable. (ta réponse : « 4 »)\n\n• Pour le programme Java avec plusieurs affectations successives, la réponse n'était pas juste dans son ensemble : le déroulement des instructions l'une après l'autre sur la même variable ne semble pas encore clair. (ta réponse : « 12, weil nur die letzte Multiplikation ausgegeben wird. »)\n\nTu sembles à l'aise avec la notation Java et avec le mot **Zuweisung**, mais l'idée même de l'affectation (une variable change de valeur au fil des instructions) semble encore fragile, en Pascal comme en Java. L'obstacle qui reste est donc le concept.\n\n**Ce dont je ne suis pas encore sûre**\n\n• Les maths discrètes ont été vérifiées, mais il n'y a pas assez de preuves : une réponse était « je ne sais pas encore ».\n\n• La programmation orientée objet n'a pas été vérifiée.\n\n• Ta réponse libre donne l'impression que tu lis l'affectation comme une comparaison, mais cette lecture n'est pas notée.\n\nTu peux maintenant regarder ton plan."
     }
    ],
    "ui_actions": [
@@ -1379,7 +1147,7 @@
      "payload": {
       "notes": {
        "subject": "Discrete mathematics",
-       "hypothesis": "Je continue à recueillir tes réponses sur Discrete mathematics.",
+       "hypothesis": "Je teste si c'est l'idée elle-même (les conditions combinées) qui te gêne, plutôt que la notation de l'opérateur.",
        "confidence": "low",
        "next": null,
        "why": null,
@@ -1434,25 +1202,26 @@
           "foundation": {
            "language": "fr",
            "result": "not right",
-           "student_answer": "12"
+           "student_answer": "4"
           },
           "notation": {
            "language": "fr",
            "result": "right",
-           "student_answer": "compteur = 7;"
-          },
-          "transfer": {
-           "language": "de",
-           "result": "not right",
-           "student_answer": "6"
+           "student_answer": "total = 10;"
           },
           "terminology": {
            "language": "de",
            "result": "right",
-           "student_answer": "Zuweisung"
+           "student_answer": "Das Speichern eines Wertes in einer Variablen, zum Beispiel x = 5;"
+          },
+          "transfer": {
+           "language": "de",
+           "result": "not right",
+           "student_answer": "12, weil nur die letzte Multiplikation ausgegeben wird."
           }
          },
-         "contrast": null
+         "contrast": null,
+         "testing": null
         },
         {
          "prerequisite_id": "p1",
@@ -1489,10 +1258,11 @@
           "transfer": {
            "language": "fr",
            "result": "right",
-           "student_answer": "Vraie, car h > 90 est vraie et le OU suffit"
+           "student_answer": "oui"
           }
          },
-         "contrast": null
+         "contrast": null,
+         "testing": null
         }
        ]
       },
@@ -1500,17 +1270,17 @@
        {
         "prerequisite_id": "p0",
         "subject": "Programming fundamentals",
-        "prompt": "En Pascal, on exécute : n := 4; n := n * 2; n := n + 1; Quelle est la valeur finale de n ?",
+        "prompt": "En Pascal, on exécute : n := 3; n := n + 4; Quelle est la valeur de n à la fin ?",
         "answer": "Les lignes comparent la variable avec un nombre, donc la variable garde toujours sa première valeur.",
         "understands_concept": "no",
-        "misconception": "Croit que := est une comparaison et que la variable garde sa valeur initiale, au lieu d'une affectation qui remplace la valeur.",
+        "misconception": "Croit que l'affectation « n := n + 4 » est une comparaison, donc que la variable garde sa valeur initiale (3) au lieu d'être mise à jour.",
         "quote": "Les lignes comparent la variable avec un nombre, donc la variable garde toujours sa première valeur.",
         "effect": "supports"
        },
        {
         "prerequisite_id": "p1",
         "subject": "Discrete mathematics",
-        "prompt": "Soit p = vrai et q = faux. Dans un programme Java, la condition p && !q est-elle vraie ou fausse ? (Rappel : && signifie ET, ! signifie NON.)",
+        "prompt": "Soit a = « le nombre n est supérieur à 5 » et b = « n est impair ». Pour n = 8, a est vrai et b est faux. Quelle est la valeur de l'expression Java a && b ? Répondez par vrai ou faux.",
         "answer": "Je crois qu'il faut regarder les deux parties, mais je ne suis pas sûr.",
         "understands_concept": "unclear",
         "misconception": null,
@@ -1539,30 +1309,30 @@
           {
            "question_id": "foundation",
            "language": "fr",
-           "prompt": "En Pascal, on exécute : n := 4; n := n * 2; n := n + 1; Quelle est la valeur finale de n ?",
-           "student_answer": "12",
+           "prompt": "En Pascal, on exécute : n := 3; n := n + 4; Quelle est la valeur de n à la fin ?",
+           "student_answer": "4",
            "result": "not right"
           },
           {
            "question_id": "notation",
            "language": "fr",
-           "prompt": "En Java, quelle ligne affecte la valeur 7 à la variable compteur (déjà déclarée) ?",
-           "student_answer": "compteur = 7;",
+           "prompt": "En Java, quelle instruction range la valeur 10 dans la variable total ?",
+           "student_answer": "total = 10;",
+           "result": "right"
+          },
+          {
+           "question_id": "terminology",
+           "language": "de",
+           "prompt": "Was bedeutet der deutsche Begriff „Zuweisung“ in der Programmierung?",
+           "student_answer": "Das Speichern eines Wertes in einer Variablen, zum Beispiel x = 5;",
            "result": "right"
           },
           {
            "question_id": "transfer",
            "language": "de",
-           "prompt": "Ein Java-Programm enthält: int bestand = 10; bestand = bestand - 4; bestand = bestand * 3; Welchen Wert hat bestand nach diesen Zeilen, und welche Zahl sollte in einer Lagerliste angezeigt werden, wenn der Wert nach der letzten Zuweisung ausgegeben wird?",
-           "student_answer": "6",
+           "prompt": "Ein Java-Programm enthält: int punkte = 4; punkte = punkte * 3; punkte = punkte - 5; System.out.println(punkte); Welche Zahl wird ausgegeben, und warum?",
+           "student_answer": "12, weil nur die letzte Multiplikation ausgegeben wird.",
            "result": "not right"
-          },
-          {
-           "question_id": "terminology",
-           "language": "de",
-           "prompt": "En allemand, comment appelle-t-on l'opération qui donne une valeur à une variable, comme x = 5; en Java ?",
-           "student_answer": "Zuweisung",
-           "result": "right"
           }
          ],
          "pdf_refs": [],
@@ -1582,15 +1352,15 @@
           {
            "question_id": "foundation",
            "language": "fr",
-           "prompt": "Soit p = vrai et q = faux. Dans un programme Java, la condition p && !q est-elle vraie ou fausse ? (Rappel : && signifie ET, ! signifie NON.)",
+           "prompt": "Soit a = « le nombre n est supérieur à 5 » et b = « n est impair ». Pour n = 8, a est vrai et b est faux. Quelle est la valeur de l'expression Java a && b ? Répondez par vrai ou faux.",
            "student_answer": "I don't know yet",
            "result": "unsure"
           },
           {
            "question_id": "transfer",
            "language": "fr",
-           "prompt": "Un programme Java doit afficher un avertissement si la température t est inférieure à 0 OU si l'humidité h est supérieure à 90. Avec t = 5 et h = 95, la condition if (t < 0 || h > 90) est-elle vraie ou fausse ? Répondez en considérant seulement la logique de la condition.",
-           "student_answer": "Vraie, car h > 90 est vraie et le OU suffit",
+           "prompt": "Un programme Java affiche un message si `(temperature > 30 || !estClimatise) && heure < 20`. Pour temperature = 25, estClimatise = false et heure = 18, le message s'affiche-t-il ? Répondez oui ou non.",
+           "student_answer": "oui",
            "result": "right"
           }
          ],
@@ -1630,7 +1400,7 @@
       "finding": {
        "gap_type": "concept",
        "label": "Programming fundamentals",
-       "topic": "Affectation de variable (Pascal vers Java)",
+       "topic": "Affectation de variable : de Pascal à Java",
        "source": "mentor",
        "evidence": [
         {
@@ -1644,14 +1414,14 @@
          "observation": "Notation question: right"
         },
         {
-         "question_id": "transfer",
-         "correct": false,
-         "observation": "Transfer question: not right"
-        },
-        {
          "question_id": "terminology",
          "correct": true,
          "observation": "Terminology question: right"
+        },
+        {
+         "question_id": "transfer",
+         "correct": false,
+         "observation": "Transfer question: not right"
         }
        ],
        "detail": []
@@ -1674,7 +1444,7 @@
    "language": "fr"
   },
   {
-   "session_id": "ana_d1c97b5b3e224a1882f1027cccdb1768",
+   "session_id": "ana_0ad3ff4c2e314580ba5f9eae8526e481",
    "stage": "prescription",
    "messages": [
     {
@@ -1683,7 +1453,7 @@
     },
     {
      "role": "ana",
-     "text_md": "Voici ton plan, dans un ordre qui a du sens."
+     "text_md": "Voici un plan, dans un ordre qui a du sens."
     }
    ],
    "ui_actions": [
@@ -1697,30 +1467,30 @@
          "order": 1,
          "concept_id": "p0",
          "label": "Programming fundamentals",
-         "why_md": "Tes réponses sur ce sujet ont montré que suivre la valeur d'une variable après plusieurs affectations successives n'est pas encore sûr (12 au lieu de 9, 6 au lieu de 18), alors que l'écriture `compteur = 7;` était juste.",
+         "why_md": "Tes réponses sur ce sujet ont montré que tu n'as pas encore bien suivi comment une affectation remplace la valeur d'une variable : tu as trouvé 4 au lieu de 7 en Pascal, puis 12 au lieu de 7 en Java.",
          "builds_on": [],
-         "first_step_md": "Relis la leçon sur l'affectation, puis trace à la main `n := 4; n := n * 2; n := n + 1;` en notant la valeur de n après chaque ligne.",
-         "verify_md": "Une nouvelle question corrigée automatiquement te demandera d'appliquer le traçage d'affectations successives pour trouver une valeur finale.",
+         "first_step_md": "Relis la leçon sur l'affectation, puis trace à la main, ligne par ligne, la valeur de chaque variable pour l'exemple avec a = a * 2;.",
+         "verify_md": "Une nouvelle question, corrigée automatiquement, te demandera d'appliquer le suivi des valeurs de variables.",
          "term_bridge": []
         },
         {
          "order": 2,
          "concept_id": "p1",
          "label": "Discrete mathematics",
-         "why_md": "Ce sujet n'a pas encore été vraiment vérifié : le résultat n'est pas encore clair.",
+         "why_md": "Ce sujet n'a pas encore été vérifié clairement : le résultat n'est pas encore clair.",
          "builds_on": [],
-         "first_step_md": "Relis la leçon, puis évalue à la main A ET B, A OU B et NON B avec A = vrai et B = faux.",
-         "verify_md": "Une nouvelle question corrigée automatiquement te demandera d'appliquer l'évaluation d'une condition composée.",
+         "first_step_md": "Reprends l'exemple travaillé de la leçon et remplace chaque proposition par vrai ou faux avant d'appliquer ET, OU et NON.",
+         "verify_md": "Une nouvelle question, corrigée automatiquement, te demandera d'appliquer l'évaluation de conditions logiques.",
          "term_bridge": []
         },
         {
          "order": 3,
          "concept_id": "p2",
          "label": "Object-oriented programming concepts",
-         "why_md": "Ce sujet n'a pas encore été vérifié : on ne sait pas encore où tu en es.",
+         "why_md": "Ce sujet n'a pas encore été vérifié, donc on ne sait pas encore où tu en es.",
          "builds_on": [],
-         "first_step_md": "Note en quelques mots ce que tu sais déjà sur les classes et les objets, pour partir de ton niveau actuel.",
-         "verify_md": "Une question fraîche corrigée automatiquement te demandera d'appliquer une notion de ce sujet.",
+         "first_step_md": "Écris en une ou deux phrases ce que tu sais déjà sur les classes et les objets, pour repérer par où commencer.",
+         "verify_md": "Une question fraîche, corrigée automatiquement, te demandera d'appliquer ce que tu auras appris.",
          "term_bridge": []
         }
        ],
@@ -1745,7 +1515,7 @@
    "language": "fr"
   },
   {
-   "session_id": "ana_d1c97b5b3e224a1882f1027cccdb1768",
+   "session_id": "ana_0ad3ff4c2e314580ba5f9eae8526e481",
    "stage": "first_dose",
    "messages": [
     {
@@ -1764,25 +1534,25 @@
       "source": "mentor",
       "question": {
        "id": "practice",
-       "prompt": "En Java, on exécute : int s = 3; s = s + 2; s = s * 2; Quelle est la valeur finale de s ?",
+       "prompt": "En Java, on exécute : int k = 6; k = k - 2; k = k + k; Quelle est la valeur finale de k ?",
        "choices": [
+        "10",
         "8",
-        "12",
-        "10"
+        "12"
        ],
        "language": "fr"
       },
       "phase": "practice",
       "answer": {
        "method": "POST",
-       "path": "/api/mentor/mentor_e9aa14e130b64cd59be11d262b3256e4/answer",
+       "path": "/api/mentor/mentor_0886dd0f65324890a874f28cf409aa61/answer",
        "assessment_source": "ai",
-       "assessment_id": "fa968ce50b01474fa5d2b65a46089b98",
+       "assessment_id": "2e1b329f1e9b48d1a78847af5bafa295",
        "choice_null_means": "I don't know yet"
       },
       "lesson": {
-       "topic": "Affectation de variable (Pascal vers Java)",
-       "text_md": "Une affectation (Zuweisung en allemand, affectation en français) donne une nouvelle valeur à une variable. En Pascal, on écrit x := 5; en Java, on écrit x = 5;. Attention : en Java, le signe = est l'affectation, tandis que == sert à comparer deux valeurs (x == 5 est une question, pas une modification). Pour tracer, on lit les lignes une par une et on note la valeur de chaque variable après chaque affectation. Exemple : a = 2; a = a + 3; donne a = 5, car la droite est calculée avec l'ancienne valeur de a avant d'être rangée dans a. Pour vérifier, on remplace toujours la variable par sa valeur courante.",
+       "topic": "Affectation de variable : de Pascal à Java",
+       "text_md": "En programmation, une affectation donne une valeur à une variable. En Pascal, on écrit x := 5; ; en Java, on écrit x = 5;. Ce terme se dit en allemand « Zuweisung », et en français « affectation ». Attention : en Java, le signe simple = est l'affectation (il range une valeur dans la variable), alors que == est un test d'égalité qui renvoie vrai ou faux. Pascal utilise := pour l'affectation et = pour le test. Exemple : si a vaut 4 et qu'on exécute a = a * 2;, alors a vaut maintenant 8 ; la valeur précédente est remplacée. Pour tracer un programme, notez la valeur de chaque variable après chaque ligne, dans l'ordre d'exécution.",
        "term_bridge": []
       }
      }
@@ -1791,12 +1561,12 @@
    "language": "fr"
   },
   {
-   "session_id": "ana_d1c97b5b3e224a1882f1027cccdb1768",
+   "session_id": "ana_0ad3ff4c2e314580ba5f9eae8526e481",
    "stage": "first_dose",
    "messages": [
     {
      "role": "user",
-     "text_md": "10"
+     "text_md": "8"
     },
     {
      "role": "ana",
@@ -1807,7 +1577,7 @@
    "language": "fr"
   },
   {
-   "session_id": "ana_d1c97b5b3e224a1882f1027cccdb1768",
+   "session_id": "ana_0ad3ff4c2e314580ba5f9eae8526e481",
    "stage": "first_dose",
    "messages": [
     {
@@ -1816,7 +1586,7 @@
     },
     {
      "role": "ana",
-     "text_md": "Merci, tu parles de la variable gardant la nouvelle valeur après chaque ligne. Voici maintenant une nouvelle question sur Programming fundamentals, sans la leçon."
+     "text_md": "Merci, tu parles de la variable qui garde la nouvelle valeur après chaque ligne, et de ta idée que c'était une comparaison. Voici maintenant une nouvelle question sur Programming fundamentals, sans la leçon."
     }
    ],
    "ui_actions": [
@@ -1826,20 +1596,20 @@
       "source": "mentor",
       "question": {
        "id": "reassessment",
-       "prompt": "Java-Code: int zaehler = 1; zaehler = zaehler + 5; zaehler = zaehler - 2; Welchen Wert hat zaehler nach der letzten Zeile, wenn danach keine weiteren Änderungen erfolgen?",
+       "prompt": "Ein Java-Programm führt aus: int zaehler = 2; zaehler = zaehler + 5; boolean ok = (zaehler == 7); Was ist der Wert von ok, und welche Rolle spielt das Zeichen = in der ersten Zeile?",
        "choices": [
-        "4",
-        "6",
-        "8"
+        "ok ist true; das einfache = in der ersten Zeile ist eine Zuweisung, == in der dritten Zeile ist ein Vergleich.",
+        "ok ist false; das einfache = in der dritten Zeile vergleicht zaehler mit 7.",
+        "ok ist true; beide Zeichen = und == sind Zuweisungen mit gleicher Wirkung."
        ],
        "language": "de"
       },
       "phase": "reassessment",
       "answer": {
        "method": "POST",
-       "path": "/api/mentor/mentor_e9aa14e130b64cd59be11d262b3256e4/answer",
+       "path": "/api/mentor/mentor_0886dd0f65324890a874f28cf409aa61/answer",
        "assessment_source": "ai",
-       "assessment_id": "fa968ce50b01474fa5d2b65a46089b98",
+       "assessment_id": "2e1b329f1e9b48d1a78847af5bafa295",
        "choice_null_means": "I don't know yet"
       }
      }
@@ -1848,16 +1618,16 @@
    "language": "fr"
   },
   {
-   "session_id": "ana_d1c97b5b3e224a1882f1027cccdb1768",
+   "session_id": "ana_0ad3ff4c2e314580ba5f9eae8526e481",
    "stage": "done",
    "messages": [
     {
      "role": "user",
-     "text_md": "6"
+     "text_md": "ok ist false; das einfache = in der dritten Zeile vergleicht zaehler mit 7."
     },
     {
      "role": "ana",
-     "text_md": "Ta réponse à la nouvelle question, « 6 », n'est pas juste : Programming fundamentals demande encore de la pratique. Prochaine étape : Relis la leçon sur l'affectation, puis trace à la main `n := 4; n := n * 2; n := n + 1;` en notant la valeur de n après chaque ligne."
+     "text_md": "Ta réponse à la nouvelle question, « ok ist false; das einfache = in der dritten Zeile vergleicht zaehler mit 7. », n'est pas juste : Programming fundamentals demande encore de la pratique. Prochaine étape : Relis la leçon sur l'affectation, puis trace à la main, ligne par ligne, la valeur de chaque variable pour l'exemple avec a = a * 2;."
     }
    ],
    "ui_actions": [
@@ -1880,43 +1650,43 @@
           {
            "question_id": "foundation",
            "language": "fr",
-           "prompt": "En Pascal, on exécute : n := 4; n := n * 2; n := n + 1; Quelle est la valeur finale de n ?",
-           "student_answer": "12",
+           "prompt": "En Pascal, on exécute : n := 3; n := n + 4; Quelle est la valeur de n à la fin ?",
+           "student_answer": "4",
            "result": "not right"
           },
           {
            "question_id": "notation",
            "language": "fr",
-           "prompt": "En Java, quelle ligne affecte la valeur 7 à la variable compteur (déjà déclarée) ?",
-           "student_answer": "compteur = 7;",
+           "prompt": "En Java, quelle instruction range la valeur 10 dans la variable total ?",
+           "student_answer": "total = 10;",
+           "result": "right"
+          },
+          {
+           "question_id": "terminology",
+           "language": "de",
+           "prompt": "Was bedeutet der deutsche Begriff „Zuweisung“ in der Programmierung?",
+           "student_answer": "Das Speichern eines Wertes in einer Variablen, zum Beispiel x = 5;",
            "result": "right"
           },
           {
            "question_id": "transfer",
            "language": "de",
-           "prompt": "Ein Java-Programm enthält: int bestand = 10; bestand = bestand - 4; bestand = bestand * 3; Welchen Wert hat bestand nach diesen Zeilen, und welche Zahl sollte in einer Lagerliste angezeigt werden, wenn der Wert nach der letzten Zuweisung ausgegeben wird?",
-           "student_answer": "6",
+           "prompt": "Ein Java-Programm enthält: int punkte = 4; punkte = punkte * 3; punkte = punkte - 5; System.out.println(punkte); Welche Zahl wird ausgegeben, und warum?",
+           "student_answer": "12, weil nur die letzte Multiplikation ausgegeben wird.",
            "result": "not right"
-          },
-          {
-           "question_id": "terminology",
-           "language": "de",
-           "prompt": "En allemand, comment appelle-t-on l'opération qui donne une valeur à une variable, comme x = 5; en Java ?",
-           "student_answer": "Zuweisung",
-           "result": "right"
           },
           {
            "question_id": "practice",
            "language": "fr",
-           "prompt": "En Java, on exécute : int s = 3; s = s + 2; s = s * 2; Quelle est la valeur finale de s ?",
-           "student_answer": "10",
+           "prompt": "En Java, on exécute : int k = 6; k = k - 2; k = k + k; Quelle est la valeur finale de k ?",
+           "student_answer": "8",
            "result": "right"
           },
           {
            "question_id": "reassessment",
            "language": "de",
-           "prompt": "Java-Code: int zaehler = 1; zaehler = zaehler + 5; zaehler = zaehler - 2; Welchen Wert hat zaehler nach der letzten Zeile, wenn danach keine weiteren Änderungen erfolgen?",
-           "student_answer": "6",
+           "prompt": "Ein Java-Programm führt aus: int zaehler = 2; zaehler = zaehler + 5; boolean ok = (zaehler == 7); Was ist der Wert von ok, und welche Rolle spielt das Zeichen = in der ersten Zeile?",
+           "student_answer": "ok ist false; das einfache = in der dritten Zeile vergleicht zaehler mit 7.",
            "result": "not right"
           }
          ],
@@ -1937,15 +1707,15 @@
           {
            "question_id": "foundation",
            "language": "fr",
-           "prompt": "Soit p = vrai et q = faux. Dans un programme Java, la condition p && !q est-elle vraie ou fausse ? (Rappel : && signifie ET, ! signifie NON.)",
+           "prompt": "Soit a = « le nombre n est supérieur à 5 » et b = « n est impair ». Pour n = 8, a est vrai et b est faux. Quelle est la valeur de l'expression Java a && b ? Répondez par vrai ou faux.",
            "student_answer": "I don't know yet",
            "result": "unsure"
           },
           {
            "question_id": "transfer",
            "language": "fr",
-           "prompt": "Un programme Java doit afficher un avertissement si la température t est inférieure à 0 OU si l'humidité h est supérieure à 90. Avec t = 5 et h = 95, la condition if (t < 0 || h > 90) est-elle vraie ou fausse ? Répondez en considérant seulement la logique de la condition.",
-           "student_answer": "Vraie, car h > 90 est vraie et le OU suffit",
+           "prompt": "Un programme Java affiche un message si `(temperature > 30 || !estClimatise) && heure < 20`. Pour temperature = 25, estClimatise = false et heure = 18, le message s'affiche-t-il ? Répondez oui ou non.",
+           "student_answer": "oui",
            "result": "right"
           }
          ],

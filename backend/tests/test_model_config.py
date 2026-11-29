@@ -29,15 +29,15 @@ def test_openrouter_only_serves_large_and_chain_never_contains_mock():
 
 
 def test_budgets_live_in_the_config():
-    assert model_config.mode_for("readiness_mentor", 100)["budget_eur_per_session"] == 0.04
+    assert model_config.mode_for("readiness_mentor", 100)["budget_eur_per_session"] == 0.08
     assert model_config.mode_for("course_analyzer", 100)["budget_eur_per_session"] == 0.10
     assert model_config.mode_for("quiz_solver", 100)["budget_eur_per_session"] == model_config.DEFAULT_BUDGET_EUR
     mode = model_config.mode_for("prescription", 700)
     assert mode == {"models": {"prescription": "large"}, "max_tokens": {"prescription": 700}, "budget_eur_per_session": 0.06}
 
 
-# The most a full live run of path A or B cost, per budget (10 runs). See BUDGET_EUR.
-MEASURED_MAX = {"ana_chat": 0.0459, "readiness_mentor": 0.0209, "diagnosis_summary": 0.0293, "prescription": 0.0211,
+# The most a full live run of path A or B cost, per budget (15 runs). readiness_mentor is partly an estimate. See BUDGET_EUR.
+MEASURED_MAX = {"ana_chat": 0.0459, "readiness_mentor": 0.0367, "diagnosis_summary": 0.0293, "prescription": 0.0211,
                 "course_analyzer": 0.0011}
 
 

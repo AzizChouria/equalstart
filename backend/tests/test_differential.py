@@ -314,6 +314,15 @@ def test_a_reply_that_judges_or_leaks_is_replaced(world, reply):
     assert text(response).startswith(TEXT["fr"]["reflect_thanks"])
 
 
+def test_a_quoted_answer_keeps_its_multiplication_sign():
+    from app.diagnosis import present
+    facts = {"explanation_language": "en", "prerequisites": [{"id": "p0", "answers": [
+        {"ref": "p0.transfer", "student_answer": "x = **x * 3**;"}]}]}
+    result = {"what_you_showed": [], "ruled_out": [], "still_unsure": [], "diagnosis": "D.",
+              "what_is_missing": [{"text": "T.", "ref": "p0.transfer"}]}
+    assert "“x = x * 3;”" in present(result, facts)                                  # seen live: "punkte = punkte  3"
+
+
 def test_the_diagnosis_never_claims_mastery_from_a_picked_answer(world):
     for claim in ("Tu maîtrises l'idée d'affectation en Pascal.", "Tu sais écrire une instruction.", "Tu écris correctement l'instruction.",
                   "Tu sais expliquer avec tes mots ce qu'est une Zuweisung.", "Tu définis bien le mot.", "Tu as su évaluer.", "Tu as décrit la deuxième ligne.",
