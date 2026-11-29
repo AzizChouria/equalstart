@@ -497,6 +497,12 @@ class MentorFeedback(CourseModel):
     answers: list[MentorAnswerFeedback]
     course_id: str | None
     source: PageEvidence | None
+    reflection: str | None = None
+
+
+class MentorReflection(CourseModel):
+    assessment_id: Annotated[str, StringConstraints(min_length=1, max_length=120)]
+    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
 
 
 class MentorProgress(CourseModel):

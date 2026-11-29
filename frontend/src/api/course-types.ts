@@ -138,6 +138,7 @@ export interface MentorFeedback {
   answers: MentorAnswerFeedback[];
   course_id: string | null;
   source: PageEvidence | null;
+  reflection: string | null;
 }
 export interface MentorProgress {
   state: ConceptProgress["state"];

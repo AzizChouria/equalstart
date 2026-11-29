@@ -75,6 +75,8 @@ def test_retention_transfer_and_fresh_check(tmp_path, monkeypatch, target, found
     assert set(plan["question"]) == {"id", "prompt", "choices", "language"}
     feedback_url = url + "/feedback?assessment_id=" + plan["assessment_id"]
     assert client.get(feedback_url).raise_for_status().json()["answers"] == []
+    reflection = {"assessment_id": plan["assessment_id"], "text": "I will apply the rule to the new example before choosing."}
+    assert client.post(url + "/reflection", json=reflection).status_code == 409
 
     def answer(stage, choice):
         return client.post(url + "/answer", json={"question_id": stage, "choice": choice,
@@ -105,6 +107,9 @@ def test_retention_transfer_and_fresh_check(tmp_path, monkeypatch, target, found
     assert [record["question_id"] for record in response["evidence"]] == ["foundation", *(stage for stage, _ in probes), "transfer"]
     response = answer("practice", 0).raise_for_status().json()
     assert response["question"]["id"] == "reassessment"
+    assert client.post(url + "/reflection", json=reflection).raise_for_status().json() == reflection
+    assert client.post(url + "/reflection", json=reflection).raise_for_status().json() == reflection
+    assert TestClient(create_app(database)).get(feedback_url).json()["reflection"] == reflection["text"]
     done = answer("reassessment", 1).raise_for_status().json()
     assert done["question"] is None and done["evidence"][-1]["correct"] is True
     assert done["progress"]["1"]["complete"] is True

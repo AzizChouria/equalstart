@@ -11,7 +11,7 @@ from .llm import LLMUnavailable
 from .model_config import mode_for
 from .schemas import (
     MentorAnswer, MentorAnswerFeedback, MentorBridgeDraft, MentorCheckDraft, MentorCheckRequest, MentorGoal,
-    MentorFeedback, MentorMaterial, MentorPlan, MentorQuestion, MentorRun, QuizSolutions,
+    MentorFeedback, MentorMaterial, MentorPlan, MentorQuestion, MentorReflection, MentorRun, QuizSolutions,
 )
 from .students import get_course, transaction
 
@@ -452,7 +452,24 @@ def mentor_routes(database, router):
                 explanation=check.get("explanations", {}).get(stage),
             ))
         return MentorFeedback(answers=results, course_id=check.get("course_id"),
-                              source=check.get("source_evidence") if results else None)
+                              source=check.get("source_evidence") if results else None,
+                              reflection=check.get("reflection"))
+
+    @api.post("/{rid}/reflection", response_model=MentorReflection)
+    def reflect(rid: str, submission: MentorReflection):
+        with transaction(database) as connection:
+            run = read_run(connection, rid)
+            check = run["checks"].get(str(run["active_index"]))
+            if not check or check["id"] != submission.assessment_id:
+                raise error(409, "invalid_phase", "Open the check you want to reflect on first.")
+            if check.get("reflection") == submission.text:
+                return submission
+            question = next_question(check)
+            if check.get("reflection") or not question or question["id"] != "reassessment":
+                raise error(409, "invalid_phase", "Reflection is available after practice and before the fresh question.")
+            check["reflection"] = submission.text
+            save_run(connection, run)
+            return submission
 
     @api.post("/{rid}/answer", response_model=MentorRun)
     def answer(rid: str, submission: MentorAnswer):

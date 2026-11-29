@@ -38,6 +38,17 @@ on the original page and both results survive a reload.
 
 ### Observe a first-time learner
 
+Use the skill map to choose a prerequisite. Try the practice path and check that the
+reflection saves before the fresh question appears. Reload before submitting the
+fresh answer, then complete it and confirm that the map updates only the skill
+actually assessed. Repeat by keyboard and with reduced motion enabled.
+
+For the pitch, show the initial response, a short explanation or marked source,
+the learner's reflection, and the changed checkpoint after the fresh answer.
+These steps make the learning loop and interaction visible under the published
+hackathon criteria for innovation, usability, quality, and presentation. Record
+what a learner actually does during the session as evidence for social impact.
+
 Give the learner just the target subject and PDFs. Ask them to explain the
 initial finding, find the page to review, and use the study plan to continue.
 Avoid showing the scripted answers. Record the first place they need help,

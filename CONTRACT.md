@@ -119,6 +119,7 @@ Progress returns recorded response IDs and timestamps. The reflection record has
 | POST | /api/mentor/{id}/select | MentorCheckRequest | MentorRun |
 | POST | /api/mentor/{id}/answer | MentorAnswer | MentorRun |
 | GET | /api/mentor/{id}/feedback?assessment_id=… | — | MentorFeedback |
+| POST | /api/mentor/{id}/reflection | MentorReflection | MentorReflection |
 | POST | /api/courses/{id}/marked-slide?page=… | Multipart PDF and saved excerpt | PNG |
 
 The configured provider suggests three to four prerequisites for every new plan and
@@ -151,6 +152,9 @@ Started checks retain their original question sequences.
 
 The feedback endpoint returns only submitted answers, with a true, false, or
 unanswered result, the correct choice, and a short explanation on new checks.
+It also returns the learner's saved reflection, if any. The study workspace asks
+the learner to save a short reflection after practice before showing the fresh
+question. Submitting the same reflection again is safe.
 When the check uses a PDF, its saved citation is available after the first answer.
 The marked-slide endpoint checks the original PDF hash and saved excerpt before
 highlighting matching text on the page. If it cannot place the highlight, the
