@@ -196,7 +196,7 @@ def test_generated_plan_checks_material_and_preserves_verified_excerpt(tmp_path,
     ready = client.post(url + "/check", json={"prerequisite_index": 0}).raise_for_status().json()
     assert ready["assessment_source"] == "ai" and ready["assessment_evidence"] is None
     assert client.post(url + "/check", json={"prerequisite_index": 0}).json() == ready
-    assert calls == [MentorPlan, MentorCheckDraft, QuizSolutions]
+    assert calls == [MentorPlan, MentorCheckDraft, QuizSolutions, QuizSolutions]  # Haiku, then the Sonnet confirmation
     for stage in ("foundation", "transfer"):
         result = client.post(url + "/answer", json={"question_id": stage, "choice": 1,
                                                    "assessment_source": "ai"}).raise_for_status().json()
