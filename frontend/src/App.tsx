@@ -18,7 +18,8 @@ import { Priorities } from "./screens/Priorities";
 import { Progress } from "./screens/Progress";
 import { Upload } from "./screens/Upload";
 import { Mentor } from "./screens/Mentor";
-import { AnaChat } from "./screens/AnaChat";
+import { NewStudent } from "./components/NewStudent";
+import { AnaChat, clearBoards } from "./screens/AnaChat";
 
 const hashStep = (): StepId | null => {
   const m = /^#\/([a-z]+)$/.exec(window.location.hash);
@@ -55,7 +56,7 @@ export default function App() {
       window.removeEventListener("popstate", onLocation);
     };
   }, []);
-  return mentor ? <Shell><AnaHome /></Shell> : <CourseJourney />;
+  return mentor ? <AnaHome /> : <CourseJourney />;
 }
 
 function CourseJourney() {
@@ -231,7 +232,33 @@ function AnaHome() {
     const id = new URLSearchParams(window.location.search).get("s");
     return id ? { id } : null;
   });
+  const { announce } = usePrefs();
+  const starting = useRef(false);
+  const [resets, setResets] = useState(0);
+
+  // After "New student", continue on the goal page's first field.
+  useEffect(() => { if (resets) document.getElementById("target-subject")?.focus(); }, [resets]);
+
+  /** A fresh start in this tab: no session in the URL, no cached boards. Nothing on the server is touched. */
+  function newStudent() {
+    clearBoards();
+    const params = new URLSearchParams(window.location.search);
+    params.delete("s");
+    const query = params.toString();
+    // Replace, not push: Back must not bring the previous student's link back.
+    window.history.replaceState(null, "", window.location.pathname + (query ? `?${query}` : ""));
+    setSession(null);
+    setResets((n) => n + 1);
+    announce("New student. Enter a target subject to start.");
+  }
+
   async function startChat(subject: string) {
+    if (starting.current) return;  // a ref, not state: two clicks in the same instant must not open two sessions
+    starting.current = true;
+    try { await openChat(subject); } finally { starting.current = false; }
+  }
+
+  async function openChat(subject: string) {
     let opening: AnaResponse;
     try {
       opening = await postChat({ submission_id: crypto.randomUUID() });
@@ -250,5 +277,9 @@ function AnaHome() {
       setSession({ id: opening.session_id, initial: [opening], goal: subject });
     }
   }
-  return session ? <AnaChat key={session.id} sessionId={session.id} initial={session.initial} goal={session.goal} /> : <Mentor onGoal={startChat} />;
+  return (
+    <Shell action={session ? <NewStudent onConfirm={newStudent} /> : undefined}>
+      {session ? <AnaChat key={session.id} sessionId={session.id} initial={session.initial} goal={session.goal} /> : <Mentor onGoal={startChat} />}
+    </Shell>
+  );
 }

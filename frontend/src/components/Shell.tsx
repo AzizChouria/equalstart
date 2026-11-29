@@ -11,6 +11,8 @@ interface Props {
   onGo?: (id: StepId) => void;
   children: ReactNode;
   learningDone?: boolean;
+  /** Extra header control, next to the accessibility controls. */
+  action?: ReactNode;
 }
 
 /** The "equals" mark: two bars — an even start — drawn as geometry. */
@@ -24,7 +26,7 @@ function BrandMark() {
   );
 }
 
-export function Shell({ step, reachable, onGo, children, learningDone = false }: Props) {
+export function Shell({ step, reachable, onGo, children, learningDone = false, action }: Props) {
   const mainRef = useRef<HTMLElement>(null);
   const first = useRef(true);
 
@@ -53,7 +55,10 @@ export function Shell({ step, reachable, onGo, children, learningDone = false }:
               </span>
             )}
           </div>
-          <A11yControls />
+          <div className="flex flex-wrap items-center gap-2">
+            {action}
+            <A11yControls />
+          </div>
         </div>
         {step && reachable && onGo && (
           <div className="mx-auto max-w-6xl px-4 pb-5 pt-5 sm:px-6">

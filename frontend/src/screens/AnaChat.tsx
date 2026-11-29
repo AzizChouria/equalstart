@@ -1,7 +1,7 @@
 // Ana, the mentor agent, as the main experience: chat on the left, the "Student file" board on the right.
 // Ana decides WHAT happens (a stage machine on the server); this screen renders her messages and her ui_actions
 // with the existing components. Answers are posted to the endpoints Ana names and graded by code, never here.
-import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent, type KeyboardEvent } from "react";
 import type { AnaAction, AnaChip, AnaEvent, AnaRequest, AnaResponse } from "../api/types";
 import type { BoardSnapshot, ChipGroup, ChipsExtra, DiagnosticQuestionPayload, MentorQuestionPayload, ShowQuestionPayload, UploadExtra, UploadSlot } from "../api/ana-extensions";
 import { ApiError, getChat, postAnswer, postChat, usingFixtures } from "../api/client";
@@ -12,7 +12,7 @@ import { MentorQuestionForm } from "../components/MentorQuestionForm";
 import { Board, EMPTY_BOARD, StudentFile } from "../components/StudentFile";
 import { TermBridge } from "../components/TermBridge";
 import { describeError } from "../lib/errors";
-import { loadJson, saveJson } from "../lib/storage";
+import { loadJson, removeByPrefix, saveJson } from "../lib/storage";
 import { usePrefs } from "../lib/prefs";
 import { btnPrimary, btnSecondary, field, panel } from "../lib/ui";
 import { Upload } from "./Upload";
@@ -22,7 +22,10 @@ const SLOW_MS = 2500;
 type AnaMessage = AnaResponse["messages"][number];
 type AnaStage = AnaResponse["stage"];
 type UiAction = AnaAction;
-const boardKey = (sid: string) => `equalstart.ana.board.${sid}`;
+const BOARD_PREFIX = "equalstart.ana.board.";
+const boardKey = (sid: string) => `${BOARD_PREFIX}${sid}`;
+/** Forget every cached board in this browser ("New student"). */
+export const clearBoards = () => removeByPrefix(BOARD_PREFIX);
 
 /** Fold one response's ui_actions into the board. Chips, questions and uploads live in the chat, not on the board. */
 function applyToBoard(board: Board, actions: UiAction[]): Board {
@@ -94,9 +97,9 @@ function Typing({ busy, slow }: { busy: Exclude<Busy, null>; slow: boolean }) {
 function Bubble({ message }: { message: AnaMessage }) {
   const ana = message.role === "ana";
   return (
-    <li className={`flex items-start gap-3 ${ana ? "" : "flex-row-reverse"}`}>
+    <li data-ana={ana || undefined} className={`flex items-start gap-3 ${ana ? "" : "flex-row-reverse"}`}>
       {ana && <Avatar size={32} />}
-      <div className={`max-w-[85%] rounded-2xl border px-4 py-3 ${ana ? "rounded-tl-sm border-line bg-surface" : "rounded-tr-sm border-primary bg-primary-soft"}`}>
+      <div className={`min-w-0 max-w-[85%] rounded-2xl border px-4 py-3 [overflow-wrap:anywhere] ${ana ? "rounded-tl-sm border-line bg-surface" : "rounded-tr-sm border-primary bg-primary-soft"}`}>
         <span className="sr-only">{ana ? "Ana: " : "You: "}</span>
         <Markdown text={message.text_md} />
       </div>
@@ -244,13 +247,53 @@ export function AnaChat({ sessionId, initial, goal }: Props) {
   const [bootError, setBootError] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const [retryGoal, setRetryGoal] = useState(false);
+  const gridRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
+  const [panelMax, setPanelMax] = useState<string>();
+  const inFlight = useRef(false);  // set at once, unlike `busy`, which only changes with the next render
+  const alive = useRef(true);      // false after "New student": late answers must not touch the page
   const stageRef = useRef(stage);
   stageRef.current = stage;
 
   // Persist the board: the server restores history, stage and pending actions, but only the latest turn's cards.
   useEffect(() => { if (!booting) saveJson(boardKey(sid.current), board); }, [board, booting]);
-  useEffect(() => { endRef.current?.scrollIntoView({ block: "end" }); }, [messages, busy, pending]);
+  useEffect(() => {
+    alive.current = true;
+    return () => { alive.current = false; };
+  }, []);
+
+  // Next to the board (wide screens) the panel ends at the bottom of the window, so the message box is always visible.
+  // The space above it depends on the header, which grows with the text size: measure it instead of guessing.
+  const ready = !booting && !bootError;
+  useLayoutEffect(() => {
+    const grid = gridRef.current;
+    if (!ready || !grid) return;
+    const measure = () => setPanelMax(`max(22rem, calc(100dvh - ${Math.round(grid.getBoundingClientRect().top + window.scrollY)}px - 1rem))`);
+    measure();
+    const observer = new ResizeObserver(measure);
+    const header = document.querySelector("header");
+    if (header) observer.observe(header);
+    observer.observe(document.documentElement);
+    return () => observer.disconnect();
+  }, [ready]);
+
+  // Follow the conversation inside the panel without moving the page. While Ana is answering, show the end. Once she has
+  // answered, also show the end, unless that would cut off the start of her message: then start at its first line.
+  useEffect(() => {
+    const box = scrollRef.current;
+    if (!box) return;
+    const latest = [...box.querySelectorAll<HTMLElement>("[data-ana]")].pop();
+    if (box.scrollHeight <= box.clientHeight + 1) {
+      // Narrow screens: the panel is as tall as its content and the page scrolls instead.
+      if (window.matchMedia("(min-width: 1024px)").matches) return;
+      (busy ? endRef.current : latest)?.scrollIntoView({ block: busy ? "end" : "start" });
+      return;
+    }
+    const end = box.scrollHeight - box.clientHeight;
+    const start = latest ? latest.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop - 4 : end;
+    box.scrollTop = busy ? end : Math.min(end, start);
+  }, [messages, busy, pending, recorded, ready, panelMax]);
   useEffect(() => {
     if (!busy) { setSlow(false); return; }
     const t = window.setTimeout(() => setSlow(true), SLOW_MS);
@@ -259,6 +302,7 @@ export function AnaChat({ sessionId, initial, goal }: Props) {
 
   /** Take one live turn: new messages are appended, pending actions replaced, the board folded. */
   const applyTurn = useCallback((r: AnaResponse) => {
+    if (!alive.current) return;
     setMessages((m) => [...m, ...r.messages]);
     setStage(r.stage);
     setPending(r.ui_actions);
@@ -269,6 +313,7 @@ export function AnaChat({ sessionId, initial, goal }: Props) {
 
   const reload = useCallback(async () => {
     const r = await getChat(sid.current);
+    if (!alive.current) return;
     setMessages(r.messages);
     setStage(r.stage);
     setPending(r.ui_actions);
@@ -297,10 +342,13 @@ export function AnaChat({ sessionId, initial, goal }: Props) {
 
   /** Run one operation. Failures keep a Retry that re-runs the SAME operation (the same submission_ids). */
   const run = useCallback(async (op: () => Promise<void>, kind: Exclude<Busy, null>) => {
+    if (inFlight.current) return;  // one request at a time: a double click is the same click
+    inFlight.current = true;
     setBusy(kind); setFailure(null);
     try {
       await op();
     } catch (e) {
+      if (!alive.current) return;
       if (e instanceof ApiError && e.code === "submission_conflict") {
         try { await reload(); } catch (e2) { setFailure({ message: describeError(e2), retry: () => void run(op, kind) }); }
       } else {
@@ -309,6 +357,7 @@ export function AnaChat({ sessionId, initial, goal }: Props) {
         announce(message, "assertive");
       }
     } finally {
+      inFlight.current = false;
       setBusy(null);
     }
   }, [announce, reload]);
@@ -347,7 +396,7 @@ export function AnaChat({ sessionId, initial, goal }: Props) {
   const composer = (e: FormEvent) => {
     e.preventDefault();
     const text = draft.trim();
-    if (!text || busy) return;
+    if (!text || inFlight.current) return;  // nothing to send, or not now: keep what was typed
     setDraft("");
     send({ message: text });
   };
@@ -376,8 +425,9 @@ export function AnaChat({ sessionId, initial, goal }: Props) {
   );
 
   return (
-    <div className="grid gap-8 lg:grid-cols-5 lg:items-start">
-      <section aria-labelledby="ana-h" className="flex flex-col rounded-2xl border border-line bg-bg p-4 lg:sticky lg:top-4 lg:col-span-2 lg:max-h-[calc(100vh-2rem)]">
+    <div ref={gridRef} className="grid gap-8 lg:grid-cols-5 lg:items-start">
+      <section aria-labelledby="ana-h" style={{ "--panel-max": panelMax } as CSSProperties}
+        className="flex flex-col rounded-2xl border border-line bg-bg p-4 lg:sticky lg:top-4 lg:col-span-2 lg:max-h-(--panel-max)">
         <header className="flex items-center gap-3 border-b border-line pb-3">
           <Avatar />
           <h1 id="ana-h" className="font-display text-xl font-bold leading-tight">Ana — your study mentor</h1>
@@ -389,25 +439,21 @@ export function AnaChat({ sessionId, initial, goal }: Props) {
           </p>
         )}
 
-        <div className="mt-4 min-h-0 flex-1 overflow-y-auto pr-1">
+        {/* `relative` matters: visually hidden inputs and labels are positioned absolutely. Without it they are laid out
+            far down the page, and focusing one (picking a rating) scrolls the whole page there. */}
+        <div ref={scrollRef} role="region" aria-label="Messages" tabIndex={0} className="relative mt-4 min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1">
           <ol aria-live="polite" aria-relevant="additions" aria-label="Conversation with Ana" className="flex flex-col gap-3">
             {messages.map((m, i) => <Bubble key={i} message={m} />)}
           </ol>
 
           <div className="mt-4 flex flex-col gap-3">
-            {busy && <Typing busy={busy} slow={slow} />}
-            {failure && (
-              <div role="alert" className="rounded-xl border-2 border-danger-fg bg-danger-bg px-4 py-3 text-danger-fg">
-                <p className="font-semibold">{failure.message}</p>
-                <button type="button" onClick={failure.retry} className={`mt-2 ${btnPrimary}`}>Retry</button>
-              </div>
-            )}
-            {!busy && upload && (
+            {/* Cards stay in place, disabled, while a request is in flight: if it fails, nothing the student entered is lost. */}
+            {upload && (
               <MaterialsCard slots={upload.slots ?? [{ prerequisite_id: upload.prerequisite_id, prerequisite: upload.prerequisite, reason: upload.reason }]}
                 goal={board.goal ?? ""} disabled={locked}
                 onSubmit={(pairs) => send({ event: { type: "chip_selected", chip: "materials", value: pairs.map(([id, course]) => `${id}:${course}`).join(",") } })} />
             )}
-            {ask && (busy === null || recorded !== null) && (
+            {ask && (
               ask.source === "mentor" ? (
                 <MentorQuestionCard payload={ask} recorded={recorded === ask.question.id} busy={locked}
                   onAnswer={(choice) => answer(ask.answer.path, {
@@ -421,15 +467,22 @@ export function AnaChat({ sessionId, initial, goal }: Props) {
                   }, ask.question.question_id)} />
               )
             )}
-            {!busy && chipsExtra.groups && chipsExtra.submit && (
+            {chipsExtra.groups && chipsExtra.submit && (
               <RatingCard key={chipsExtra.groups.map((g) => g.id).join()} groups={chipsExtra.groups} submit={chipsExtra.submit} disabled={locked}
                 onSubmit={(value) => send({ event: { type: "chip_selected", chip: chipsExtra.submit!.chip, value } })} />
             )}
-            {!busy && chips && chips.length > 0 && (
+            {chips && chips.length > 0 && (
               <div role="group" aria-label="Quick replies" className="flex flex-wrap gap-2">
                 {chips.map((c) => (
-                  <button key={`${c.chip}-${c.value}-${c.prerequisite_id ?? ""}`} type="button" className={btnSecondary} onClick={() => sendChip(c)}>{c.label}</button>
+                  <button key={`${c.chip}-${c.value}-${c.prerequisite_id ?? ""}`} type="button" disabled={locked} className={btnSecondary} onClick={() => sendChip(c)}>{c.label}</button>
                 ))}
+              </div>
+            )}
+            {busy && <Typing busy={busy} slow={slow} />}
+            {failure && (
+              <div role="alert" className="rounded-xl border-2 border-danger-fg bg-danger-bg px-4 py-3 text-danger-fg">
+                <p className="font-semibold">{failure.message}</p>
+                <button type="button" onClick={failure.retry} className={`mt-2 ${btnPrimary}`}>Retry</button>
               </div>
             )}
           </div>
