@@ -385,8 +385,13 @@ class Machine:
             if item["state"] == "demonstrated":
                 result.update(gaps=[], detail=[])
             state["results"].append(result)
+        language = language_of(state)
+        state["stage"], state["open"] = "check", {"kind": "study_languages"}
+        facts["say"] = say(language, "studio_intro")
         return [UiAction(type="update_graph", payload={"graph": self.graph(state)}),
-                *self.ask_studio_question(state, facts, first=True)]
+                UiAction(type="ask_open_question", payload={"kind": "study_languages", "prerequisite_id": "study-languages",
+                         "subject": "", "prompt": say(language, "studio_languages"), "language": language}),
+                chips(("skip_open", "yes", say(language, "chip_skip_open")))]
 
     def ask_studio_question(self, state, facts, first=False):
         index = state["studio_queue"].pop(0)
@@ -396,7 +401,7 @@ class Machine:
                "studio_notation" if "notation" in result["raw"] else "studio_probe")
         prompt = say(language, key, topic=result["topic"])
         state["stage"], state["open"] = "check", {"index": index, "prompt": prompt}
-        facts["say"] = say(language, "studio_intro" if first else "studio_next")
+        facts["say"] = say(language, "studio_first_probe" if first else "studio_next")
         return [UiAction(type="ask_open_question", payload={
                     "prerequisite_id": pid(index), "subject": subject, "prompt": prompt, "language": language}),
                 chips(("skip_open", "yes", say(language, "chip_skip_open")))]
@@ -667,6 +672,10 @@ class Machine:
         asked = state["open"]
         if not asked:
             raise fail(409, "invalid_phase", "I am not asking for an explanation right now.")
+        if asked.get("kind") == "study_languages":
+            if text:
+                raise fail(400, "bad_request", "Use the two study-language fields, or skip this question.")
+            return self.ask_studio_question(state, facts, first=True)
         state["open"] = None
         if text:
             reading = await self.ask_model(state, {"task": OPEN_TASK + write_in(language_of(state)) + " Copy `quote` unchanged.", "facts": {
@@ -893,7 +902,9 @@ class Machine:
         facts.update(finding=finding["gap_type"] if finding else "demonstrated" if demonstrated else "not_sure_yet",
                      thin_evidence=finding is None and not demonstrated,
                      finding_detail=(finding or {}).get("detail") or None)
-        if first_time and state["results"] and not state["student_id"]:
+        if state["studio_queue"] is not None:
+            facts["say"] = say(language_of(state), "studio_diagnosis")
+        elif first_time and state["results"] and not state["student_id"]:
             await self.explain_diagnosis(state, facts)
         actions = [UiAction(type="update_graph", payload={"graph": self.graph(state)})]
         if finding:
@@ -1003,7 +1014,9 @@ class Machine:
                    if state["studio_queue"] is not None else {})})
         return {"goal": state["goal"], "explanation_language": bg["explanation_language"] or "en",
                 "prior_languages": bg["prior_languages"] or [], "spoken_languages": bg["spoken_languages"] or [],
-                "prerequisites": prerequisites, **({"studio_review": True} if state["studio_queue"] is not None else {})}
+                "prerequisites": prerequisites,
+                **({"studio_review": True, "study_languages": state.get("study_languages")}
+                   if state["studio_queue"] is not None else {})}
 
     async def enter_prescription(self, state, facts):
         state["stage"] = "prescription"
@@ -1016,7 +1029,17 @@ class Machine:
         facts.update(roadmap=[i["label"] for i in state["roadmap"]["items"]], finding_stated=state["finding"] is not None)
         actions = [UiAction(type="show_prescription", payload={"roadmap": state["roadmap"]})]
         if state["studio_queue"] is not None:
-            facts["say"] = say(language_of(state), "studio_plan")
+            lines = []
+            for item in state["roadmap"]["items"]:
+                topic = " ".join(item["skill_checked"].split())
+                step = " ".join(item["first_step_md"].split())
+                if len(step) > 115:
+                    step = step[:112].rsplit(" ", 1)[0] + "…"
+                terms = item.get("term_bridge") or []
+                term = f" ({terms[0]['de']} ↔ {terms[0]['explanation']})" if terms else ""
+                skill = f"{topic}. " if topic.casefold() != item["label"].casefold() else ""
+                lines.append(f"• **{item['label']}** — {skill}{step}{term}")
+            facts["say"] = "\n\n".join([say(language_of(state), "studio_plan"), *lines])
             return actions
         if self.dose_index(state) is not None or state["student_id"]:
             actions.append(chips(("continue", "yes", say(language_of(state), "chip_start"))))
@@ -1204,6 +1227,11 @@ class Machine:
             return await self.on_answer(state, data["question_id"], facts)
         if kind == "open_answer":
             return await self.on_open_answer(state, data["text"], facts)
+        if kind == "study_languages":
+            if (state["open"] or {}).get("kind") != kind:
+                raise fail(409, "invalid_phase", "Ana is not asking for study languages right now.")
+            state["study_languages"] = data
+            return self.ask_studio_question(state, facts, first=True)
         if kind == "reflection":
             return await self.on_reflection(state, data["text"], facts)
         return await self.restage(state, facts)  # plain chat: say something about where we are, change nothing
@@ -1572,6 +1600,9 @@ def user_line(machine: "Machine", state: dict, event: AnaEvent) -> str | None:
         if event.type == "chip_selected":
             if event.chip == "open_answer":
                 return (event.value or "").strip()
+            if event.chip == "study_languages":
+                _, languages = chip_command(state, event)
+                return f"{languages['previous']} → {languages['course']}"
             for action in state["ui"]:
                 for c in action["payload"].get("chips", []) if action["type"] == "show_chips" else []:
                     if (c["chip"], c["value"], c.get("prerequisite_id")) == (event.chip, event.value, event.prerequisite_id):
@@ -1612,6 +1643,12 @@ def chip_command(state: dict, event: AnaEvent) -> tuple[str, dict]:
         return "background", {"explanation_language": value}
     if chip == "skip_open":
         return "open_answer", {"text": None}
+    if chip == "study_languages":
+        previous, _, course = (value or "").partition("\n")
+        previous, course = previous.strip(), course.strip()
+        if not (0 < len(previous) <= 60 and 0 < len(course) <= 60) or "\n" in course:
+            raise fail(400, "bad_request", "Enter the previous and upcoming study languages.")
+        return "study_languages", {"previous": previous, "course": course}
     if chip == "open_answer":
         if not (value or "").strip():
             raise fail(400, "bad_request", "Write a few words, or skip the question.")

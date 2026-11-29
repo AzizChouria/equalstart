@@ -147,10 +147,24 @@ def to_roadmap(plan: Plan, facts: dict) -> dict:
     """The plan as Ana's roadmap. Goal and labels come from stored state, and unseen terms are dropped."""
     by_id = {p["id"]: p for p in facts["prerequisites"]}
     items = []
+    languages = facts.get("study_languages") or {}
+    german_course = languages.get("course", "").casefold() in {"german", "deutsch", "allemand", "de"}
     for item in sorted(plan.items, key=lambda item: item.order):
         prerequisite = by_id[item.concept_id]
+        pairs = bridge_for(item, prerequisite, facts["explanation_language"])
+        if german_course:
+            # New translations are study suggestions, anchored to a skill or term actually present in the check.
+            evidence = " ".join([prerequisite.get("skill_checked") or "", prerequisite.get("lesson") or "",
+                                 *(e["prompt"] for e in prerequisite["evidence"])])
+            pairs = [{"de": de, "explanation": earlier, "gloss": None}
+                     for pair in item.term_bridge if (de := short_term(pair.de, None))
+                     and (earlier := short_term(pair.explanation, None)) and len(de) <= 60 and len(earlier) <= 60
+                     and (appears(pair.de, evidence) or appears(pair.explanation, evidence)
+                          or bool(pair.gloss and appears(pair.gloss, evidence)))][:2]
+        elif languages:
+            pairs = []
         items.append({**item.model_dump(), "label": prerequisite["subject"],
-                      "term_bridge": bridge_for(item, prerequisite, facts["explanation_language"])})
+                      "term_bridge": pairs})
     return {"goal": facts["goal"], "items": items}
 
 
@@ -190,12 +204,19 @@ async def prescribe(router: Router, database: str, session_id: str, facts: dict,
     reserved = 0.0  # abandoned calls keep running and are only logged later, so count their worst case now
     error = None
     deadline = asyncio.get_running_loop().time() + TOTAL_S
+    task = TASK
+    if facts.get("studio_review"):
+        task += (" Keep each practice step and reason to one short sentence. If study_languages says the upcoming course "
+                 "is in German, replace the earlier term_bridge rule with this rule: suggest up to two useful German "
+                 "terms for the specific checked skill, paired with the learner's previous study language. Set gloss "
+                 "to the exact source term from skill_checked, a question prompt, or the lesson that the pair translates. "
+                 "These are vocabulary suggestions, never proof of a language gap.")
 
     for tier, attempts in ((primary, 2), (fallback, 1)):
         if tier is None:
             continue
         for _ in range(attempts):
-            messages = {"task": TASK + write_in(facts["explanation_language"]), "facts": facts, **({"previous_error": error} if error else {})}
+            messages = {"task": task + write_in(facts["explanation_language"]), "facts": facts, **({"previous_error": error} if error else {})}
             mode = {**model_config.mode_for(ROLE, MAX_TOKENS), "models": {ROLE: tier}}
             estimate = 0.0
             try:

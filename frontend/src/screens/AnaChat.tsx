@@ -150,6 +150,26 @@ function MentorQuestionCard({ payload, recorded, busy, onAnswer }: {
 function OpenQuestionCard({ payload, disabled, onSubmit }: { payload: OpenQuestion; disabled: boolean; onSubmit: (text: string) => void }) {
   const t = useT();
   const [text, setText] = useState("");
+  if (payload.kind === "study_languages") {
+    return (
+      <form aria-label={payload.prompt} className={`${panel} !p-4`} onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        onSubmit([data.get("previous"), data.get("course")].join("\n"));
+      }}>
+        <p className="mb-3 font-semibold">{payload.prompt}</p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="text-sm font-semibold">{t("previous_study_language")}
+            <input name="previous" className={`mt-1 ${field}`} maxLength={60} required disabled={disabled} />
+          </label>
+          <label className="text-sm font-semibold">{t("next_course_language")}
+            <input name="course" className={`mt-1 ${field}`} maxLength={60} required disabled={disabled} />
+          </label>
+        </div>
+        <button type="submit" disabled={disabled} className={`mt-3 ${btnPrimary}`}>{t("save_study_languages")}</button>
+      </form>
+    );
+  }
   return (
     <form aria-label={t("open_title")} className={`${panel} !p-4`} onSubmit={(e) => { e.preventDefault(); if (text.trim()) onSubmit(text.trim()); }}>
       {/* Compact on purpose: on a laptop, the question, the field and the button must fit without scrolling. */}
@@ -527,7 +547,8 @@ export function AnaChat({ sessionId, initial, goal }: Props) {
             )}
             {open && (
               <OpenQuestionCard key={open.prerequisite_id} payload={open} disabled={locked}
-                onSubmit={(text) => send({ event: { type: "chip_selected", chip: "open_answer", value: text } })} />
+                onSubmit={(text) => send({ event: { type: "chip_selected",
+                  chip: open.kind === "study_languages" ? "study_languages" : "open_answer", value: text } })} />
             )}
             {chipsExtra.groups && chipsExtra.submit && (
               <RatingCard key={chipsExtra.groups.map((g) => g.id).join()} groups={chipsExtra.groups} submit={chipsExtra.submit} disabled={locked}
@@ -551,7 +572,7 @@ export function AnaChat({ sessionId, initial, goal }: Props) {
           <div ref={endRef} />
         </div>
 
-        <form onSubmit={composer} className="ana-composer relative mt-3 border-t border-line pt-2">
+        {open?.kind !== "study_languages" && <form onSubmit={composer} className="ana-composer relative mt-3 border-t border-line pt-2">
           <label htmlFor="ana-message" className="sr-only">{t("message_ana")}</label>
           <p id="ana-hint" className="sr-only">{t("enter_hint")}</p>
           <div className="mt-2 flex items-end gap-2">
@@ -559,7 +580,7 @@ export function AnaChat({ sessionId, initial, goal }: Props) {
               onChange={(e) => setDraft(e.target.value)} onKeyDown={onKey} className={field} />
             <button type="submit" disabled={locked || uploading || !draft.trim()} className={`arena-action ${btnPrimary}`}>{t("send")}</button>
           </div>
-        </form>
+        </form>}
       </section>
 
       <div className="arena-sheet min-w-0 p-4 sm:p-6 lg:col-span-3"><StudentFile board={board} stage={stage} /></div>

@@ -6,7 +6,7 @@ This section supersedes the pack/Max execution plan below. Earlier statuses rema
 
 ### Goal-first readiness mentor
 
-The Studio keeps the free-text subject, optional syllabus, skill map and checks. Once all checks are complete, Ana can review the subjects that still need practice. One optional follow-up per subject informs a study plan grounded in the completed results.
+The Studio keeps the free-text subject, optional syllabus, skill map and checks. Once all checks are complete, Ana can review the subjects that still need practice. Ana asks about previous and upcoming study languages and offers one brief follow-up per flagged subject. The chat sends one short revision item per subject, with German terminology when it applies.
 
 The learner chooses a target subject. The mentor suggests three or four prerequisite areas and explains why each matters. A learner can attach earlier course material to a prerequisite and run two distinct checks. The first samples retained knowledge. The second samples how the student applies it in the target course. The graph keeps remaining skills unassessed and identifies which sampled skills need practice. A short lesson and a fresh transfer question help the learner check progress.
 

@@ -198,6 +198,8 @@ Plans, material references and answers are persisted in SQLite.
 
 A new `POST /api/chat` request may specify `studio_run_id` instead of a message or event. The referenced Studio run must have completed every prerequisite check and have at least one subject marked `needs_practice`. Ana asks one optional reasoning question per such subject and builds a study plan for those subjects. Each review item includes the original `skill_checked` alongside the practice step and self-check. Imported grades and completed checks remain authoritative. Retry the opening request with the same `submission_id`.
 
+Studio review can first emit `ask_open_question` with `kind="study_languages"`. The `study_languages` chip sends the previous language and the next course language as two newline-separated values, or the learner can skip. German vocabulary suggestions are anchored to the checked skill and do not change the diagnosis. The plan turn includes a concise chat summary.
+
 Ana is a deterministic 10-stage state machine in `backend/app/ana.py` that orchestrates the existing mentor, course, student, diagnostic, and learning endpoints in-process over ASGI (`httpx.ASGITransport`):
 
 ```text

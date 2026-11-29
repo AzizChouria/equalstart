@@ -354,7 +354,7 @@ export interface OpenReading {
   effect: "supports" | "softens" | null;
 }
 
-export interface OpenQuestion { prerequisite_id: string; subject: string; prompt: string; language: string }
+export interface OpenQuestion { prerequisite_id: string; subject: string; prompt: string; language: string; kind?: "study_languages" }
 
 /** Actions beyond AnaAction. The open answer is sent as chip_selected "open_answer" (or "skip_open"). */
 export type ExtraAction =

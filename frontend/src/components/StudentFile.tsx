@@ -105,9 +105,17 @@ const EN_KINDS = { q_foundation: 1, q_notation: 1, q_terminology: 1, q_transfer:
 /** One plan item's body: why, first step, how Ana verifies it, the term bridge. Shared by the plan and the graph's side panel. */
 function PlanItemBody({ item, roadmap }: { item: RichRoadmap["items"][number]; roadmap: RichRoadmap }) {
   const t = useT();
+  if (item.skill_checked) {
+    return (
+      <div className="mt-2 space-y-1 text-sm">
+        <p className="font-semibold text-primary">{item.skill_checked}</p>
+        {item.first_step_md && <Markdown text={item.first_step_md} />}
+        <TermBridge pairs={item.term_bridge} />
+      </div>
+    );
+  }
   return (
     <>
-      {item.skill_checked && <p className="mt-2 text-sm font-semibold text-primary">{t("skill_checked", { topic: item.skill_checked })}</p>}
       <div className="mt-2 text-sm"><Markdown text={item.why_md} /></div>
       {item.first_step_md && <div className="mt-2 text-sm"><strong>{t("plan_first")}</strong> <Markdown text={item.first_step_md} /></div>}
       {item.verify_md && <div className="mt-1 text-sm"><strong>{t("plan_verify")}</strong> <Markdown text={item.verify_md} /></div>}

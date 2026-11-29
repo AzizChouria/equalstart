@@ -187,6 +187,9 @@ class Model:
             items[0]["builds_on"] = [items[-1]["concept_id"]]      # builds on an item that comes later
         if behaviour == "unknown_id":
             items[0]["concept_id"] = "p9"
+        if facts.get("study_languages"):
+            items[0]["term_bridge"] = [{"de": "Problemlösung", "explanation": "résolution de problèmes",
+                                        "gloss": ordered[0]["skill_checked"]}]
         return Plan(goal="model goal", items=items)
 
 
@@ -247,17 +250,25 @@ def test_studio_review_starts_after_checks_and_targets_each_remaining_gap(world)
     response = client.post("/api/chat", json=opening).raise_for_status().json()
     assert client.post("/api/chat", json=opening).json() == response
     sid = response["session_id"]
-    assert [p["prerequisite_id"] for p in actions(response, "ask_open_question")] == ["p0"]
+    assert actions(response, "ask_open_question")[0]["kind"] == "study_languages"
     assert actions(response, "update_graph")[0]["graph"]["nodes"][1]["state"] == "demonstrated"
+    response = chip(client, sid, "study_languages", "French\nGerman")
+    assert response["messages"][0]["text_md"] == "French → German"
+    assert [p["prerequisite_id"] for p in actions(response, "ask_open_question")] == ["p0"]
     response = chip(client, sid, "open_answer", "I am unsure which value to use first.")
     assert [p["prerequisite_id"] for p in actions(response, "ask_open_question")] == ["p2"]
     assert client.get(f"/api/chat/{sid}").json()["ui_actions"] == response["ui_actions"]
     response = chip(client, sid, "skip_open")
     assert response["stage"] == "diagnosis"
     assert actions(response, "update_notes")[0]["open_readings"][0]["answer"] == "I am unsure which value to use first."
-    roadmap = actions(chip(client, sid, "continue"), "show_prescription")[0]["roadmap"]
+    response = chip(client, sid, "continue")
+    roadmap = actions(response, "show_prescription")[0]["roadmap"]
     assert {item["concept_id"] for item in roadmap["items"]} == {"p0", "p2"}
     assert all(item["skill_checked"] and item["first_step_md"] and item["verify_md"] for item in roadmap["items"])
+    assert roadmap["items"][0]["term_bridge"][0]["de"] == "Problemlösung"
+    summary = response["messages"][-1]["text_md"]
+    assert summary.count("•") == 2 and "Problemlösung" in summary and len(summary) < 450
+    assert model.prescriptions[-1][2]["facts"]["study_languages"] == {"previous": "French", "course": "German"}
     assert client.get(url).json() == check
 
 
