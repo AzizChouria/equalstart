@@ -10,6 +10,7 @@ import { describeError } from "../lib/errors";
 import { useT } from "../lib/i18n";
 import { h2, panel } from "../lib/ui";
 import { AnaNotes, OpenReadings } from "./AnaNotes";
+import { DecidingEvidence, DifferentialCard } from "./DifferentialCard";
 import { Checkpoint } from "./Checkpoint";
 import { Icon } from "./Icon";
 import { Markdown } from "./Markdown";
@@ -182,6 +183,8 @@ export function StudentFile({ board, stage }: Props) {
       <Checkpoint nodes={nodes} />
       {/* First on the board, so it is visible on a laptop during the checks. Afterwards the diagnosis replaces it. */}
       {board.notes && !afterChecks && <AnaNotes notes={board.notes} />}
+      <DifferentialCard notes={board.notes} />
+      <DecidingEvidence notes={board.notes} />
       <OpenReadings readings={board.openReadings} />
       {empty && <p className="text-muted">{t("board_empty")}</p>}
 

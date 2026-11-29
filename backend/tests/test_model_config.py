@@ -29,11 +29,21 @@ def test_openrouter_only_serves_large_and_chain_never_contains_mock():
 
 
 def test_budgets_live_in_the_config():
-    assert model_config.mode_for("readiness_mentor", 100)["budget_eur_per_session"] == 0.03
+    assert model_config.mode_for("readiness_mentor", 100)["budget_eur_per_session"] == 0.08
     assert model_config.mode_for("course_analyzer", 100)["budget_eur_per_session"] == 0.10
     assert model_config.mode_for("quiz_solver", 100)["budget_eur_per_session"] == model_config.DEFAULT_BUDGET_EUR
     mode = model_config.mode_for("prescription", 700)
     assert mode == {"models": {"prescription": "large"}, "max_tokens": {"prescription": 700}, "budget_eur_per_session": 0.06}
+
+
+# The most a full live run of path A or B cost, per budget (18 runs). readiness_mentor is partly an estimate. See BUDGET_EUR.
+MEASURED_MAX = {"ana_chat": 0.0623, "readiness_mentor": 0.0367, "diagnosis_summary": 0.0366, "prescription": 0.0211,
+                "course_analyzer": 0.0011}
+
+
+@pytest.mark.parametrize("role, spent", MEASURED_MAX.items())
+def test_every_budget_leaves_about_twice_what_a_full_live_run_costs(role, spent):
+    assert model_config.BUDGET_EUR[role] >= 1.9 * spent
 
 
 @pytest.fixture
@@ -129,6 +139,22 @@ def test_quiz_solver_is_not_downgraded_to_the_small_tier_over_budget(tmp_path, p
         solve()
     assert seen == ["bedrock-mid", "or-large"]
     assert model_config.downgrade("mid", "readiness_mentor") == "small"                                # others still are
+
+
+@pytest.mark.parametrize("role", ["ana_chat", "readiness_mentor", "course_analyzer"])
+def test_a_full_run_never_drops_to_nova_lite_over_budget(tmp_path, priced, monkeypatch, role):
+    router, models = Router(str(tmp_path / "run.db")), []
+
+    def request(provider, model, *args):
+        models.append(model)
+        return {"value": 1}, 1, 1
+
+    monkeypatch.setattr(router, "_request", request)
+    for spent in (MEASURED_MAX[role], 0.9 * MEASURED_MAX[role], 1.0):               # one full run, almost a second one, far too much
+        db.log_call(router.database, dict(session_id="s", role="diagnosis_summary", provider="openrouter", model="m",
+                                          in_tokens=1, out_tokens=1, eur=spent, ms=1, status="ok"))
+        router.call(role, {}, model_config.mode_for(role, 100), Result, "s")
+    assert models == ["bedrock-mid", "bedrock-mid", "bedrock-small"]                 # the limit itself still works
 
 
 def test_every_call_is_logged_with_role_model_tokens_and_cost(tmp_path, priced, monkeypatch):
