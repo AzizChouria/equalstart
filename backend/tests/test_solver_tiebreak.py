@@ -33,7 +33,10 @@ def mentor(tmp_path, monkeypatch):
             if isinstance(verdict, Exception):
                 raise verdict
             choice = {"agree": lambda q: "right", "disagree": lambda q: "wrong 1", "ambiguous": lambda q: "__ambiguous__",
-                      "made up": lambda q: "not offered"}[verdict]
+                      "made up": lambda q: "not offered",
+                      # wrong only on the questions that decide a node: practice and the fresh question / only on an early one
+                      "dose": lambda q: "wrong 1" if q["id"] in ("practice", "reassessment") else "right",
+                      "early": lambda q: "wrong 1" if q["id"] == "foundation" else "right"}[verdict]
             return {q["id"]: {"explanation": f"{model} says so.", "choice": choice(q)} for q in messages["questions"]}, 1, 1
         if "prerequisite" in messages:
             drafts.append(dict(messages))  # the mentor reuses one object for every draft
@@ -55,10 +58,39 @@ def mentor(tmp_path, monkeypatch):
     return start, solvers, drafts
 
 
-def test_haiku_agreeing_needs_no_tiebreaker(mentor):
+def test_haiku_and_sonnet_both_agreeing_saves_the_check(mentor):
     start, solvers, drafts = mentor
-    response, _ = start(haiku="agree", sonnet="disagree")
-    assert response.status_code == 200 and solvers == [HAIKU] and len(drafts) == 1
+    response, _ = start(haiku="agree", sonnet="agree")
+    assert response.status_code == 200 and solvers == [HAIKU, SONNET] and len(drafts) == 1
+
+
+@pytest.mark.parametrize("sonnet", ["dose", "disagree", "ambiguous"])
+def test_haiku_agreeing_is_not_enough_for_practice_and_the_fresh_question(mentor, sonnet):
+    """A wrong key once passed a lone Haiku (24 for 16). Sonnet must agree with practice and the fresh question too."""
+    start, solvers, drafts = mentor
+    response, saved = start(haiku="agree", sonnet=sonnet)
+    assert response.status_code == 503 and saved()["question"] is None            # redrafted three times, never saved
+    assert solvers == [HAIKU, SONNET] * 3 and len(drafts) == 3
+    assert {n["id"] for n in drafts[1]["previous_solver_notes"]} >= {"practice", "reassessment"}
+
+
+def test_an_unusable_confirmation_is_not_a_disagreement_and_is_not_redrafted(mentor):
+    start, solvers, drafts = mentor
+    response, saved = start(haiku="agree", sonnet="made up")
+    assert response.status_code == 503 and saved()["question"] is None and solvers == [HAIKU, SONNET] and len(drafts) == 1
+
+
+def test_sonnet_disagreeing_only_on_an_early_question_does_not_block_the_check(mentor):
+    """The confirmation covers the two questions that decide a node. Haiku's agreement stands for the others."""
+    start, solvers, drafts = mentor
+    response, _ = start(haiku="agree", sonnet="early")
+    assert response.status_code == 200 and solvers == [HAIKU, SONNET] and len(drafts) == 1
+
+
+def test_sonnet_being_unreachable_never_saves_a_check_that_only_haiku_agreed_with(mentor):
+    start, solvers, drafts = mentor
+    response, saved = start(haiku="agree", sonnet=httpx.ConnectError("down"))
+    assert response.status_code == 503 and saved()["question"] is None and len(drafts) == 1
 
 
 @pytest.mark.parametrize("haiku", ["disagree", "ambiguous", "made up"])
@@ -66,7 +98,7 @@ def test_sonnet_decides_when_haiku_does_not_agree(mentor, haiku):
     start, solvers, drafts = mentor
     response, _ = start(haiku=haiku, sonnet="agree")
     assert response.status_code == 200 and response.json()["question"]["id"] == "foundation"
-    assert solvers == [HAIKU, SONNET] and len(drafts) == 1                           # one vote each, no redraft, never Nova
+    assert solvers == [HAIKU, SONNET, SONNET] and len(drafts) == 1                   # tiebreak, then the confirmation; never Nova
 
 
 @pytest.mark.parametrize("sonnet", ["disagree", "ambiguous", httpx.ConnectError("down")])
