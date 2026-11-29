@@ -227,22 +227,28 @@ function CourseJourney() {
  * With ?s= present (a reload, a shared link) the conversation is restored from the server.
  */
 function AnaHome() {
-  const [session, setSession] = useState<{ id: string; initial?: AnaResponse[] } | null>(() => {
+  const [session, setSession] = useState<{ id: string; initial?: AnaResponse[]; goal?: string } | null>(() => {
     const id = new URLSearchParams(window.location.search).get("s");
     return id ? { id } : null;
   });
   async function startChat(subject: string) {
+    let opening: AnaResponse;
     try {
-      const opening = await postChat({ submission_id: crypto.randomUUID() });
+      opening = await postChat({ submission_id: crypto.randomUUID() });
+    } catch (e) {
+      throw new Error(describeError(e));
+    }
+    window.history.pushState(null, "", `?s=${encodeURIComponent(opening.session_id)}`);
+    try {
       const goal = await postChat({
         submission_id: crypto.randomUUID(), session_id: opening.session_id,
         event: { type: "chip_selected", chip: "goal", value: subject },
       });
-      window.history.pushState(null, "", `?s=${encodeURIComponent(opening.session_id)}`);
       setSession({ id: opening.session_id, initial: [opening, goal] });
-    } catch (e) {
-      throw new Error(describeError(e));
+    } catch {
+      // The plan needs the model. Open the chat anyway: Ana's buttons still work, and the goal is retried from there.
+      setSession({ id: opening.session_id, initial: [opening], goal: subject });
     }
   }
-  return session ? <AnaChat key={session.id} sessionId={session.id} initial={session.initial} /> : <Mentor onGoal={startChat} />;
+  return session ? <AnaChat key={session.id} sessionId={session.id} initial={session.initial} goal={session.goal} /> : <Mentor onGoal={startChat} />;
 }

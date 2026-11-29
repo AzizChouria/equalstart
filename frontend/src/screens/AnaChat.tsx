@@ -138,9 +138,11 @@ interface Props {
   sessionId: string;
   /** Turns already received (the opening and the goal), so the chat opens with Ana's first message without a GET. */
   initial?: AnaResponse[];
+  /** The goal the student typed, when its turn failed: it is sent again from inside the chat (with a Retry on failure). */
+  goal?: string;
 }
 
-export function AnaChat({ sessionId, initial }: Props) {
+export function AnaChat({ sessionId, initial, goal }: Props) {
   const { announce } = usePrefs();
   const sid = useRef(sessionId);
   const [messages, setMessages] = useState<AnaMessage[]>([]);
@@ -154,6 +156,7 @@ export function AnaChat({ sessionId, initial }: Props) {
   const [booting, setBooting] = useState(true);
   const [bootError, setBootError] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
+  const [retryGoal, setRetryGoal] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef(stage);
   stageRef.current = stage;
@@ -199,6 +202,7 @@ export function AnaChat({ sessionId, initial }: Props) {
         setBootError(e instanceof ApiError && e.status === 404 ? "This conversation could not be found. Start a new one." : describeError(e));
       } finally {
         setBooting(false);
+        if (goal) setRetryGoal(true);
       }
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -231,6 +235,10 @@ export function AnaChat({ sessionId, initial }: Props) {
     if ("message" in payload) setMessages((m) => [...m, { role: "user", text_md: payload.message }]);
     void run(async () => applyTurn(await postChat(body)), kind ?? (buildsCheck ? "building" : "typing"));
   }, [applyTurn, run]);
+
+  useEffect(() => {
+    if (retryGoal && goal) { setRetryGoal(false); send({ event: { type: "chip_selected", chip: "goal", value: goal } }); }
+  }, [retryGoal, goal, send]);
 
   const sendChip = (c: Chip) => send({ event: { type: "chip_selected", chip: c.chip, value: c.value, ...(c.prerequisite_id ? { prerequisite_id: c.prerequisite_id } : {}) } });
 
