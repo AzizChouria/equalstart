@@ -38,7 +38,7 @@ from starlette.concurrency import run_in_threadpool
 from . import db, diagnosis, diagnostics, differential
 from .ana_text import TEXT, say, write_in
 from .llm import LLMUnavailable, Router
-from .mentor import check_resolved, next_question, read_run
+from .mentor import check_resolved, next_question, read_run, save_run
 from .model_config import mode_for
 from .prescription import DEFAULT_LABEL, prescribe
 from .students import get_course as read_course, get_student as read_student, transaction
@@ -769,10 +769,13 @@ class Machine:
                         "student_answer": "I don't know yet" if unsure else question["choices"][entry["choice"]],
                         "result": "unsure" if unsure else "right" if entry["correct"] else "not right",
                         "correct_choice": question["choices"][answer]})
-                refs = [check["source_evidence"]] if check.get("source_evidence") else []
+                refs = [{**check["source_evidence"], "course_id": check.get("course_id")}] if check.get("source_evidence") else []
                 if str(i) in state["materials"]:
-                    course = read_course(connection, state["materials"][str(i)])
-                    refs += [c.evidence[0].model_dump() for c in course.concepts if c.evidence][:4]
+                    course_id = state["materials"][str(i)]
+                    refs += [{**c.evidence[0].model_dump(), "course_id": course_id}
+                             for c in read_course(connection, course_id).concepts if c.evidence][:4]
+                # The check's own source is usually one of the concepts' sources too. `course_id` opens the slide.
+                refs = list({(r["course_id"], r["pdf_page"], r["excerpt"]): r for r in reversed(refs)}.values())[::-1]
                 found[i] = {"evidence": evidence, "pdf_refs": refs, "lesson": check.get("lesson")}
         return found
 
@@ -1186,18 +1189,26 @@ class Machine:
                 bg["confidence"][pid(item["prerequisite_index"])] = item["rating"]
         await self.maybe_bridge(state, facts)
         actions = await self.enter_intake_background(state, facts)
-        if facts.get("bridge_added"):  # the plan changed: the board must show the new prerequisites
+        if facts.get("bridge_changed"):  # the prerequisites changed: the board must show the new ones
             shown = [{"id": pid(i), "subject": p["subject"], "reason": p["reason"]} for i, p in enumerate(state["prerequisites"])]
             actions = [UiAction(type="show_prerequisites", payload={"goal": state["goal"], "prerequisites": shown}), *actions]
         return actions
 
     async def maybe_bridge(self, state, facts):
-        """A Java learner who knows Pascal and speaks French gets the reviewed French Pascal bridge: the plan is rebuilt once."""
+        """A Java learner who knows Pascal and speaks French gets the reviewed French Pascal bridge. The prerequisites the student
+        confirmed stay as they are: the bridge is added to their run. Only a list without Programming fundamentals is rebuilt."""
         bg = state["background"]
         if state["bridge"] or state["goal"].casefold() != "java" or None in (bg["prior_languages"], bg["spoken_languages"]):
             return
         if not any(x.casefold() == "pascal" for x in bg["prior_languages"]) or \
                 not any(x.casefold() in FRENCH for x in bg["spoken_languages"]):
+            return
+        if any(" ".join(p["subject"].casefold().split()) == "programming fundamentals" for p in state["prerequisites"]):
+            with transaction(self.database) as connection:  # the run's `background` is what makes its checks use the bridge
+                run = read_run(connection, state["mentor_id"])
+                save_run(connection, {**run, "background": "fr_pascal"})
+            state["bridge"] = True
+            facts.update(bridge_added=True)
             return
         try:
             run = await self.w.call("POST", "/api/mentor", {"subject": state["goal"], "background": "fr_pascal"})
@@ -1208,7 +1219,7 @@ class Machine:
         state.update(mentor_id=run["id"], prerequisites=run["prerequisites"], bridge=True)
         bg["confidence"] = kept  # ratings survive for prerequisites that are still in the plan
         state["materials"], state["skipped"] = {}, []
-        facts.update(bridge_added=True, prerequisites=[p["subject"] for p in state["prerequisites"]])
+        facts.update(bridge_added=True, bridge_changed=True, prerequisites=[p["subject"] for p in state["prerequisites"]])
 
     async def on_pdf(self, state, data, facts):
         if state["stage"] != "request_material":
@@ -1267,7 +1278,7 @@ def draft_text(state: dict, facts: dict, language: str = "en") -> str:
         kind = "notation" if facts.get("finding_detail") == ["notation"] else facts["finding"]
         text = f"{t('points_to', gap=t('gap_' + kind))} {t('plan_next')}"
     if facts.get("bridge_added"):
-        text = f"{t('bridge')} {text}"
+        text = f"{t('bridge_changed', names=names(facts['prerequisites'])) if facts.get('bridge_changed') else t('bridge')} {text}"
     if facts.get("check_unavailable"):
         missing = names(facts["check_unavailable"])
         text = (t("unavailable_instead", names=missing, instead=facts["check_instead"]) if facts.get("check_instead")
@@ -1389,6 +1400,9 @@ def ana_routes(database: str, router: Router, app: FastAPI) -> APIRouter:
         session_id = body.session_id or (first[2] if first else None) or "ana_" + uuid4().hex
         lock = locks.setdefault(session_id, asyncio.Lock())
         async with lock:
+            first = stored_request(body.submission_id) or first  # a retry that waited for the original gets that answer
+            if first and first[1]:
+                return AnaResponse.model_validate_json(first[1])
             if body.session_id:
                 state = load(session_id)
             else:

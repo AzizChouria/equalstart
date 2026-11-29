@@ -1,11 +1,11 @@
-// A mentor check question: radio choices, "Submit answer" and "I don't know yet" (sends choice: null).
+// A mentor check question: animated Readiness Studio answer tiles, "Submit answer" and "I don't know yet" (sends choice: null).
 // The component never learns whether an answer is right; correctness is shown only by the server's own summary.
 import { useState } from "react";
 import type { MentorQuestionPayload } from "../api/ana-extensions";
-
-type MentorCheckQuestion = MentorQuestionPayload["question"];
 import { useT } from "../lib/i18n";
 import { btnPrimary, btnSecondary } from "../lib/ui";
+
+type MentorCheckQuestion = MentorQuestionPayload["question"];
 
 interface Props {
   question: MentorCheckQuestion;
@@ -18,23 +18,42 @@ interface Props {
 export function MentorQuestionForm({ question, heading, busy, onSubmit }: Props) {
   const t = useT();
   const [choice, setChoice] = useState<number | null>(null);
+  const shortChoices = question.choices.every((label) => label.length < 24);
   return (
-    <form className="mt-5" onSubmit={(event) => { event.preventDefault(); if (choice !== null) onSubmit(choice); }}>
+    <form className="arena-question" onSubmit={(event) => { event.preventDefault(); if (choice !== null) onSubmit(choice); }}>
       {heading && <h3 className="font-semibold">{heading}</h3>}
-      <fieldset disabled={busy} className="mt-3">
-        <legend lang={question.language}>{question.prompt}</legend>
-        <div className="mt-3 flex flex-col gap-2">
+      <fieldset disabled={busy} className={`min-w-0 ${heading ? "mt-3" : ""}`}>
+        <legend lang={question.language} className="max-w-full whitespace-pre-wrap break-words font-semibold">
+          {question.prompt}
+        </legend>
+        <div className="arena-options mt-3" data-short={shortChoices}>
           {question.choices.map((label, index) => (
-            <label key={label} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-control px-3">
-              <input type="radio" name={`mentor-choice-${question.id}`} checked={choice === index} onChange={() => setChoice(index)} />
-              <span lang={question.language}>{label}</span>
+            <label key={label} className="arena-option" data-selected={choice === index}>
+              <input
+                className="sr-only"
+                type="radio"
+                name={`mentor-choice-${question.id}`}
+                checked={choice === index}
+                onChange={() => setChoice(index)}
+              />
+              <span className="arena-option-letter" aria-hidden="true">{"ABC"[index] ?? index + 1}</span>
+              <span lang={question.language} className="min-w-0 whitespace-pre-wrap break-words">{label}</span>
+              {choice === index && (
+                <span className="arena-option-selected" aria-hidden="true">
+                  <span className="block h-2 w-2 rounded-full bg-current" />
+                </span>
+              )}
             </label>
           ))}
         </div>
       </fieldset>
-      <div className="mt-4 flex flex-wrap gap-2">
-        <button className={btnPrimary} disabled={busy || choice === null} type="submit">{busy ? t("saving") : t("submit")}</button>
-        <button className={btnSecondary} disabled={busy} type="button" onClick={() => onSubmit(null)}>{t("idk")}</button>
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <button className={`arena-action ${btnPrimary}`} disabled={busy || choice === null} type="submit">
+          {busy ? t("saving") : t("submit")}
+        </button>
+        <button className={btnSecondary} disabled={busy} type="button" onClick={() => onSubmit(null)}>
+          {t("idk")}
+        </button>
       </div>
     </form>
   );

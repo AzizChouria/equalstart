@@ -1,32 +1,30 @@
 @import "tailwindcss";
 
 /*
-  Visual world: "the code studio". A deep-indigo studio band (header) over a cool light canvas, with the
-  course's own material — Java code, slides, three languages — given real presence: code sits in an editor
-  pane, key terms get a highlighter mark, slide references are tabs.
+  An editorial study workspace ("Readiness Studio"). Ivory paper with evergreen ink and actions.
   Faces: Bricolage Grotesque (display), Atkinson Hyperlegible Next (body; designed for low-vision readers),
   JetBrains Mono (code only). All self-hosted.
   State colours keep one meaning everywhere: emerald = demonstrated, amber = needs practice, gray = not assessed.
 */
 
 :root {
-  --bg: #f4f5fb;          /* canvas */
-  --surface: #ffffff;
-  --text: #14122b;
-  --muted: #4a4867;       /* 8:1 on canvas */
-  --border: #dcddeb;      /* decorative dividers and panel edges */
-  --control: #6b6a86;     /* boundaries of controls: 4.8:1 on canvas */
-  --primary: #4338ca;
-  --primary-hover: #3730a3;
+  --bg: #f5f3ec;          /* ivory canvas */
+  --surface: #fffefa;
+  --text: #19261e;        /* >13:1 on canvas */
+  --muted: #4b5d51;       /* 6.3:1 on canvas (>= 4.5:1) */
+  --border: #d7dbcf;      /* decorative dividers and panel edges */
+  --control: #65796b;     /* boundaries of controls */
+  --primary: #244f3c;
+  --primary-hover: #173b2b;
   --primary-fg: #ffffff;
-  --primary-soft: #ecebfe;
-  --band: #17153b;        /* the studio band */
+  --primary-soft: #e6ede3;
+  --band: #192b22;        /* the studio band */
   --band-fg: #ffffff;
-  --band-muted: #b9b6e3;  /* 9:1 on the band */
-  --band-line: #3a3770;
-  --mark: #f9d2f0;        /* highlighter for key terms (pink, never a state colour) */
-  --code-bg: #17153b;
-  --code-fg: #e8e7ff;
+  --band-muted: #cedbce;  /* >9:1 on the band */
+  --band-line: #5a7263;
+  --mark: #efdfaf;        /* highlighter for key terms */
+  --code-bg: #192b22;
+  --code-fg: #eef5ea;
   --code-kw: #c4b5fd;
   --code-num: #7dd3fc;
   --code-op: #f9a8d4;
@@ -42,7 +40,44 @@
   --idle-border: #64748b;
   --danger-bg: #fee2e2;
   --danger-fg: #991b1b;
-  --focus: #1d4ed8;
+  --focus: #286547;
+}
+
+@media (prefers-contrast: more) {
+:root {
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --text: #000000;
+  --muted: #000000;
+  --border: #000000;
+  --control: #000000;
+  --primary: #1e1b8b;
+  --primary-hover: #000000;
+  --primary-soft: #e4e4e4;
+  --band: #000000;
+  --band-fg: #ffffff;
+  --band-muted: #ffffff;
+  --band-line: #ffffff;
+  --mark: #ffe066;
+  --code-bg: #000000;
+  --code-fg: #ffffff;
+  --code-kw: #ffffff;
+  --code-num: #ffffff;
+  --code-op: #ffffff;
+  --code-muted: #d0d0d0;
+  --ok-bg: #ffffff;
+  --ok-fg: #014737;
+  --ok-border: #014737;
+  --warn-bg: #ffffff;
+  --warn-fg: #7a2e00;
+  --warn-border: #7a2e00;
+  --idle-bg: #ffffff;
+  --idle-fg: #000000;
+  --idle-border: #000000;
+  --danger-bg: #ffffff;
+  --danger-fg: #7f0000;
+  --focus: #000000;
+}
 }
 
 :root[data-contrast="high"] {

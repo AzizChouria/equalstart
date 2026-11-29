@@ -20,7 +20,9 @@ import { Upload } from "./Upload";
 
 /** How Ana says it in each language (backend/app/ana_text.py, "trouble"). */
 const TROUBLE = ["having trouble reaching my model", "mal à joindre mon modèle", "erreiche mein modell gerade nicht"];
-const SLOW_MS = 2500;
+const SLOW_MS = 2500;         // a first hint next to the dots
+const THINKING_MS = 12_000;   // "Ana is still thinking…" in the chat
+const RETRY_MS = 45_000;      // then Retry, with the same submission_id (nothing is done twice)
 type AnaMessage = AnaResponse["messages"][number];
 type AnaStage = AnaResponse["stage"];
 type UiAction = AnaAction | ExtraAction;
@@ -68,7 +70,7 @@ function Avatar({ size = 40 }: { size?: number }) {
   );
 }
 
-function Typing({ busy, slow }: { busy: Exclude<Busy, null>; slow: boolean }) {
+function Typing({ busy, slow, wait, onRetry }: { busy: Exclude<Busy, null>; slow: boolean; wait: 0 | 1 | 2; onRetry: () => void }) {
   const t = useT();
   // "planning" is only set once the server said the plan is not ready, so it needs no delay.
   const progress = busy === "planning" ? { title: t("planning"), note: t("planning_note") }
@@ -85,6 +87,7 @@ function Typing({ busy, slow }: { busy: Exclude<Busy, null>; slow: boolean }) {
               <div className="indeterminate-bar h-full w-1/4 rounded-full bg-primary" />
             </div>
             <p className="mt-2 text-sm text-muted">{progress.note}</p>
+            {wait >= 1 && <p className="mt-2 font-semibold">{t("still_thinking")}</p>}
           </div>
         ) : (
           <>
@@ -92,8 +95,14 @@ function Typing({ busy, slow }: { busy: Exclude<Busy, null>; slow: boolean }) {
               {[0, 1, 2].map((i) => <span key={i} className="indeterminate-dot h-2 w-2 rounded-full bg-muted" style={{ animationDelay: `${i * 150}ms` }} />)}
             </span>
             <span className="sr-only">{t("typing")}</span>
-            {slow && <span className="ml-3 text-sm text-muted">{t("still_working")}</span>}
+            {(slow || wait >= 1) && <span className={`ml-3 text-sm ${wait >= 1 ? "font-semibold" : "text-muted"}`}>{t(wait >= 1 ? "still_thinking" : "still_working")}</span>}
           </>
+        )}
+        {wait === 2 && (
+          <div className="mt-3">
+            <p className="text-sm text-muted">{t("stuck_note")}</p>
+            <button type="button" onClick={onRetry} className={`mt-2 ${btnSecondary}`}>{t("retry")}</button>
+          </div>
         )}
       </div>
     </div>
@@ -236,7 +245,7 @@ function RatingCard({ groups, submit, disabled, onSubmit }: {
             <legend className="font-semibold">{g.label}</legend>
             <div className="mt-2 flex flex-wrap gap-2">
               {g.options.map((o) => (
-                <label key={o.value} className={`flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-lg border-2 px-3 font-semibold ${picked[g.id] === o.value ? "border-primary bg-primary text-primary-fg" : "border-control bg-surface"}`}>
+                <label key={o.value} className={`flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-lg border-2 px-3 font-semibold has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus ${picked[g.id] === o.value ? "border-primary bg-primary text-primary-fg" : "border-control bg-surface"}`}>
                   <input type="radio" name={`rate-${g.id}`} value={o.value} checked={picked[g.id] === o.value} className="sr-only"
                     onChange={() => setPicked((p) => ({ ...p, [g.id]: o.value }))} />
                   {o.label}
@@ -275,6 +284,11 @@ export function AnaChat({ sessionId, initial, goal }: Props) {
     : describeError(e) === SERVER_UNREACHABLE ? t("err_unreachable") : describeError(e);
   const [busy, setBusy] = useState<Busy>(null);
   const [slow, setSlow] = useState(false);
+  const [wait, setWait] = useState<0 | 1 | 2>(0);  // 1: still thinking (12 s), 2: Retry is offered (45 s)
+  const [attemptNo, setAttemptNo] = useState(0);   // restarts the timers when Retry sends the request again
+  const attempt = useRef(0);
+  const controller = useRef<AbortController | null>(null);
+  const lastRun = useRef<{ op: (signal: AbortSignal) => Promise<void>; kind: Exclude<Busy, null> } | null>(null);
   const [failure, setFailure] = useState<Failure | null>(null);
   const [recorded, setRecorded] = useState<string | null>(null);
   const [booting, setBooting] = useState(true);
@@ -328,12 +342,14 @@ export function AnaChat({ sessionId, initial, goal }: Props) {
     const end = box.scrollHeight - box.clientHeight;
     const start = latest ? latest.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop - 4 : end;
     box.scrollTop = busy ? end : Math.min(end, start);
-  }, [messages, busy, pending, recorded, ready, panelMax]);
+  }, [messages, busy, pending, recorded, ready, panelMax, wait]);  // `wait`: the Retry button must not stay below the fold
   useEffect(() => {
-    if (!busy) { setSlow(false); return; }
-    const t = window.setTimeout(() => setSlow(true), SLOW_MS);
-    return () => window.clearTimeout(t);
-  }, [busy]);
+    setSlow(false); setWait(0);
+    if (!busy) return;
+    const timers = [window.setTimeout(() => setSlow(true), SLOW_MS), window.setTimeout(() => setWait(1), THINKING_MS),
+                    window.setTimeout(() => setWait(2), RETRY_MS)];
+    return () => timers.forEach(window.clearTimeout);
+  }, [busy, attemptNo]);
 
   /** Take one live turn: new messages are appended, pending actions replaced, the board folded. */
   const applyTurn = useCallback((r: AnaTurn) => {
@@ -378,14 +394,17 @@ export function AnaChat({ sessionId, initial, goal }: Props) {
   }, []);
 
   /** Run one operation. Failures keep a Retry that re-runs the SAME operation (the same submission_ids). */
-  const run = useCallback(async (op: () => Promise<void>, kind: Exclude<Busy, null>) => {
-    if (inFlight.current) return;  // one request at a time: a double click is the same click
+  const run = useCallback(async (op: (signal: AbortSignal) => Promise<void>, kind: Exclude<Busy, null>, again = false) => {
+    if (inFlight.current && !again) return;  // one request at a time: a double click is the same click
+    controller.current?.abort();             // Retry while the first request is still running: stop waiting for it (not the server)
+    const mine = ++attempt.current, signal = (controller.current = new AbortController()).signal;
+    lastRun.current = { op, kind };
     inFlight.current = true;
-    setBusy(kind); setFailure(null);
+    setBusy(kind); setFailure(null); setAttemptNo(mine);
     try {
-      await op();
+      await op(signal);
     } catch (e) {
-      if (!alive.current) return;
+      if (!alive.current || mine !== attempt.current) return;  // an older attempt that Retry replaced
       if (e instanceof ApiError && e.code === "submission_conflict") {
         try { await reload(); } catch (e2) { setFailure({ message: errorText.current(e2), retry: () => void run(op, kind) }); }
       } else {
@@ -394,8 +413,7 @@ export function AnaChat({ sessionId, initial, goal }: Props) {
         announce(message, "assertive");
       }
     } finally {
-      inFlight.current = false;
-      setBusy(null);
+      if (mine === attempt.current) { inFlight.current = false; setBusy(null); }
     }
   }, [announce, reload]);
 
@@ -407,11 +425,11 @@ export function AnaChat({ sessionId, initial, goal }: Props) {
       || (!!event && "chip" in event && ["open_answer", "skip_open"].includes(event.chip))  // then the next check, or the diagnosis
       || event?.type === "answer_graded";
     const asksForPlan = stageRef.current === "diagnosis" && !!event && "chip" in event && event.chip === "continue";
-    void run(async () => {
+    void run(async (signal) => {
       let waiting = true;
       // The plan is written in the background since the diagnosis: only say so if it is not ready yet.
       if (asksForPlan) void getChat(sid.current).then((view) => { if (waiting && view.board?.plan_ready === false) setBusy("planning"); }, () => {});
-      try { applyTurn(await postChat(body)); } finally { waiting = false; }
+      try { applyTurn(await postChat(body, signal)); } finally { waiting = false; }
     }, kind ?? (buildsCheck ? "building" : "typing"));
   }, [applyTurn, run]);
 
@@ -424,10 +442,10 @@ export function AnaChat({ sessionId, initial, goal }: Props) {
   /** Post the answer to the endpoint Ana named, then tell Ana it was graded. Both steps are retried together. */
   const answer = (path: string, answerBody: Record<string, unknown>, questionId: string) => {
     const chat = { submission_id: crypto.randomUUID(), session_id: sid.current, event: { type: "answer_graded", question_id: questionId } } as AnaRequest;
-    void run(async () => {
-      await postAnswer(path, answerBody);
+    void run(async (signal) => {
+      await postAnswer(path, answerBody, signal);
       setRecorded(questionId);
-      applyTurn(await postChat(chat));
+      applyTurn(await postChat(chat, signal));
     }, stageRef.current === "first_dose" ? "typing" : "building");
   };
 
@@ -472,7 +490,7 @@ export function AnaChat({ sessionId, initial, goal }: Props) {
           <Avatar />
           <h1 id="ana-h" className="font-display text-xl font-bold leading-tight">Ana — {t("mentor")}</h1>
         </header>
-        {usingFixtures && <p className="mt-3 rounded-lg border-2 border-warn-line bg-warn-bg px-3 py-2 text-sm font-semibold text-warn-fg" role="note">Demo fixtures — a recorded conversation, not a live one.</p>}
+        {usingFixtures && <p className="mt-3 rounded-lg border-2 border-warn-line bg-warn-bg px-3 py-2 text-sm font-semibold text-warn-fg" role="note">{t("fixtures_note")}</p>}
         {modelDown && (
           <p className="mt-3 flex items-start gap-2 rounded-lg border-2 border-warn-line bg-warn-bg px-3 py-2 font-semibold text-warn-fg" role="status">
             <Icon name="alert" size={20} className="mt-0.5" />{t("model_down")}
@@ -522,7 +540,7 @@ export function AnaChat({ sessionId, initial, goal }: Props) {
                 ))}
               </div>
             )}
-            {busy && <Typing busy={busy} slow={slow} />}
+            {busy && <Typing busy={busy} slow={slow} wait={wait} onRetry={() => { const last = lastRun.current; if (last) void run(last.op, last.kind, true); }} />}
             {failure && (
               <div role="alert" className="rounded-xl border-2 border-danger-fg bg-danger-bg px-4 py-3 text-danger-fg">
                 <p className="font-semibold">{failure.message}</p>

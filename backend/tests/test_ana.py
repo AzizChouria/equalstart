@@ -1,8 +1,9 @@
 """Ana: stage machine, intents, idempotency, restore, provider failure and timeout. The model is stubbed; workers are real."""
+import json
 import sqlite3
 import threading
 import time
-from concurrent.futures import wait
+from concurrent.futures import ThreadPoolExecutor, wait
 from uuid import uuid4
 
 import pytest
@@ -26,6 +27,7 @@ class Model:
     def __init__(self):
         self.intents, self.down, self.sleep, self.calls, self.texts = [], False, 0.0, [], []
         self.cannot_build = set()
+        self.plan_names = []          # scripted prerequisite names per mentor plan call; the default list otherwise
         self.plans, self.prescriptions, self.database = [], [], None   # scripted behaviour per prescription call
         # Scripted P7 calls. Thoughts and readings: overrides (or "down") per call. Diagnoses: behaviours, default "down".
         self.formal = False
@@ -116,7 +118,8 @@ class Model:
             if role == "readiness_mentor":
                 plan = MentorPlan(prerequisites=[{"subject": name, "reason": "A provider-supplied prerequisite reason.",
                                                   "search_terms": ["variables"]}
-                                                 for name in ("Problem solving", "Programming fundamentals", "Discrete mathematics")])
+                                                 for name in (script.plan_names.pop(0) if script.plan_names else
+                                                              ("Problem solving", "Programming fundamentals", "Discrete mathematics"))])
                 validate(plan)
                 return plan
             assert role == "ana_chat"
@@ -265,9 +268,9 @@ def play(client, sid, *checks, explain=None):
 
 
 def bridge_session(client, model, *, pdf=True):
-    """Java + Pascal + French: the plan is rebuilt with the Pascal bridge; p1 is Programming fundamentals."""
+    """Java + Pascal + French: the Pascal bridge is added to the confirmed plan; p1 is Programming fundamentals."""
     sid, response = to_request_material(client, model)
-    assert model.calls.count(("readiness_mentor", "MentorPlan")) == 2          # the bridge rebuilt the plan once
+    assert model.calls.count(("readiness_mentor", "MentorPlan")) == 1          # the plan was not rebuilt
     assert actions(response, "request_upload")[0]["prerequisite_id"] == "p0"
     chip(client, sid, "skip", prerequisite_id="p0")
     if pdf:
@@ -693,6 +696,72 @@ def test_router_once_makes_a_single_attempt_and_reports_why_the_output_was_rejec
     assert len(calls) == 1                                                     # one attempt, one tier: no hidden retries
 
 
+# ------------------------------------------------------------------------------------------ Retry while the first request still runs
+def test_a_retry_of_a_request_that_is_still_running_gets_its_answer_and_changes_nothing_twice(world):
+    """The page offers Retry after 45 s, with the same submission_id, while the server may still be working on the first."""
+    client, model, database = world
+    sid = say(client)["session_id"]
+    model.intents.append({"intent": "set_goal", "subject": "Java"})
+    body = {"submission_id": str(uuid4()), "session_id": sid, "message": "I want to learn Java"}
+    model.sleep = 0.6
+    with TestClient(create_app(database)) as shared, ThreadPoolExecutor(2) as pool:   # one event loop, as in production
+        first = pool.submit(shared.post, "/api/chat", json=body)
+        time.sleep(0.2)
+        second = pool.submit(shared.post, "/api/chat", json=body)
+        a, b = first.result(30), second.result(30)
+    assert a.status_code == b.status_code == 200, (a.text, b.text)
+    assert a.json() == b.json()                                                # the same answer, not a second turn
+    assert model.intents == []                                                 # the message was read once
+    history = client.get(f"/api/chat/{sid}").json()["messages"]
+    assert [m["text_md"] for m in history if m["role"] == "user"].count("I want to learn Java") == 1
+
+
+# ------------------------------------------------------------------------------------------ the Pascal bridge keeps the plan
+def stored(database, sid):
+    """The saved Ana state and the saved mentor run it points to."""
+    with sqlite3.connect(database) as connection:
+        state = json.loads(connection.execute("SELECT payload FROM ana_sessions WHERE id=?", (sid,)).fetchone()[0])
+        run = json.loads(connection.execute("SELECT payload FROM mentor_runs WHERE id=?", (state["mentor_id"],)).fetchone()[0])
+    return state, run
+
+
+def test_the_bridge_keeps_the_prerequisites_the_student_confirmed(world):
+    client, model, database = world
+    sid = walk_to_prerequisites(client, model)
+    before, run_before = stored(database, sid)
+    model.intents.append({"intent": "give_background", "prior_languages": ["Pascal"], "spoken_languages": ["Français"],
+                          "explanation_language": "fr", "confidence": [{"prerequisite_index": i, "rating": r} for i, r in enumerate((3, 2, 4))]})
+    response = say(client, sid, message="Pascal, French, explain in French, 3 2 4")
+    after, run_after = stored(database, sid)
+    assert after["prerequisites"] == before["prerequisites"]                         # the same names, reasons and order (ids)
+    assert after["mentor_id"] == before["mentor_id"] and run_after["prerequisites"] == run_before["prerequisites"]
+    assert after["background"]["confidence"] == {"p0": 3, "p1": 2, "p2": 4}         # the ratings are still there
+    assert run_before["background"] is None and run_after["background"] == "fr_pascal"   # only the bridge was added
+    assert model.calls.count(("readiness_mentor", "MentorPlan")) == 1
+    facts = model.texts[-1]["facts"]
+    assert facts["bridge_added"] is True and "bridge_changed" not in facts           # Ana does not announce a change
+    assert not actions(response, "show_prerequisites")                               # and the board keeps what the student confirmed
+    assert response["stage"] == "request_material"
+
+
+def test_a_bridge_that_has_to_change_the_prerequisites_says_so_in_one_sentence(world):
+    client, model, database = world
+    model.plan_names = [("Problem solving", "Discrete mathematics", "Computer architecture basics")]   # no Programming fundamentals
+    sid = walk_to_prerequisites(client, model)
+    before, _ = stored(database, sid)
+    model.intents.append({"intent": "give_background", "prior_languages": ["Pascal"], "spoken_languages": ["Français"],
+                          "explanation_language": "fr", "confidence": [{"prerequisite_index": i, "rating": r} for i, r in enumerate((3, 2, 4))]})
+    response = say(client, sid, message="Pascal, French, explain in French, 3 2 4")
+    after, run_after = stored(database, sid)
+    assert [p["subject"] for p in before["prerequisites"]] != [p["subject"] for p in after["prerequisites"]]
+    assert run_after["background"] == "fr_pascal" and model.calls.count(("readiness_mentor", "MentorPlan")) == 2
+    assert model.texts[-1]["facts"]["bridge_changed"] is True
+    assert "changed your prerequisites" in model.texts[-1]["draft"]
+    assert [p["subject"] for p in actions(response, "show_prerequisites")[0]["prerequisites"]] == \
+        [p["subject"] for p in after["prerequisites"]]                               # the board shows the new list
+    assert after["background"]["confidence"] == {"p0": 3}                            # only the unchanged row keeps its rating
+
+
 # ------------------------------------------------------------------------------------------ the readiness graph (P4)
 def test_graph_nodes_carry_gap_counts_evidence_and_what_the_student_brings(world):
     client, model, _ = world
@@ -707,6 +776,9 @@ def test_graph_nodes_carry_gap_counts_evidence_and_what_the_student_brings(world
     wrong = next(e for e in node["evidence"] if e["question_id"] == "terminology")
     assert wrong["result"] == "not right" and wrong["prompt"] and wrong["student_answer"] == "A"
     assert all("correct_choice" not in e for e in node["evidence"])               # the answer key stays out of the board
+    cited = [(r["course_id"], r["pdf_page"], r["excerpt"]) for r in node["pdf_refs"]]
+    assert cited and {course for course, _, _ in cited} == {"demo"}               # "Highlight on slide" needs the course
+    assert len(set(cited)) == len(cited)                                          # the check's source is not listed twice
     assert next(n for n in graph["nodes"] if n["id"] == "p2")["gap"] is None      # unchecked: no gap, no counts
     assert client.get(f"/api/chat/{sid}").json()["board"]["graph"]["nodes"] == graph["nodes"]
 
