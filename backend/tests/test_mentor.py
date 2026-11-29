@@ -32,7 +32,9 @@ def test_retention_transfer_and_fresh_check(tmp_path, monkeypatch, target, found
             assert {question["id"] for question in messages["questions"]} == keys.keys()
             assert all(set(question) == {"id", "prompt", "choices"} for question in messages["questions"])
             assert all(list(question["choices"]) == ["A", "B", "C"] for question in messages["questions"])
-            result = result_type(solutions=[{"id": stage, "choice": "ABC"[key]} for stage, key in keys.items()])
+            result = result_type(solutions=[{"id": stage, "choice": "ABC"[key],
+                                             "explanation": "The result follows the rule used in this question."}
+                                            for stage, key in keys.items()])
             validate(result)
             return result
         assert role == "readiness_mentor" and messages["target"] == target
@@ -71,6 +73,8 @@ def test_retention_transfer_and_fresh_check(tmp_path, monkeypatch, target, found
     assert plan["question"]["language"] == ("fr" if probes else "en")
     assert plan["target_connection"] is None
     assert set(plan["question"]) == {"id", "prompt", "choices", "language"}
+    feedback_url = url + "/feedback?assessment_id=" + plan["assessment_id"]
+    assert client.get(feedback_url).raise_for_status().json()["answers"] == []
 
     def answer(stage, choice):
         return client.post(url + "/answer", json={"question_id": stage, "choice": choice,
@@ -80,6 +84,13 @@ def test_retention_transfer_and_fresh_check(tmp_path, monkeypatch, target, found
     response = answer("foundation", foundation).raise_for_status().json()
     assert response["evidence"] == []
     assert response["target_connection"] is None
+    feedback = client.get(feedback_url).raise_for_status().json()
+    assert feedback["source"] is None
+    assert [entry["question_id"] for entry in feedback["answers"]] == ["foundation"]
+    graded = feedback["answers"][0]
+    assert graded["correct"] is (None if foundation is None else foundation == keys["foundation"])
+    assert graded["correct_answer"] == ["One", "Two", "Three"][keys["foundation"]]
+    assert graded["explanation"] == "The result follows the rule used in this question."
     assert answer("foundation", foundation).json() == response
     assert answer("foundation", 2).status_code == 409
     for stage, choice in probes:
@@ -127,7 +138,8 @@ def test_generated_plan_checks_material_and_preserves_verified_excerpt(tmp_path,
     def provide(self, role, messages, mode, result_type, session_id, *, validate=None, schema=None):
         calls.append(result_type)
         if result_type is QuizSolutions:
-            result = result_type(solutions=[{"id": q["id"], "choice": solver_choice} for q in messages["questions"]])
+            result = result_type(solutions=[{"id": q["id"], "choice": solver_choice, "explanation": "Apply the assignment rule."}
+                                            for q in messages["questions"]])
             try:
                 validate(result)
             except ValueError as exc:
@@ -173,6 +185,7 @@ def test_generated_plan_checks_material_and_preserves_verified_excerpt(tmp_path,
                                                    "assessment_source": "ai"}).raise_for_status().json()
     assert result["assessment_evidence"]["source_slide"] == 23
     assert result["assessment_evidence"]["excerpt"] == "Zuweisung"
+    assert client.get(url + "/feedback", params={"assessment_id": ready["assessment_id"]}).json()["source"] == result["assessment_evidence"]
     assert result["target_connection"] == "Tracking assignments helps you debug changes in program state."
     assert result["question"] is None and result["lesson"] is None
     assert result["progress"]["0"]["state"] == "demonstrated"

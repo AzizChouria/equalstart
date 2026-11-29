@@ -89,12 +89,24 @@ def test_upload_persist_cache_and_failure(tmp_path, monkeypatch):
     assert course["concepts"][0]["label"]["fr"] is None
     assert course["terms"][0]["fr"] == "affectation"
     assert course["concepts"][0]["evidence"][0]["excerpt"].startswith("Assignment changes")
+    citation = course["concepts"][0]["evidence"][0]
+    mark = f'/api/courses/{course["course_id"]}/marked-slide?page={citation["pdf_page"]}'
+    highlighted = client.post(mark, data={"excerpt": citation["excerpt"]}, files={"pdf": ("course.pdf", file)})
+    assert highlighted.status_code == 200, highlighted.text
+    assert highlighted.headers["content-type"] == "image/png"
+    pix = pymupdf.Pixmap(highlighted.content)
+    assert max(pix.width, pix.height) <= 1501
+    assert any(r > 230 and g > 230 and b < 60 for r, g, b in zip(pix.samples[::3], pix.samples[1::3], pix.samples[2::3]))
+    wrong = client.post(mark, data={"excerpt": citation["excerpt"]}, files={"pdf": ("other.pdf", pdf_bytes(slide=24))})
+    assert wrong.status_code == 422 and wrong.json()["error"] == "source_mismatch"
+    missing = client.post(mark, data={"excerpt": "Invented passage"}, files={"pdf": ("course.pdf", file)})
+    assert missing.status_code == 404 and missing.json()["error"] == "source_not_found"
     restarted = TestClient(create_app(database))
     assert restarted.get(f'/api/courses/{course["course_id"]}').json() == course
     response = restarted.post("/api/courses?use_cached=true", files={"pdf": ("course.pdf", file)})
     assert response.json()["analysis_source"] == "cached"
     assert response.json()["terms"][0]["fr"] == "affectation"
-    assert len(calls) == 1
+    assert len(calls) == 1  # rendering a marked slide never calls an LLM
     assert restarted.post("/api/courses?use_cached=true", files={"pdf": ("other.pdf", pdf_bytes(slide=24))}).status_code == 404
     assert client.get("/api/courses/missing").status_code == 404
     assert client.post("/api/courses", files={"wrong": ("file.pdf", file)}).status_code == 422

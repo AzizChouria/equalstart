@@ -118,6 +118,8 @@ Progress returns recorded response IDs and timestamps. The reflection record has
 | POST | /api/mentor/{id}/check | MentorCheckRequest | MentorRun |
 | POST | /api/mentor/{id}/select | MentorCheckRequest | MentorRun |
 | POST | /api/mentor/{id}/answer | MentorAnswer | MentorRun |
+| GET | /api/mentor/{id}/feedback?assessment_id=… | — | MentorFeedback |
+| POST | /api/courses/{id}/marked-slide?page=… | Multipart PDF and saved excerpt | PNG |
 
 The configured provider suggests three to four prerequisites for every new plan and
 generates every new goal-first check. Call `check` for any prerequisite with or
@@ -146,6 +148,13 @@ submissions return 409. Send `choice: null` when the learner doesn't know yet.
 It is recorded as a skill to practise. Java learners can opt into the generated French Pascal bridge
 with `background=fr_pascal` to collect separate notation and terminology evidence.
 Started checks retain their original question sequences.
+
+The feedback endpoint returns only submitted answers, with a true, false, or
+unanswered result, the correct choice, and a short explanation on new checks.
+When the check uses a PDF, its saved citation is available after the first answer.
+The marked-slide endpoint checks the original PDF hash and saved excerpt before
+highlighting matching text on the page. If it cannot place the highlight, the
+saved quotation remains available.
 
 Pass an analyzed `syllabus_course_id` when starting a plan to ground recommendations in
 the target syllabus. The server resolves model-selected references to verified PDF excerpts;

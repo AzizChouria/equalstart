@@ -477,10 +477,26 @@ class MentorBridgeDraft(MentorCheckDraft):
 class QuizSolution(CourseModel):
     id: MentorStage
     choice: Literal["A", "B", "C", "ambiguous"]
+    explanation: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=320)]
 
 
 class QuizSolutions(CourseModel):
     solutions: list[QuizSolution] = Field(min_length=4, max_length=6)
+
+
+class MentorAnswerFeedback(CourseModel):
+    question_id: MentorStage
+    language: str
+    correct: bool | None
+    submitted_answer: str | None
+    correct_answer: str
+    explanation: str | None = None
+
+
+class MentorFeedback(CourseModel):
+    answers: list[MentorAnswerFeedback]
+    course_id: str | None
+    source: PageEvidence | None
 
 
 class MentorProgress(CourseModel):

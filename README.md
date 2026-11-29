@@ -39,7 +39,7 @@ Course: TUM "Informatik 1" excerpt (slides 20, 22, 23, 28, 32, 33; MiniJava).
 
 | Part | Status |
 |---|---|
-| Onboarding, accessibility controls (text size, high contrast) | Functional |
+| Onboarding, keyboard navigation, browser zoom, and system contrast preferences | Functional |
 | PDF upload UI + error handling | Functional against the real API. **Fixture** with `VITE_FIXTURES=1` |
 | Course analysis screen (concepts, terms, graph) | Functional (renders whatever the API returns); **Fixture** data with `VITE_FIXTURES=1` |
 | Diagnostic, priorities, learning module, reflection, reassessment, progress | Functional against the real API for the Java demo. Both paths passed browser checks. |

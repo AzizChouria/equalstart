@@ -73,7 +73,7 @@ interface AnalysisProps {
 
 export function Analysis({ course, profile, student, onStudent, onContinue }: AnalysisProps) {
   const uid = useId();
-  const { announce, textSize, highContrast } = usePrefs();
+  const { announce } = usePrefs();
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState<string | null>(null);
 
@@ -83,8 +83,7 @@ export function Analysis({ course, profile, student, onStudent, onContinue }: An
     if (starting) return;
     setStarting(true); setStartError(null);
     try {
-      const fontScale = [1, 1.18, 1.36][textSize];
-      const created = await createStudent(toCreateStudent(course.course_id, profile, { fontScale, highContrast }), profile);
+      const created = await createStudent(toCreateStudent(course.course_id, profile), profile);
       onStudent(created);
       onContinue();
     } catch (e) {

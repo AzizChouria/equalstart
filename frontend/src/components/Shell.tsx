@@ -1,7 +1,6 @@
-// App shell: skip link, the studio band (brand, "Demo fixtures" badge, a11y controls, journey track), main region.
+// App shell with the brand, skip link, and course navigation.
 import { useEffect, useRef, type ReactNode } from "react";
 import { usingFixtures } from "../api/client";
-import { A11yControls } from "./A11yControls";
 import { StepBar } from "./StepBar";
 import type { StepId } from "../lib/steps";
 
@@ -17,9 +16,9 @@ interface Props {
 function BrandMark() {
   return (
     <svg width="34" height="34" viewBox="0 0 28 28" aria-hidden="true" focusable="false">
-      <rect width="28" height="28" rx="8" fill="var(--band-fg)" />
-      <rect x="7" y="9" width="14" height="3.2" rx="1.6" fill="var(--primary)" />
-      <rect x="7" y="15.8" width="14" height="3.2" rx="1.6" fill="var(--primary)" />
+      <rect width="28" height="28" rx="7" fill="var(--brand-mark-bg)" />
+      <rect x="7" y="9" width="14" height="3" rx="1.5" fill="var(--brand-mark-fg)" />
+      <rect x="7" y="16" width="14" height="3" rx="1.5" fill="var(--brand-mark-fg)" />
     </svg>
   );
 }
@@ -39,8 +38,9 @@ export function Shell({ step, reachable, onGo, children, learningDone = false }:
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-fg">
         Skip to main content
       </a>
-      <header className="on-band bg-band text-band-fg">
-        <div className={`mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 pt-4 sm:px-6 ${step ? "" : "pb-4"}`}>
+      <header className={step ? "on-band bg-band text-band-fg [--brand-mark-bg:var(--band-fg)] [--brand-mark-fg:var(--band)]" :
+        "border-b border-line bg-bg text-ink [--brand-mark-bg:var(--band)] [--brand-mark-fg:var(--band-fg)]"}>
+        <div className={`mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 pt-5 sm:px-8 ${step ? "" : "pb-5"}`}>
           <div className="flex items-center gap-3">
             <BrandMark />
             <div className="leading-tight">
@@ -52,7 +52,6 @@ export function Shell({ step, reachable, onGo, children, learningDone = false }:
               </span>
             )}
           </div>
-          <A11yControls />
         </div>
         {step && reachable && onGo && (
           <div className="mx-auto max-w-6xl px-4 pb-5 pt-5 sm:px-6">
@@ -60,7 +59,7 @@ export function Shell({ step, reachable, onGo, children, learningDone = false }:
           </div>
         )}
       </header>
-      <main key={step} id="main" ref={mainRef} tabIndex={-1} className="screen-in mx-auto max-w-6xl px-4 pb-20 pt-10 sm:px-6">
+      <main key={step} id="main" ref={mainRef} tabIndex={-1} className="screen-in mx-auto max-w-7xl px-4 pb-16 pt-8 sm:px-8 sm:pt-12">
         {children}
       </main>
     </>

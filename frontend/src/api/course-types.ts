@@ -126,6 +126,19 @@ export interface ProgressResponse {
 
 export type MentorQuestionId = "foundation" | "notation" | "terminology" | "transfer" | "practice" | "reassessment";
 export type MentorFinding = "concept" | "notation" | "terminology" | "application" | "inconclusive";
+export interface MentorAnswerFeedback {
+  question_id: MentorQuestionId;
+  language: string;
+  correct: boolean | null;
+  submitted_answer: string | null;
+  correct_answer: string;
+  explanation: string | null;
+}
+export interface MentorFeedback {
+  answers: MentorAnswerFeedback[];
+  course_id: string | null;
+  source: PageEvidence | null;
+}
 export interface MentorProgress {
   state: ConceptProgress["state"];
   complete: boolean;
