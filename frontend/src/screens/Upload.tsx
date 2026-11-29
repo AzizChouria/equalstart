@@ -1,5 +1,5 @@
 // Step 2: upload one course PDF → POST /courses. Handles every documented error code.
-import { useId, useRef, useState, type DragEvent } from "react";
+import { useEffect, useId, useRef, useState, type DragEvent } from "react";
 import { ApiError, uploadCourse } from "../api/client";
 import type { CourseFocus, CourseResponse } from "../api/course-types";
 import { describeError, isLlmUnavailable, MAX_MENTOR_PDF_BYTES, MAX_PDF_BYTES, NO_SAVED_ANALYSIS, validatePdf } from "../lib/errors";
@@ -11,9 +11,9 @@ import { Icon } from "../components/Icon";
 const mb = (n: number) => `${(n / 1024 / 1024).toFixed(1)} MB`;
 
 /** `compact`: the single-column version used inside Ana's chat. */
-interface Props { onCourse: (c: CourseResponse) => void; focus?: CourseFocus; syllabus?: boolean; compact?: boolean }
+interface Props { onCourse: (c: CourseResponse) => void; focus?: CourseFocus; syllabus?: boolean; compact?: boolean; onPending?: (pending: boolean) => void }
 
-export function Upload({ onCourse, focus, syllabus = false, compact = false }: Props) {
+export function Upload({ onCourse, focus, syllabus = false, compact = false, onPending }: Props) {
   const prerequisite = focus?.prerequisite;
   const byteLimit = focus ? MAX_MENTOR_PDF_BYTES : MAX_PDF_BYTES;
   const uid = useId();
@@ -25,6 +25,13 @@ export function Upload({ onCourse, focus, syllabus = false, compact = false }: P
   const [error, setError] = useState<string | null>(null);
   // The same file stays selected after a 503 so "Try saved analysis" can resend it with ?use_cached=true.
   const [canTryCached, setCanTryCached] = useState(false);
+
+  // Tell the parent while a file is being sent, and that it is over when this closes.
+  const sending = pending !== null;
+  useEffect(() => {
+    onPending?.(sending);
+    return () => onPending?.(false);
+  }, [sending, onPending]);
 
   function fail(msg: string) { setError(msg); announce(msg, "assertive"); }
 

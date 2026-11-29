@@ -25,6 +25,14 @@ TIER_PROVIDER = {"small": "bedrock", "mid": "bedrock", "large": "openrouter"}
 # If a tier cannot answer (unconfigured, unpriced, provider down, invalid output twice), try this one next.
 FALLBACK_TIER = {"large": "mid", "mid": "small"}
 
+# Roles with their own chain. quiz_solver checks generated answer keys: a weaker model must never overrule a stronger
+# one, so it goes UP (Haiku, then Sonnet as the tiebreaker), never to the small tier, not even over budget.
+ROLE_FALLBACK = {"quiz_solver": {"mid": "large"}}
+
+# Attempts per tier. The solver gives one verdict per model: asking again until one agrees would accept wrong keys.
+DEFAULT_ATTEMPTS = 2
+ROLE_ATTEMPTS = {"quiz_solver": 1}
+
 # Per-session spend (EUR) above which a call is downgraded one tier (see Router.call).
 DEFAULT_BUDGET_EUR = 0.03
 BUDGET_EUR = {
@@ -57,13 +65,22 @@ def tier_for(role: str) -> str:
         raise KeyError(f"No tier configured for role {role!r}; add it to ROLE_TIER in model_config.py") from None
 
 
-def chain(tier: str) -> list[tuple[str, str]]:
-    """(tier, provider) pairs to try, in order: the tier itself, then its fallbacks."""
-    result = []
+def chain(tier: str, role: str | None = None) -> list[tuple[str, str]]:
+    """(tier, provider) pairs to try, in order: the tier itself, then its fallbacks (the role's own, if it has any)."""
+    fallback, result = ROLE_FALLBACK.get(role, FALLBACK_TIER), []
     while tier is not None:
         result.append((tier, TIER_PROVIDER[tier]))
-        tier = FALLBACK_TIER.get(tier)
+        tier = fallback.get(tier)
     return result
+
+
+def downgrade(tier: str, role: str) -> str:
+    """The tier to start from once the session is over budget. Roles with their own chain keep their tier."""
+    return tier if role in ROLE_FALLBACK else FALLBACK_TIER.get(tier, tier)
+
+
+def attempts(role: str) -> int:
+    return ROLE_ATTEMPTS.get(role, DEFAULT_ATTEMPTS)
 
 
 def mode_for(role: str, max_tokens: int) -> dict:

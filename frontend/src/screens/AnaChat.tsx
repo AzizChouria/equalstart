@@ -158,8 +158,9 @@ function DiagnosticQuestionCard({ payload, recorded, busy, onAnswer }: {
 }
 
 /** One card for every prerequisite: an optional PDF per slot, then one submit. "Skip all" is a chip below it. */
-function MaterialsCard({ slots, goal, disabled, onSubmit }: {
-  slots: UploadSlot[]; goal: string; disabled: boolean; onSubmit: (pairs: [string, string][]) => void;
+function MaterialsCard({ slots, goal, disabled, uploading, onUploading, onSubmit }: {
+  slots: UploadSlot[]; goal: string; disabled: boolean; uploading: boolean;
+  onUploading: (uploading: boolean) => void; onSubmit: (pairs: [string, string][]) => void;
 }) {
   const [added, setAdded] = useState<Record<string, { courseId: string; title: string }>>({});
   const [open, setOpen] = useState<string | null>(null);
@@ -176,16 +177,16 @@ function MaterialsCard({ slots, goal, disabled, onSubmit }: {
               {done ? <p className="mt-1 flex items-center gap-2 text-sm"><Icon name="check" size={16} />PDF added: {done.title}</p>
                 : open === slot.prerequisite_id ? (
                   <div className="mt-2">
-                    <Upload compact focus={{ target: goal, prerequisite: slot.prerequisite, reason: slot.reason }}
+                    <Upload compact focus={{ target: goal, prerequisite: slot.prerequisite, reason: slot.reason }} onPending={onUploading}
                       onCourse={(c) => { setAdded((a) => ({ ...a, [slot.prerequisite_id]: { courseId: c.course_id, title: c.title } })); setOpen(null); }} />
-                    <button type="button" className="mt-2 min-h-11 font-semibold text-primary underline" onClick={() => setOpen(null)}>Cancel</button>
+                    <button type="button" disabled={uploading} className="mt-2 min-h-11 font-semibold text-primary underline disabled:opacity-50" onClick={() => setOpen(null)}>Cancel</button>
                   </div>
-                ) : <button type="button" disabled={disabled} className={`mt-2 ${btnSecondary}`} onClick={() => setOpen(slot.prerequisite_id)}>Add a PDF for {slot.prerequisite}</button>}
+                ) : <button type="button" disabled={disabled || uploading} className={`mt-2 ${btnSecondary}`} onClick={() => setOpen(slot.prerequisite_id)}>Add a PDF for {slot.prerequisite}</button>}
             </li>
           );
         })}
       </ul>
-      <button type="button" disabled={disabled || count === 0} className={`mt-4 ${btnPrimary}`}
+      <button type="button" disabled={disabled || uploading || count === 0} className={`mt-4 ${btnPrimary}`}
         onClick={() => onSubmit(Object.entries(added).map(([id, v]) => [id, v.courseId]))}>
         {count ? `Continue with ${count} PDF${count > 1 ? "s" : ""}` : "Add a PDF to continue"}
       </button>
@@ -245,6 +246,7 @@ export function AnaChat({ sessionId, initial, goal }: Props) {
   const [recorded, setRecorded] = useState<string | null>(null);
   const [booting, setBooting] = useState(true);
   const [bootError, setBootError] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);  // a PDF is being sent: leaving the card now would drop it
   const [draft, setDraft] = useState("");
   const [retryGoal, setRetryGoal] = useState(false);
   const gridRef = useRef<HTMLDivElement>(null);
@@ -396,7 +398,7 @@ export function AnaChat({ sessionId, initial, goal }: Props) {
   const composer = (e: FormEvent) => {
     e.preventDefault();
     const text = draft.trim();
-    if (!text || inFlight.current) return;  // nothing to send, or not now: keep what was typed
+    if (!text || inFlight.current || uploading) return;  // nothing to send, or not now: keep what was typed
     setDraft("");
     send({ message: text });
   };
@@ -450,7 +452,7 @@ export function AnaChat({ sessionId, initial, goal }: Props) {
             {/* Cards stay in place, disabled, while a request is in flight: if it fails, nothing the student entered is lost. */}
             {upload && (
               <MaterialsCard slots={upload.slots ?? [{ prerequisite_id: upload.prerequisite_id, prerequisite: upload.prerequisite, reason: upload.reason }]}
-                goal={board.goal ?? ""} disabled={locked}
+                goal={board.goal ?? ""} disabled={locked} uploading={uploading} onUploading={setUploading}
                 onSubmit={(pairs) => send({ event: { type: "chip_selected", chip: "materials", value: pairs.map(([id, course]) => `${id}:${course}`).join(",") } })} />
             )}
             {ask && (
@@ -474,7 +476,7 @@ export function AnaChat({ sessionId, initial, goal }: Props) {
             {chips && chips.length > 0 && (
               <div role="group" aria-label="Quick replies" className="flex flex-wrap gap-2">
                 {chips.map((c) => (
-                  <button key={`${c.chip}-${c.value}-${c.prerequisite_id ?? ""}`} type="button" disabled={locked} className={btnSecondary} onClick={() => sendChip(c)}>{c.label}</button>
+                  <button key={`${c.chip}-${c.value}-${c.prerequisite_id ?? ""}`} type="button" disabled={locked || uploading} className={btnSecondary} onClick={() => sendChip(c)}>{c.label}</button>
                 ))}
               </div>
             )}
@@ -495,7 +497,7 @@ export function AnaChat({ sessionId, initial, goal }: Props) {
           <div className="mt-2 flex items-end gap-2">
             <textarea id="ana-message" aria-describedby="ana-hint" rows={2} value={draft} disabled={locked} maxLength={2000}
               onChange={(e) => setDraft(e.target.value)} onKeyDown={onKey} className={field} />
-            <button type="submit" disabled={locked || !draft.trim()} className={btnPrimary}>Send</button>
+            <button type="submit" disabled={locked || uploading || !draft.trim()} className={btnPrimary}>Send</button>
           </div>
         </form>
       </section>
