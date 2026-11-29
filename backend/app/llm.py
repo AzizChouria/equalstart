@@ -43,6 +43,10 @@ class LLMUnavailable(RuntimeError):
     pass
 
 
+class InvalidOutput(LLMUnavailable):
+    """Only with once=True: the model answered, but its output was rejected. The message says why."""
+
+
 def rates(provider: str, tier: str):
     prefix = "OPENROUTER_PRICE" if provider == "openrouter" else "PRICE"
     try:
@@ -114,13 +118,16 @@ class Router:
         # Defer JSON parsing until after usage is recorded, including malformed outputs.
         return payload["choices"][0]["message"]["content"], usage.get("prompt_tokens", 0), usage.get("completion_tokens", 0)
 
-    def call(self, role, messages, mode, result_type, session_id, *, mock=None, schema=None, validate=None, image=None):
+    def call(self, role, messages, mode, result_type, session_id, *, mock=None, schema=None, validate=None, image=None,
+             once=False):
+        """once=True: exactly one attempt on the role's tier. The caller handles retries, fallback and its own budget."""
         tier = mode["models"][role]
-        if db.session_cost(self.database, session_id) > mode["budget_eur_per_session"]:
+        invalid = None
+        if not once and db.session_cost(self.database, session_id) > mode["budget_eur_per_session"]:
             tier = model_config.FALLBACK_TIER.get(tier, tier)
         mock_mode = os.getenv("MOCK_LLM") == "1" or os.getenv("LLM_PROVIDER") == "mock"
         # Each tier has one provider (model_config.TIER_PROVIDER) and falls back down the tiers: never to mock.
-        for tier, provider in ([(tier, "mock")] if mock_mode else model_config.chain(tier)):
+        for tier, provider in ([(tier, "mock")] if mock_mode else model_config.chain(tier)[:1 if once else None]):
             if provider == "mock":
                 if mock is None:
                     raise LLMUnavailable("No deterministic fixture matches this input.")
@@ -134,7 +141,7 @@ class Router:
                         raise LLMUnavailable("Provider model not configured.")
                 except (LLMUnavailable, ValueError):
                     continue
-            for attempt in range(2):
+            for attempt in range(1 if once else 2):
                 start = perf_counter()
                 input_tokens = output_tokens = 0
                 status = "provider_error"
@@ -153,8 +160,10 @@ class Router:
                 except ValidationError as exc:
                     problems = [(entry["loc"], entry["type"]) for entry in
                                 exc.errors(include_url=False, include_context=False, include_input=False)[:4]]
+                    invalid = f"The output does not match the schema: {problems}"
                     logging.getLogger(__name__).warning("Invalid structured output; role=%s errors=%s", role, problems)
-                except (ValueError, TypeError):
+                except (ValueError, TypeError) as exc:
+                    invalid = str(exc)
                     logging.getLogger(__name__).warning("Output validation failed; role=%s", role)
                 except (BotoCoreError, ClientError, httpx.HTTPError, LLMUnavailable, KeyError, IndexError):
                     logging.getLogger(__name__).warning("%s unavailable; role=%s", provider, role)
@@ -164,4 +173,6 @@ class Router:
                         "model": model, "in_tokens": input_tokens, "out_tokens": output_tokens,
                         "eur": (input_tokens * prices[0] + output_tokens * prices[1]) / 1_000_000,
                         "ms": round((perf_counter() - start) * 1000), "status": status})
+        if once and invalid:
+            raise InvalidOutput(invalid)
         raise LLMUnavailable("No provider returned a valid result. Check availability and verified EUR price configuration.")

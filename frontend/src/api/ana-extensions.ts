@@ -17,13 +17,22 @@ export type GraphPayload = Extract<AnaAction, { type: "update_graph" }>["payload
 /** The mentor finding also carries `topic` (the skill the questions sampled); its `label` is the prerequisite checked. */
 export type FindingWithTopic = AnaFinding & { topic?: string };
 
+/**
+ * The plan (show_prescription) from the large tier carries more than Hamza's Roadmap: per item what to do first, how Ana
+ * verifies it and a short German ↔ explanation-language term bridge, and which producer wrote the plan.
+ */
+export interface TermPair { de: string; explanation: string }
+export interface PlanItemExtra { first_step_md?: string; verify_md?: string; term_bridge?: TermPair[] }
+export interface RoadmapExtra { source?: "large" | "mid" | "default"; source_label?: string }
+export type RichRoadmap = Omit<Roadmap, "items"> & RoadmapExtra & { items: (Roadmap["items"][number] & PlanItemExtra)[] };
+
 /** GET /api/chat/{id}: everything the board shows, built by the server from stored state. */
 export interface BoardSnapshot {
   goal: string | null;
   prerequisites: { id: string; subject: string; reason: string }[];
   graph: GraphPayload | null;
   finding: FindingWithTopic | null;
-  roadmap: Roadmap | null;
+  roadmap: RichRoadmap | null;
   module_id: string | null;
   question: ShowQuestionPayload | null;
 }

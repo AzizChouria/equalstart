@@ -1,8 +1,8 @@
 // The "Student file": the right-hand board of the Ana screen. It is only ever updated by Ana's ui_actions
 // (prerequisites, graph, finding, roadmap, module) and reuses the readiness components.
 import { useEffect, useState } from "react";
-import type { BoardSnapshot, FindingWithTopic, GraphPayload } from "../api/ana-extensions";
-import type { AnaResponse, Roadmap } from "../api/types";
+import type { BoardSnapshot, FindingWithTopic, GraphPayload, RichRoadmap } from "../api/ana-extensions";
+import type { AnaResponse } from "../api/types";
 import { getCourse, getModule, getStudent } from "../api/client";
 import type { CourseConcept, ModuleResponse } from "../api/course-types";
 import { Learn } from "../screens/Learn";
@@ -20,7 +20,7 @@ export interface Board {
   prerequisites: BoardSnapshot["prerequisites"];
   graph: GraphPayload | null;
   finding: FindingWithTopic | null;
-  roadmap: Roadmap | null;
+  roadmap: RichRoadmap | null;
   moduleId: string | null;
 }
 type AnaStage = AnaResponse["stage"];
@@ -78,16 +78,37 @@ export function FindingCard({ finding, stage, graph }: { finding: FindingWithTop
   );
 }
 
-function RoadmapList({ roadmap }: { roadmap: Roadmap }) {
+const SOURCE_LABEL = { large: "Plan by Sonnet", mid: "Plan by Haiku (fallback)", default: "Default order" } as const;
+
+function RoadmapList({ roadmap }: { roadmap: RichRoadmap }) {
   return (
     <section aria-labelledby="roadmap-h">
       <h2 id="roadmap-h" className={h2}>Your plan{roadmap.goal ? ` for ${roadmap.goal}` : ""}</h2>
+      {(roadmap.source_label ?? (roadmap.source && SOURCE_LABEL[roadmap.source])) && (
+        <p className="mt-2 inline-block rounded-full border-2 border-idle-line bg-idle-bg px-3 py-0.5 text-sm font-bold text-idle-fg" data-testid="plan-source">
+          {roadmap.source_label ?? SOURCE_LABEL[roadmap.source!]}
+        </p>
+      )}
       <ol className="mt-3 flex flex-col gap-3">
         {roadmap.items.map((item) => (
           <li key={item.concept_id} className={`${panel} !p-4`}>
             <h3 className="font-display font-bold"><span className="mr-2 rounded-full bg-band px-2 py-0.5 text-sm text-band-fg">{item.order}</span>{item.label}</h3>
             <div className="mt-2 text-sm"><Markdown text={item.why_md} /></div>
-            {item.builds_on.length > 0 && <p className="mt-2 text-sm text-muted">Builds on: {item.builds_on.join(", ")}</p>}
+            {item.first_step_md && <div className="mt-2 text-sm"><strong>First:</strong> <Markdown text={item.first_step_md} /></div>}
+            {item.verify_md && <div className="mt-1 text-sm"><strong>How Ana checks it:</strong> <Markdown text={item.verify_md} /></div>}
+            {item.term_bridge && item.term_bridge.length > 0 && (
+              <table className="mt-2 text-sm">
+                <caption className="text-left font-semibold">Term bridge</caption>
+                <tbody>
+                  {item.term_bridge.map((t) => (
+                    <tr key={t.de}><th scope="row" lang="de" className="pr-3 text-left font-bold">{t.de}</th><td>↔ {t.explanation}</td></tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+            {item.builds_on.length > 0 && (
+              <p className="mt-2 text-sm text-muted">Builds on: {item.builds_on.map((id) => roadmap.items.find((i) => i.concept_id === id)?.label ?? id).join(", ")}</p>
+            )}
           </li>
         ))}
       </ol>

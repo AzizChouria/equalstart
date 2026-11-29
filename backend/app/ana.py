@@ -38,6 +38,7 @@ from . import db, diagnostics
 from .llm import LLMUnavailable, Router
 from .mentor import read_run
 from .model_config import mode_for
+from .prescription import DEFAULT_LABEL, prescribe
 from .students import get_course as read_course, get_student as read_student, transaction
 
 log = logging.getLogger(__name__)
@@ -177,7 +178,7 @@ def new_state() -> dict:
                        "confidence": {}},
         "materials": {}, "skipped": [],
         "check": {"index": None, "source": None, "id": None, "questions": {}, "evidence": [], "current": None, "queue": None},
-        "results": [], "bridge": False,
+        "results": [], "bridge": False, "session_id": None,
         "student_id": None, "course_id": None, "followup": {"current": None, "unavailable": False},
         "finding": None, "roadmap": None, "module_id": None,
         "history": [], "ui": [], "pending": None,
@@ -188,6 +189,11 @@ def chips(*items) -> UiAction:
     """items: (chip, value, label[, prerequisite_id])."""
     return UiAction(type="show_chips", payload={"chips": [
         {"chip": i[0], "value": i[1], "label": i[2], **({"prerequisite_id": i[3]} if len(i) > 3 else {})} for i in items]})
+
+
+def real_gaps(result: dict) -> list[str]:
+    """The gaps a check really showed. "not_sure" alone is not a gap, but it does not cancel another finding either."""
+    return [g for g in result["gaps"] if g != "not_sure"]
 
 
 def pid(index: int) -> str:
@@ -230,8 +236,8 @@ class Workers:
 class Machine:
     """Applies one input to a session and returns the facts Ana may talk about plus the UI actions."""
 
-    def __init__(self, workers: Workers, database: str):
-        self.w, self.database = workers, database
+    def __init__(self, workers: Workers, database: str, router: Router):
+        self.w, self.database, self.router = workers, database, router
 
     # --- reads of stored state (facts never come from the model) --------------------------------------
     def read_student(self, state: dict):
@@ -493,8 +499,10 @@ class Machine:
         checked = {r["index"]: r for r in state["results"]}
         for i, p in enumerate(state["prerequisites"]):
             node_state = "not_assessed"
-            if i in checked and "not_sure" not in checked[i]["gaps"]:
-                node_state = "needs_practice" if checked[i]["gaps"] else "demonstrated"
+            if i in checked and real_gaps(checked[i]):
+                node_state = "needs_practice"
+            elif i in checked and not checked[i]["gaps"]:
+                node_state = "demonstrated"
             nodes.append({"id": pid(i), "label": p["subject"], "state": node_state,
                           "confidence": state["background"]["confidence"].get(pid(i))})
         return {"nodes": nodes, "target": state["goal"]}
@@ -544,13 +552,13 @@ class Machine:
 
         def rank(i):
             r = by_index.get(i)
-            if r and r["gaps"] and "not_sure" not in r["gaps"]:
+            if r and real_gaps(r):
                 return 0
             return 2 if r and not r["gaps"] else 1
 
         def why(i):
             r = by_index.get(i)
-            if r and r["gaps"] and "not_sure" not in r["gaps"]:
+            if r and real_gaps(r):
                 kind = "concept" if "concept" in r["gaps"] else "terminology"
                 return f"Your check showed a {kind} gap here."
             if r and not r["gaps"]:
@@ -562,21 +570,61 @@ class Machine:
         return [{"order": n + 1, "concept_id": pid(i), "label": state["prerequisites"][i]["subject"],
                  "why_md": why(i), "builds_on": []} for n, i in enumerate(order)]
 
+    def prescription_facts(self, state):
+        """Everything the plan may be based on, from stored state only. Wrong choices are left out on purpose."""
+        bg, nodes = state["background"], {n["id"]: n for n in self.graph(state)["nodes"]}
+        results = {r["index"]: r for r in state["results"]}
+        prerequisites = []
+        with closing(db.connect(self.database)) as connection:
+            checks = read_run(connection, state["mentor_id"])["checks"]
+            for i, p in enumerate(state["prerequisites"]):
+                result, check = results.get(i), checks.get(str(i))
+                findings, evidence, refs = [], [], []
+                if result and check:
+                    gaps = real_gaps(result)
+                    findings = [*dict.fromkeys(gaps), *[d for d in result["detail"] if d not in gaps]]
+                    items = {question["id"]: (question, answer) for question, answer in check["items"]}
+                    for entry in check["answers"]:
+                        question, answer = items[entry["question_id"]]
+                        unsure = entry["choice"] is None
+                        evidence.append({
+                            "question": entry["question_id"], "language": question["language"], "prompt": question["prompt"],
+                            "student_answer": "I don't know yet" if unsure else question["choices"][entry["choice"]],
+                            "result": "unsure" if unsure else "right" if entry["correct"] else "not right",
+                            "correct_choice": question["choices"][answer]})
+                    if check.get("source_evidence"):
+                        refs.append(check["source_evidence"])
+                if str(i) in state["materials"]:
+                    course = read_course(connection, state["materials"][str(i)])
+                    refs += [c.evidence[0].model_dump() for c in course.concepts if c.evidence][:4]
+                pages = dict.fromkeys(f"slide {r['source_slide']}" if r.get("source_slide") else f"page {r['pdf_page']}" for r in refs)
+                prerequisites.append({
+                    "id": pid(i), "subject": p["subject"], "state": nodes[pid(i)]["state"],
+                    "confidence": bg["confidence"].get(pid(i)), "findings": findings,
+                    "skill_checked": result["topic"] if result else None, "evidence": evidence, "pdf_refs": list(pages)})
+        return {"goal": state["goal"], "explanation_language": bg["explanation_language"] or "en",
+                "prior_languages": bg["prior_languages"] or [], "spoken_languages": bg["spoken_languages"] or [],
+                "prerequisites": prerequisites}
+
     async def enter_prescription(self, state, facts):
         state["stage"] = "prescription"
-        items = []
-        if state["student_id"]:
-            student, course = self.read_student(state)
-            priorities = diagnostics.priorities(course, student)["priorities"]
-            names = {c.id: c.label.en for c in course.concepts}
-            items = [{"order": p["order"], "concept_id": p["concept_id"], "label": names.get(p["concept_id"], p["concept_id"]),
-                      "why_md": p["why_md"], "builds_on": p["builds_on"]} for p in priorities]
-        if not items:
-            items = self.plan_from_checks(state)
-        state["roadmap"] = {"goal": state["goal"], "items": items}
-        facts.update(roadmap=[i["label"] for i in items], finding_stated=state["finding"] is not None)
+        if state["roadmap"] is None:  # written once: reloads and chat messages reuse the stored plan
+            state["roadmap"] = await self.make_roadmap(state)
+        facts.update(roadmap=[i["label"] for i in state["roadmap"]["items"]], finding_stated=state["finding"] is not None)
         return [UiAction(type="show_prescription", payload={"roadmap": state["roadmap"]}),
                 chips(("continue", "yes", "Start my first lesson"))]
+
+    async def make_roadmap(self, state):
+        if state["student_id"]:  # course-first diagnostic: its concepts and dependencies already give the order
+            student, course = self.read_student(state)
+            names = {c.id: c.label.en for c in course.concepts}
+            items = [{"order": p["order"], "concept_id": p["concept_id"], "label": names.get(p["concept_id"], p["concept_id"]),
+                      "why_md": p["why_md"], "builds_on": p["builds_on"]}
+                     for p in diagnostics.priorities(course, student)["priorities"]]
+            if items:
+                return {"goal": state["goal"], "items": items, "source": "default", "source_label": DEFAULT_LABEL}
+        return await prescribe(self.router, self.database, state["session_id"], self.prescription_facts(state),
+                               self.plan_from_checks(state))
 
     async def enter_first_dose(self, state, facts):
         first = (state["roadmap"] or {}).get("items", [None])[0]
@@ -787,7 +835,7 @@ def draft_text(state: dict, facts: dict) -> str:
 # ------------------------------------------------------------------------------------------- endpoint
 def ana_routes(database: str, router: Router, app: FastAPI) -> APIRouter:
     api = APIRouter(prefix="/api/chat")
-    machine = Machine(Workers(app), database)
+    machine = Machine(Workers(app), database, router)
     locks: dict[str, asyncio.Lock] = {}
     with transaction(database) as connection:
         connection.execute("CREATE TABLE IF NOT EXISTS ana_sessions (id TEXT PRIMARY KEY, payload TEXT NOT NULL)")
@@ -894,6 +942,7 @@ def ana_routes(database: str, router: Router, app: FastAPI) -> APIRouter:
                 raise fail(409, "invalid_phase", "The previous request is still being finished. Retry it first.")
             if pending and pending["payload_hash"] != payload_hash:
                 raise fail(409, "submission_conflict", "This submission_id was already used for a different request.")
+            state["session_id"] = session_id  # model calls made by a stage are logged against this session
             degraded = False
             if pending:
                 facts, ui_actions, user_text = pending["facts"], [UiAction(**a) for a in pending["ui"]], pending["user_text"]

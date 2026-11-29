@@ -8,8 +8,10 @@ from fastapi.testclient import TestClient
 
 from app import ana as ana_module
 from app.ana import AnaText, RawIntent
-from app.llm import LLMUnavailable, Router
+from app import db as app_db
+from app.llm import InvalidOutput, LLMUnavailable, Router
 from app.main import create_app
+from app.prescription import Plan
 from app.schemas import MentorBridgeDraft, MentorPlan
 from test_students import seed_course
 
@@ -20,12 +22,28 @@ class Model:
     def __init__(self):
         self.intents, self.down, self.sleep, self.calls, self.texts = [], False, 0.0, [], []
         self.cannot_build = set()
+        self.plans, self.prescriptions, self.database = [], [], None   # scripted behaviour per prescription call
 
     def install(self, monkeypatch):
         script = self
 
-        def call(self, role, messages, mode, result_type, session_id, *, mock=None, schema=None, validate=None, image=None):
+        def call(self, role, messages, mode, result_type, session_id, *, mock=None, schema=None, validate=None, image=None, once=False):
             script.calls.append((role, result_type.__name__))
+            if role == "prescription":
+                tier = mode["models"]["prescription"]
+                behaviour = script.plans.pop(0) if script.plans else "valid"
+                script.prescriptions.append((tier, behaviour, messages))
+                if behaviour == "down":
+                    raise LLMUnavailable("down")
+                plan = script.plan_for(messages["facts"], behaviour)
+                model = {"large": "anthropic/claude-sonnet-5.5", "mid": "eu.anthropic.claude-haiku-5-5"}[tier]
+                app_db.log_call(script.database, dict(session_id=session_id, role=role, provider="x", model=model, in_tokens=1000,
+                                                      out_tokens=500, eur={"large": 0.01, "mid": 0.001}[tier], ms=5, status="ok"))
+                try:
+                    validate(plan)
+                except ValueError as error:
+                    raise InvalidOutput(str(error)) from None
+                return plan
             if role == "readiness_mentor" and result_type is not MentorPlan and messages["prerequisite"] in script.cannot_build:
                 raise LLMUnavailable("no draft")
             if role == "readiness_mentor" and result_type is not MentorPlan:  # the mentor builds a check
@@ -63,11 +81,34 @@ class Model:
 
         monkeypatch.setattr(Router, "call", call)
 
+    def plan_for(self, facts, behaviour):
+        """A plan the way a model would write it: gaps first, then the unchecked, then the demonstrated."""
+        rank = lambda p: (0 if p["findings"] else 2 if p["state"] == "demonstrated" else 1, p["confidence"] or 3)
+        ordered = sorted(facts["prerequisites"], key=rank)
+        if behaviour == "missing_gap":
+            ordered = [p for p in ordered if not p["findings"]]
+        items = [{"order": n + 1, "concept_id": p["id"], "label": f"model label {n}", "builds_on": [],
+                  "why_md": "Your answers showed a gap." if p["findings"] else "Not checked yet.",
+                  "first_step_md": "Start with one worked example.", "verify_md": "Ana checks it with fresh graded questions.",
+                  "term_bridge": [{"de": "Zuweisung", "explanation": "affectation"}] if p["findings"] else []}
+                 for n, p in enumerate(ordered)]
+        if behaviour == "bad_order" and len(items) > 1:
+            items[0]["builds_on"] = [items[-1]["concept_id"]]      # builds on an item that comes later
+        if behaviour == "unknown_id":
+            items[0]["concept_id"] = "p9"
+        return Plan(goal="model goal", items=items)
+
 
 @pytest.fixture
 def world(tmp_path, monkeypatch):
     database = str(tmp_path / "ana.db")
+    for name in ("MID", "LARGE"):        # the budget check prices every call before it is made
+        monkeypatch.setenv(f"PRICE_{name}_IN", "1")
+        monkeypatch.setenv(f"OPENROUTER_PRICE_{name}_IN", "1")
+        monkeypatch.setenv(f"PRICE_{name}_OUT", "5" if name == "LARGE" else "1")
+        monkeypatch.setenv(f"OPENROUTER_PRICE_{name}_OUT", "5")
     model = Model()
+    model.database = database
     model.install(monkeypatch)
     client = TestClient(create_app(database))
     seed_course(database)  # course "demo": Zuweisung / Selektion / Iteration, with a supported Java diagnostic
@@ -420,14 +461,16 @@ def test_no_correct_or_wrong_during_a_check_and_the_finding_names_the_prerequisi
     assert finding["label"] == "Programming fundamentals" and finding["topic"]      # the prerequisite, not the goal
 
 
-def test_plan_puts_gaps_first_with_one_short_why_line(world):
+def test_default_plan_puts_gaps_first_with_one_short_why_line(world):
     client, model, _ = world
+    model.plans = ["down", "down"]                       # no model: the code-sorted plan
     sid, response = bridge_session(client, model)
     response = play(client, sid, {"terminology": 0})
     items = actions(chip(client, sid, "continue"), "show_prescription")[0]["roadmap"]["items"]
     assert items[0]["label"] == "Programming fundamentals" and items[0]["why_md"] == "Your check showed a terminology gap here."
     assert all(len(i["why_md"]) < 80 and i["builds_on"] == [] for i in items)
     assert model.texts[-1]["facts"]["finding_stated"] is True
+    assert items and model.prescriptions                  # and the model was asked first
 
 
 def test_reload_restores_the_board_from_the_server(world):
@@ -441,3 +484,120 @@ def test_reload_restores_the_board_from_the_server(world):
     assert board["question"] is None
     opening = say(client)["session_id"]
     assert client.get(f"/api/chat/{opening}").json()["board"]["prerequisites"] == []
+
+
+# ------------------------------------------------------------------------------------ the prescription (P5)
+def to_prescription(client, model, *, answers=({"terminology": 0},)):
+    sid, response = bridge_session(client, model)
+    play(client, sid, *answers)
+    return sid, chip(client, sid, "continue")
+
+
+def roadmap_of(response):
+    return actions(response, "show_prescription")[0]["roadmap"]
+
+
+def test_prescription_valid_plan_from_the_large_tier(world):
+    client, model, _ = world
+    sid, response = to_prescription(client, model)
+    plan = roadmap_of(response)
+    assert plan["source"] == "large" and plan["source_label"] == "Plan by Sonnet"
+    assert [i["concept_id"] for i in plan["items"]][0] == "p1"                  # the gap first
+    assert plan["items"][0]["label"] == "Programming fundamentals" and plan["goal"] == "Java"   # from stored state, not the model
+    assert all(i["first_step_md"] and i["verify_md"] for i in plan["items"])
+    assert [(tier, behaviour) for tier, behaviour, _ in model.prescriptions] == [("large", "valid")]
+    facts = model.prescriptions[0][2]["facts"]                                    # the input is stored state only
+    gap = next(p for p in facts["prerequisites"] if p["id"] == "p1")
+    assert gap["findings"] == ["terminology"] and gap["state"] == "needs_practice" and gap["evidence"]
+    assert facts["goal"] == "Java" and facts["explanation_language"] == "fr" and facts["spoken_languages"] == ["Français", "Deutsch"]
+    assert all("correct" not in e for e in gap["evidence"][0:1])
+    assert plan["items"][0]["term_bridge"] == []                                  # "Zuweisung" never appeared in these questions
+    assert actions(chip(client, sid, "continue"), "show_prescription") == []      # the plan is written once
+
+
+def test_prescription_invalid_order_is_retried_with_the_error_then_falls_back_to_mid(world):
+    client, model, _ = world
+    model.plans = ["bad_order", "bad_order", "valid"]                             # large twice, then mid
+    sid, response = to_prescription(client, model)
+    plan = roadmap_of(response)
+    assert [(t, b) for t, b, _ in model.prescriptions] == [("large", "bad_order"), ("large", "bad_order"), ("mid", "valid")]
+    assert "previous_error" not in model.prescriptions[0][2] and "builds on" in model.prescriptions[1][2]["previous_error"]
+    assert plan["source"] == "mid" and plan["source_label"] == "Plan by Haiku (fallback)"
+
+
+def test_prescription_retry_can_succeed_on_the_large_tier(world):
+    client, model, _ = world
+    model.plans = ["unknown_id", "valid"]
+    plan = roadmap_of(to_prescription(client, model)[1])
+    assert plan["source"] == "large" and [t for t, _, _ in model.prescriptions] == ["large", "large"]
+
+
+def test_prescription_missing_gap_item_is_invalid_and_everything_invalid_means_default_order(world):
+    client, model, _ = world
+    model.plans = ["missing_gap"] * 3
+    plan = roadmap_of(to_prescription(client, model)[1])
+    assert "must be in the plan" in model.prescriptions[1][2]["previous_error"]
+    assert plan["source"] == "default" and plan["source_label"] == "Default order"
+    assert plan["items"][0]["concept_id"] == "p1" and plan["items"][0]["why_md"] == "Your check showed a terminology gap here."
+
+
+def test_prescription_provider_failure_gives_the_default_order_with_its_label(world):
+    client, model, _ = world
+    model.plans = ["down", "down"]
+    sid, response = to_prescription(client, model)
+    plan = roadmap_of(response)
+    assert plan["source_label"] == "Default order" and plan["items"][0]["label"] == "Programming fundamentals"
+    assert [t for t, _, _ in model.prescriptions] == ["large", "mid"]            # a down provider is not retried on the same tier
+    assert response["stage"] == "prescription"                                    # and the conversation goes on
+
+
+def test_prescription_over_budget_makes_no_call_and_uses_the_default_order(world, monkeypatch):
+    client, model, database = world
+    monkeypatch.setitem(__import__("app.model_config", fromlist=["x"]).BUDGET_EUR, "prescription", 0.0001)
+    plan = roadmap_of(to_prescription(client, model)[1])
+    assert model.prescriptions == [] and plan["source_label"] == "Default order"
+
+
+def test_prescription_budget_stops_the_large_tier_and_uses_mid(world, monkeypatch):
+    client, model, database = world
+    mc = __import__("app.model_config", fromlist=["x"])
+    monkeypatch.setitem(mc.BUDGET_EUR, "prescription", 0.02)            # one large call (0.01 logged) leaves room only for mid
+    model.plans = ["bad_order", "valid"]
+    plan = roadmap_of(to_prescription(client, model)[1])
+    assert [t for t, _, _ in model.prescriptions] == ["large", "mid"]   # no second large attempt
+    assert plan["source_label"] == "Plan by Haiku (fallback)"
+    with sqlite3.connect(database) as connection:
+        assert connection.execute("SELECT count(*) FROM llm_calls WHERE role='prescription'").fetchone()[0] == 2
+
+
+def test_prescription_terms_are_bridged_only_when_they_appeared_in_the_check_questions():
+    from app.prescription import appears, to_roadmap
+    facts = {"goal": "Java", "explanation_language": "fr", "prerequisites": [{
+        "id": "p0", "subject": "Programming fundamentals", "findings": ["terminology"],
+        "evidence": [{"prompt": "Que signifie le mot allemand 'Zuweisung' ?", "correct_choice": "Affectation (assignation)"}]}]}
+    pair = lambda de, fr: {"de": de, "explanation": fr}
+    plan = Plan(goal="x", items=[{"order": 1, "concept_id": "p0", "label": "x", "builds_on": [], "why_md": "w", "first_step_md": "f",
+                                  "verify_md": "v", "term_bridge": [pair("Zuweisung", "affectation"), pair("Zuweisung", "assignment"),
+                                                                    pair("Schleife", "boucle")]}])
+    assert to_roadmap(plan, facts)["items"][0]["term_bridge"] == [pair("Zuweisung", "affectation")]
+    facts["explanation_language"] = "de"
+    assert to_roadmap(plan, facts)["items"][0]["term_bridge"] == []          # nothing to bridge into German
+    assert appears("zuweisung", "Das Wort Zuweisung.") and not appears("zu", "Zuweisung")
+
+
+def test_router_once_makes_a_single_attempt_and_reports_why_the_output_was_rejected(tmp_path, monkeypatch):
+    from pydantic import BaseModel
+    from app.model_config import mode_for
+    for name in ("PRICE_LARGE_IN", "PRICE_LARGE_OUT", "OPENROUTER_PRICE_LARGE_IN", "OPENROUTER_PRICE_LARGE_OUT"):
+        monkeypatch.setenv(name, "1")
+    monkeypatch.setenv("OPENROUTER_MODEL_LARGE", "m")
+    monkeypatch.setenv("BEDROCK_MODEL_MID", "m")
+    class Out(BaseModel):
+        value: int
+    router, calls = Router(str(tmp_path / "r.db")), []
+    monkeypatch.setattr(router, "_request", lambda *a: (calls.append(a) or {"value": 1}, 10, 5))
+    def refuse(value):
+        raise ValueError("not in this order")
+    with pytest.raises(InvalidOutput, match="not in this order"):
+        router.call("prescription", {}, mode_for("prescription", 50), Out, "s", validate=refuse, once=True)
+    assert len(calls) == 1                                                     # one attempt, one tier: no hidden retries
