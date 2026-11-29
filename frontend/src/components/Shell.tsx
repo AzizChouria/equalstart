@@ -45,7 +45,6 @@ export function Shell({ step, reachable, onGo, children, learningDone = false }:
             <BrandMark />
             <div className="leading-tight">
               <span translate="no" className="block font-display text-xl font-bold tracking-tight">EqualStart AI</span>
-              <span className="hidden text-sm text-band-muted sm:block">Recognize what you know · bridge the gap · prove it</span>
             </div>
             {usingFixtures && (
               <span className="rounded-md border-2 border-warn-line bg-warn-bg px-2 py-0.5 text-sm font-bold text-warn-fg">

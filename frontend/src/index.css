@@ -1,32 +1,30 @@
 @import "tailwindcss";
 
 /*
-  Visual world: "the code studio". A deep-indigo studio band (header) over a cool light canvas, with the
-  course's own material — Java code, slides, three languages — given real presence: code sits in an editor
-  pane, key terms get a highlighter mark, slide references are tabs.
+  Readiness Studio. A navy header and blue actions on a warm, paper-coloured canvas.
   Faces: Bricolage Grotesque (display), Atkinson Hyperlegible Next (body; designed for low-vision readers),
   JetBrains Mono (code only). All self-hosted.
   State colours keep one meaning everywhere: emerald = demonstrated, amber = needs practice, gray = not assessed.
 */
 
 :root {
-  --bg: #f4f5fb;          /* canvas */
+  --bg: #f7f6f1;          /* canvas */
   --surface: #ffffff;
-  --text: #14122b;
-  --muted: #4a4867;       /* 8:1 on canvas */
-  --border: #dcddeb;      /* decorative dividers and panel edges */
-  --control: #6b6a86;     /* boundaries of controls: 4.8:1 on canvas */
-  --primary: #4338ca;
-  --primary-hover: #3730a3;
+  --text: #14233b;
+  --muted: #455671;
+  --border: #dce1e8;      /* decorative dividers and panel edges */
+  --control: #667692;
+  --primary: #2357ab;
+  --primary-hover: #18468e;
   --primary-fg: #ffffff;
-  --primary-soft: #ecebfe;
-  --band: #17153b;        /* the studio band */
+  --primary-soft: #e9f1ff;
+  --band: #132541;        /* the studio band */
   --band-fg: #ffffff;
-  --band-muted: #b9b6e3;  /* 9:1 on the band */
-  --band-line: #3a3770;
-  --mark: #f9d2f0;        /* highlighter for key terms (pink, never a state colour) */
-  --code-bg: #17153b;
-  --code-fg: #e8e7ff;
+  --band-muted: #bacbe3;
+  --band-line: #486181;
+  --mark: #dce9ff;        /* highlighter for key terms */
+  --code-bg: #132541;
+  --code-fg: #e8f0ff;
   --code-kw: #c4b5fd;
   --code-num: #7dd3fc;
   --code-op: #f9a8d4;

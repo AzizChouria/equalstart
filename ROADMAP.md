@@ -15,6 +15,8 @@ New plans prepare search terms before upload, making long-PDF analysis a single 
 
 Draft generation specifies every required question stage and accepts a wider range of explanation lengths. An independent quiz solver checks answer keys before a new assessment is saved. Shared frontend types mirror the Ana branch. Uploads show their limits and optional status, graphs explain their states, and the learning module keeps the current step visible while lesson material remains available for review.
 
+The Readiness Studio presents the active question and next action beside an evidence panel and readiness map. On narrow screens, the check comes first and the dependency graph opens on demand. The goal screen shows an illustrative Machine Learning plan and keeps the syllabus upload optional.
+
 ### Next delivery sequence
 
 ### Implementation checkpoint — approved API, first backend slice
