@@ -1,8 +1,8 @@
 // The fixed words of the differential diagnosis, in the explanation language (anything else falls back to English).
 const en = {
   title: "Differential diagnosis", hint: "Decided by your graded answers, not by the AI.",
-  open: "Open", likely: "Likely", ruled_out: "Ruled out", undecided: "No decision yet.",
-  because: "because", your_answer: "your answer", hidden: "shown after the check", earlier: "Also checked: {name}",
+  open: "Open", likely: "Likely", ruled_out: "Ruled out", testing: "Testing next", later: "The results come after the checks.",
+  because: "because", your_answer: "your answer", earlier: "Also checked: {name}",
   concept: "Concept gap", notation: "Java notation gap", terminology: "German term gap",
   application: "Applying it in a new context", insufficient: "Not enough evidence yet",
   right: "right", "not right": "wrong",
@@ -15,8 +15,8 @@ export type DxKey = keyof typeof en;
 
 const fr: Record<DxKey, string> = {
   title: "Diagnostic différentiel", hint: "Décidé par tes réponses corrigées, pas par l'IA.",
-  open: "Ouverte", likely: "Probable", ruled_out: "Écartée", undecided: "Pas encore tranché.",
-  because: "car", your_answer: "ta réponse", hidden: "affichée après le test", earlier: "Aussi vérifié : {name}",
+  open: "Ouverte", likely: "Probable", ruled_out: "Écartée", testing: "Testée ensuite", later: "Les résultats arrivent après les tests.",
+  because: "car", your_answer: "ta réponse", earlier: "Aussi vérifié : {name}",
   concept: "Lacune de concept", notation: "Lacune de notation Java", terminology: "Lacune sur le terme allemand",
   application: "L'utiliser dans un nouveau contexte", insufficient: "Pas encore assez d'éléments",
   right: "juste", "not right": "faux",
@@ -28,8 +28,8 @@ const fr: Record<DxKey, string> = {
 
 const de: Record<DxKey, string> = {
   title: "Differenzialdiagnose", hint: "Entschieden durch deine bewerteten Antworten, nicht durch die KI.",
-  open: "Offen", likely: "Wahrscheinlich", ruled_out: "Ausgeschlossen", undecided: "Noch nicht entschieden.",
-  because: "wegen", your_answer: "deine Antwort", hidden: "nach dem Test sichtbar", earlier: "Auch geprüft: {name}",
+  open: "Offen", likely: "Wahrscheinlich", ruled_out: "Ausgeschlossen", testing: "Wird als Nächstes geprüft", later: "Die Ergebnisse kommen nach den Tests.",
+  because: "wegen", your_answer: "deine Antwort", earlier: "Auch geprüft: {name}",
   concept: "Lücke beim Konzept", notation: "Lücke bei der Java-Schreibweise", terminology: "Lücke beim deutschen Fachbegriff",
   application: "Anwenden in neuem Zusammenhang", insufficient: "Noch nicht genug Belege",
   right: "richtig", "not right": "falsch",

@@ -166,8 +166,13 @@ def test_a_sentence_never_gives_a_key_speaks_about_a_waiting_question_or_claims_
     assert not dx.safe("لا يبدو أن الرموز هي العائق.", notation, partway, "ar")                       # cannot be checked
 
 
-def test_the_board_follows_every_answer_and_only_the_wording_comes_from_the_model(world):
-    client, model, _ = world
+def stored_differential(database, sid):
+    with sqlite3.connect(database) as connection:
+        return json.loads(connection.execute("SELECT payload FROM ana_sessions WHERE id=?", (sid,)).fetchone()[0])["differentials"]
+
+
+def test_statuses_follow_every_answer_and_only_the_wording_comes_from_the_model(world):
+    client, model, database = world
     sid, response = bridge_session(client, model)
     good = "Ta réponse sur les symboles était juste, donc la notation ne semble pas être l'obstacle."
     # The model tries to decide a status and to speak about a hypothesis that did not change. Both are dropped.
@@ -177,10 +182,7 @@ def test_the_board_follows_every_answer_and_only_the_wording_comes_from_the_mode
     seen = []
     while actions(response, "show_question"):
         response = graded(client, sid, response, 0 if question(response)["id"] == "terminology" else 1)
-        entry = notes(response)["differential"][-1]
-        seen.append({h["id"]: (h["status"], h["text"]) for h in entry["hypotheses"]})
-        assert entry["contrast"] is None                                            # only in the diagnosis
-        assert client.get(f"/api/chat/{sid}").json()["board"]["notes"] == notes(response)
+        seen.append({h["id"]: (h["status"], h["text"]) for h in stored_differential(database, sid)["p1"]["hypotheses"]})
         assert "juste" not in text(response)                                        # the chat itself stays neutral
     assert [s["concept"][0] for s in seen] == ["open", "open", "open", "ruled_out"]
     assert seen[0]["notation"] == ("open", None) and seen[1]["notation"] == ("ruled_out", good)
@@ -191,15 +193,41 @@ def test_the_board_follows_every_answer_and_only_the_wording_comes_from_the_mode
     assert len(model.wording) == 3 and "choices" not in sent and "Question about" not in sent and "spoken" not in sent
 
 
-def test_an_answer_that_equals_a_waiting_key_is_not_quoted_until_the_check_is_over():
-    data = check({"foundation": RIGHT, "notation": RIGHT})
-    data["items"][1][0]["choices"][1] = data["items"][3][0]["choices"][1] = "x = x + 2;"
-    store = {}
-    dx.update(store, "p1", "S", data, "fr", False)
-    assert store["p1"]["answers"]["notation"] == {"language": "fr", "result": "right", "student_answer": None}
-    assert store["p1"]["answers"]["foundation"]["student_answer"] == "key foundation"
-    dx.update(store, "p1", "S", data, "fr", True)
-    assert store["p1"]["answers"]["notation"]["student_answer"] == "x = x + 2;"
+def board_during_the_checks(world, wrong):
+    """What the board receives after each turn of both checks, until the diagnosis. Also compares it with a reload."""
+    client, model, _ = world
+    model.calls.clear()
+    sid, response = bridge_session(client, model)
+    sent = []
+    while response["stage"] in ("check", "language_followup"):
+        if actions(response, "ask_open_question"):
+            response = chip(client, sid, "skip_open")
+        else:
+            response = graded(client, sid, response, 0 if question(response)["id"] in wrong else 1)
+        assert client.get(f"/api/chat/{sid}").json()["board"]["notes"] == notes(response)
+        sent.append(notes(response)["differential"])
+    return sent
+
+
+def test_no_status_or_reason_is_sent_until_every_check_is_over(world):
+    *during, after = board_during_the_checks(world, {"terminology"})
+    assert [(e[0]["subject"], e[0]["testing"]) for e in during] == [
+        ("Programming fundamentals", "notation"), ("Programming fundamentals", "terminology"),
+        ("Programming fundamentals", "concept"), ("Programming fundamentals", None),      # the open question
+        ("Programming fundamentals", None),                                               # the second check starts
+        ("Problem solving", "application"), ("Problem solving", None)]
+    for entries in during:                                                                # also during the open questions
+        assert len(entries) == 1 and entries[0]["answers"] == {} and entries[0]["contrast"] is None
+        assert all((h["status"], h["supports"], h["against"], h["text"]) == (None, [], [], None) for h in entries[0]["hypotheses"])
+    shown = {e["prerequisite_id"]: e for e in after}
+    assert {h["id"]: h["status"] for h in shown["p1"]["hypotheses"]}["terminology"] == "likely"
+    assert shown["p1"]["contrast"] and shown["p1"]["answers"]["terminology"]["student_answer"] == "A"
+    assert all(h["status"] for e in after for h in e["hypotheses"]) and all(e["testing"] is None for e in after)
+
+
+def test_what_is_sent_during_the_checks_does_not_depend_on_the_answers(world):
+    everything = {"foundation", "notation", "terminology", "transfer"}
+    assert board_during_the_checks(world, set())[:-1] == board_during_the_checks(world, everything)[:-1]
 
 
 def test_the_diagnosis_gets_the_differential_the_contrast_and_the_page(world):

@@ -8,16 +8,16 @@ export type Stage = "foundation" | "notation" | "terminology" | "transfer";
 
 export interface HypothesisRow {
   id: HypothesisId;
-  status: HypothesisStatus;
+  status: HypothesisStatus | null;  // null until every check is over: a status would say whether an answer was right
   supports: Stage[];    // the answers a "likely" rests on
   against: Stage[];     // the answers a "ruled out" rests on
-  text: string | null;  // one sentence about the latest change, in the explanation language
+  text: string | null;  // one sentence about the status, in the explanation language
 }
 
 export interface DifferentialAnswer {
   language: string;
   result: "right" | "not right";
-  student_answer: string | null;  // null while quoting it could give away a waiting question
+  student_answer: string;
 }
 
 export interface Contrast {
@@ -36,6 +36,7 @@ export interface Differential {
   language: string;
   bridge: boolean;
   finished: boolean;
+  testing: HypothesisId | null;  // what Ana's next question tests; only during a check
   hypotheses: HypothesisRow[];
   answers: Partial<Record<Stage, DifferentialAnswer>>;
   contrast: Contrast | null;  // only sent once every check is over

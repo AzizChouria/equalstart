@@ -33,17 +33,20 @@ ROLE_FALLBACK = {"quiz_solver": {"mid": "large"}}
 DEFAULT_ATTEMPTS = 2
 ROLE_ATTEMPTS = {"quiz_solver": 1}
 
-# Per-session spend (EUR) above which a call is downgraded one tier (see Router.call).
+# Per-session spend (EUR) above which a call is downgraded one tier (see Router.call). The spend counts every role that
+# uses the same session id. About twice the most a full live run cost (10 runs of paths A and B, 29 Nov 2026), so that a
+# normal run never reaches Nova Lite.
 DEFAULT_BUDGET_EUR = 0.03
 BUDGET_EUR = {
-    "readiness_mentor": 0.03,
+    "ana_chat": 0.09,          # a whole Ana session, with the diagnosis and the plan: up to 0.046
+    "readiness_mentor": 0.04,  # a mentor run, with its solver and Sonnet tiebreaks: up to 0.021
     "course_analyzer": 0.10,
     "examiner": 0.10,
     # A hard cap on this role's spend per session: a call whose worst case would pass it is not made.
-    # Room for two large calls (about 0.024 each at worst) and one mid call.
+    # Room for two large calls (about 0.024 each at worst) and one mid call. Measured: up to 0.021.
     "prescription": 0.06,
-    # The same kind of cap: two large calls (about 0.018 each at worst) and one mid call.
-    "diagnosis_summary": 0.04,
+    # The same kind of cap: two large calls (about 0.024 each at worst) and one mid call. Measured, with a retry: up to 0.029.
+    "diagnosis_summary": 0.06,
 }
 
 

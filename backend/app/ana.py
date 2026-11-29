@@ -599,7 +599,8 @@ class Machine:
 
     def shown_notes(self, state):
         checking = state["stage"] in ("check", "language_followup")
-        return state["notes"] and {**state["notes"], "differential": differential.public(state["differentials"], checking)}
+        return state["notes"] and {**state["notes"], "differential": differential.public(
+            state["differentials"], checking, state["notes"]["next"])}
 
     def open_readings(self, state) -> list[dict]:
         # Whether a reading fits the graded answers would give those away, so it waits until every check is over.

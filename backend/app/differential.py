@@ -166,13 +166,8 @@ def update(store: dict, key: str, subject: str, check: dict, language: str, fini
             changed.append(row)
     questions = {q["id"]: q for q, _ in check["items"]}
     chosen = {a["question_id"]: a["choice"] for a in check["answers"]}
-    waiting = [] if finished else keys(check, answered=False)
-    answers = {}
-    for stage, correct in graded.items():
-        text = questions[stage]["choices"][chosen[stage]]
-        answers[stage] = {"language": questions[stage]["language"], "result": "right" if correct else "not right",
-                          # Marked right here, the same words could give away a question that is still waiting.
-                          "student_answer": None if any(appears(secret, text) for secret in waiting) else text}
+    answers = {stage: {"language": questions[stage]["language"], "result": "right" if correct else "not right",
+                       "student_answer": questions[stage]["choices"][chosen[stage]]} for stage, correct in graded.items()}
     pair = contrast_pair(rows, graded) if finished else None
     if pair:
         pair.update(term=TERM if pair["hypothesis"] == "terminology" else None,
@@ -184,21 +179,32 @@ def update(store: dict, key: str, subject: str, check: dict, language: str, fini
     return changed
 
 
-def public(store: dict, checking: bool) -> list[dict]:
-    """For the board. Only answers a status rests on are included. The contrast pair belongs to the diagnosis."""
+def public(store: dict, checking: bool, next_question: str | None = None) -> list[dict]:
+    """For the board. Until every check is over, a status or a reason would say whether an answer was right, so only the
+    hypotheses of the latest check are sent, with the one that the next question tests. Afterwards: everything."""
+    if checking:
+        return [{**entry, "answers": {}, "contrast": None, "testing": tested_by(next_question, entry["bridge"]),
+                 "hypotheses": [{"id": row["id"], "status": None, "supports": [], "against": [], "text": None}
+                                for row in entry["hypotheses"]]} for entry in list(store.values())[-1:]]
     shown = []
     for entry in store.values():
         used = {a for row in entry["hypotheses"] for a in (*row["supports"], *row["against"])}
-        shown.append({**entry, "answers": {k: v for k, v in entry["answers"].items() if k in used},
-                      "contrast": None if checking else entry["contrast"]})
+        shown.append({**entry, "testing": None, "answers": {k: v for k, v in entry["answers"].items() if k in used}})
     return shown
 
 
+def tested_by(question: str | None, bridge: bool) -> str | None:
+    """The hypothesis a question tests. It depends on the question alone, never on an answer."""
+    tests = {"foundation": "concept", "notation": "notation", "terminology": "terminology",
+             "transfer": "concept" if bridge else "application"}
+    return tests.get(question)
+
+
 # ------------------------------------------------------------------------------------------------- words
-def keys(check: dict, answered: bool = True) -> list[str]:
+def keys(check: dict) -> list[str]:
     """Correct answers that must not be shown: every one the student has not found. Single letters are too short to tell."""
     correct = {a["question_id"]: a["correct"] for a in check["answers"]}
-    hidden = [q["choices"][i].strip() for q, i in check["items"] if (not correct.get(q["id"]) if answered else q["id"] not in correct)]
+    hidden = [q["choices"][i].strip() for q, i in check["items"] if not correct.get(q["id"])]
     return [key for key in hidden if len(key) >= 3 or key.isdigit()]
 
 
