@@ -125,6 +125,9 @@ without a prior course PDF. Without a PDF, the check uses the prerequisite, targ
 and any relevant target syllabus excerpt. Its prior-course evidence is null.
 Planning also generates multilingual search terms per prerequisite for long-PDF retrieval.
 Planning and long-PDF analysis use the shared model tiers in `backend/app/model_config.py`.
+The shared cost response recognizes the Ana and quiz roles `ana_chat`, `quiz_solver`,
+`prescription` and `diagnosis_summary`. The frontend mirrors the Ana orchestrator's
+`AnaRequest`, `AnaResponse` and UI actions in `frontend/src/api/types.ts`.
 Saved plans retain their original prerequisite lists. Pass an existing course ID
 to attach an analyzed PDF by prerequisite index. A material-based check uses an evidenced taught
 concept tied to a concrete task in the target course. The foundation question samples the same
@@ -132,6 +135,9 @@ skill that the transfer question later applies. The API returns the course excer
 `target_connection` after both initial answers. The API returns the current
 question with choices. Answer keys remain server-side. Learners see results after both checks,
 followed by practice and a fresh transfer question when either initial check needs practice.
+For new AI checks, an independent solver receives each question and its choices without the
+draft key. A sustained disagreement or ambiguous answer triggers one fresh draft. If no draft
+passes verification, creation returns a retryable 503 `mentor_unavailable` before saving.
 One check per prerequisite can be saved in each plan. `select` resumes a saved
 check by prerequisite index. `progress` reports every prerequisite's sampled status, next
 action, and source evidence. When there is more than one check, send `assessment_id`

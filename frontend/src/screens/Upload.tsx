@@ -46,7 +46,7 @@ export function Upload({ onCourse, focus, syllabus = false }: Props) {
   async function analyze() {
     if (!file || pending) return;
     setPending("upload"); setError(null); setCanTryCached(false);
-    announce("Analysing your PDF. This can take up to a minute.");
+    announce("Analysing your PDF.");
     try {
       const course = await uploadCourse(file, { focus });
       if (focus || syllabus) await rememberPdf(course.course_id, file).catch(() => {});
@@ -85,16 +85,19 @@ export function Upload({ onCourse, focus, syllabus = false }: Props) {
       <div>
         <h1 id={`${uid}-h`} className={h1}>{syllabus ? "Add target syllabus" : prerequisite ? `${prerequisite} material` : "Bring your course"}</h1>
         <p className={lead}>
-          {syllabus ? "Upload the syllabus of the course you want to take. Its topics will guide your readiness plan."
+          {syllabus ? "Add the syllabus for the course you want to take to help the mentor focus your plan."
             : prerequisite
             ? `Upload your course PDF. EqualStart will find pages about ${prerequisite} that help you prepare for ${focus.target}.`
             : "Upload the slides your lecturer actually uses. We read them to show their concepts and supporting slide excerpts."}
         </p>
+        {(prerequisite || syllabus) && (
+          <p className="mt-4 text-muted">This upload is optional. You can go back and continue without a PDF.</p>
+        )}
         {!prerequisite && !syllabus && <ol className="mt-8 flex flex-col gap-5">
           {[
             ["Read", "We find 4–6 concepts in the PDF and keep the slide each one comes from."],
             ["Check", "A few short questions show what you already know — and whether wording or the idea is in the way."],
-            ["Bridge", "One focused module closes the gap, then a fresh question proves it."],
+            ["Bridge", "Practise the skill and try a fresh question to check your understanding."],
           ].map(([title, text], i) => (
             <li key={title} className="flex gap-4">
               <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-band font-display font-bold text-band-fg">{i + 1}</span>
@@ -113,29 +116,11 @@ export function Upload({ onCourse, focus, syllabus = false }: Props) {
             dragging ? "border-primary bg-primary-soft" : "border-control bg-surface"
           }`}
         >
-          {/* A small deck of slides: geometry, not a picture. It fans out while a file is dragged over. */}
-          <div aria-hidden="true" data-active={dragging || undefined} className="deck relative h-28 w-40">
-            {[-4, 0, 4].map((r, i) => (
-              <div
-                key={i}
-                style={{ rotate: `${r}deg`, zIndex: i === 1 ? 2 : 1 }}
-                className={`absolute inset-x-4 top-2 h-24 rounded-xl border-2 ${i === 1 ? "border-primary bg-surface" : "border-control bg-primary-soft"}`}
-              >
-                {i === 1 && (
-                  <div className="flex h-full flex-col gap-2 p-3">
-                    <div className="h-2.5 w-1/2 rounded-full bg-primary" />
-                    <div className="h-1.5 w-5/6 rounded-full bg-line" />
-                    <div className="h-1.5 w-2/3 rounded-full bg-line" />
-                    <div className="mt-auto self-end rounded-md bg-band px-1.5 font-mono text-[10px] font-bold text-band-fg">23</div>
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
+          <Icon name="file" size={32} className="text-primary" />
           <p className="font-display text-xl font-bold">Drop your PDF here</p>
           <p className="-mt-2 text-sm text-muted">
             {focus ? "PDF with selectable text · up to 1,000 pages and 50 MiB"
-              : `Text you can select (slides or a script), up to ${mb(byteLimit)}. A few slides of one topic work best.`}
+              : "PDF with selectable text · up to 20 pages and 8 MiB"}
           </p>
           <input
             ref={inputRef}
@@ -154,7 +139,11 @@ export function Upload({ onCourse, focus, syllabus = false }: Props) {
           {file && (
             <p className="flex max-w-full items-center gap-2 rounded-xl bg-idle-bg px-3 py-2 text-sm">
               <Icon name="file" size={16} />
-              <span className="min-w-0">Selected: <strong className="break-all">{file.name}</strong> ({mb(file.size)})</span>
+              <span className="min-w-0"><strong className="break-all">{file.name}</strong> ({mb(file.size)})</span>
+              <button type="button" className="min-h-11 px-2 font-semibold underline" disabled={busy}
+                onClick={() => { setFile(null); setError(null); setCanTryCached(false); announce("PDF removed."); }}>
+                Remove
+              </button>
             </p>
           )}
         </div>

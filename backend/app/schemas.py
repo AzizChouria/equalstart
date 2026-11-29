@@ -40,7 +40,10 @@ Scalar = Union[str, float, int]
 AnswerValue = Union[Scalar, list[Scalar], list[list[Scalar]]]
 
 MaxMood = Literal["confused", "wavering", "convinced"]
-AgentRole = Literal["reader", "diagnostician", "max", "examiner", "guard", "brief", "course_analyzer", "readiness_mentor"]
+AgentRole = Literal[
+    "reader", "diagnostician", "max", "examiner", "guard", "brief", "course_analyzer",
+    "readiness_mentor", "ana_chat", "quiz_solver", "prescription", "diagnosis_summary",
+]
 
 # ---------------------------------------------------------------------------
 # Content pack (static, loaded from packs/*.json)
@@ -361,7 +364,7 @@ class ErrorResponse(BaseModel):
 """Course-first API, kept separate from the frozen legacy pack/Max contract."""
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 
 
@@ -428,19 +431,56 @@ class MentorQuestionDraft(CourseModel):
 
 
 class MentorCheckDraft(CourseModel):
+    model_config = ConfigDict(extra="ignore")
+
     source_concept_id: str
     topic: str = Field(min_length=2, max_length=120)
-    target_connection: Annotated[str, StringConstraints(strip_whitespace=True, min_length=20, max_length=300)]
-    lesson: str = Field(min_length=25, max_length=700)
+    target_connection: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
+    lesson: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1200)]
     foundation: MentorQuestionDraft
     transfer: MentorQuestionDraft
     practice: MentorQuestionDraft
     reassessment: MentorQuestionDraft
 
+    @model_validator(mode="before")
+    @classmethod
+    def normalize_questions(cls, value):
+        if not isinstance(value, dict):
+            return value
+        questions = value.get("questions")
+        if isinstance(questions, list):
+            stages = set(cls.model_fields) - {"source_concept_id", "topic", "target_connection", "lesson"}
+            normalized = {key: item for key, item in value.items() if key not in stages and key != "questions"}
+            for question in questions:
+                if not isinstance(question, dict) or not isinstance(stage := question.get("id"), str):
+                    raise ValueError("Give every question a stage id.")
+                if stage not in stages or stage in normalized:
+                    raise ValueError("Question stage ids must be known and unique.")
+                choices, answer = question.get("choices"), question.get("answer")
+                if not isinstance(choices, dict) or choices.keys() != {"A", "B", "C"} or answer not in ("A", "B", "C"):
+                    raise ValueError("Use choices labeled A, B and C and give the correct label.")
+                normalized[stage] = {"prompt": question.get("prompt"), "choices": [choices[label] for label in "ABC"],
+                                     "answer": "ABC".index(answer)}
+            return normalized
+        # Some Bedrock responses put the whole tool payload under the first stage.
+        nested = value.get("foundation")
+        if isinstance(nested, dict) and {"source_concept_id", "foundation"} <= nested.keys():
+            return nested
+        return value
+
 
 class MentorBridgeDraft(MentorCheckDraft):
     notation: MentorQuestionDraft
     terminology: MentorQuestionDraft
+
+
+class QuizSolution(CourseModel):
+    id: MentorStage
+    choice: Literal["A", "B", "C", "ambiguous"]
+
+
+class QuizSolutions(CourseModel):
+    solutions: list[QuizSolution] = Field(min_length=4, max_length=6)
 
 
 class MentorProgress(CourseModel):
