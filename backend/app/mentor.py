@@ -1,6 +1,5 @@
 """Goal-first planning and generated assessments with server-side grading."""
 import json
-import os
 from contextlib import closing
 from uuid import uuid4
 
@@ -9,6 +8,7 @@ from fastapi import APIRouter
 from . import db
 from .courses import error
 from .llm import LLMUnavailable
+from .model_config import mode_for
 from .schemas import (
     MentorAnswer, MentorBridgeDraft, MentorCheckDraft, MentorCheckRequest, MentorGoal,
     MentorMaterial, MentorPlan, MentorQuestion, MentorRun,
@@ -207,8 +207,7 @@ def mentor_routes(database, router):
                         for c in syllabus_course.concepts if c.evidence}
             if not syllabus:
                 raise error(422, "material_no_evidence", "The target syllabus has no concepts with verified page evidence.")
-        mode = {"models": {"readiness_mentor": "mid"}, "max_tokens": {"readiness_mentor": 1400},
-                "budget_eur_per_session": .03, "provider": os.getenv("MENTOR_FAST_PROVIDER")}
+        mode = mode_for("readiness_mentor", 1400)
         task = ("Suggest the three or four most important distinct prerequisite subject areas to begin an "
                 "introductory university course on the supplied target. Use conventional subject names and order "
                 "them by importance. Choose specific foundations and avoid umbrella areas that include another "
@@ -343,8 +342,7 @@ def mentor_routes(database, router):
             ):
                 raise ValueError("Questions and choices must be distinct.")
 
-        mode = {"models": {"readiness_mentor": "mid"}, "max_tokens": {"readiness_mentor": 2500 if bridge else 2000},
-                "budget_eur_per_session": .03}
+        mode = mode_for("readiness_mentor", 2500 if bridge else 2000)
         try:
             draft = router.call("readiness_mentor", {"task": task, "target": run["subject"],
                                 "prerequisite": prerequisite["subject"], "prerequisite_reason": prerequisite["reason"],

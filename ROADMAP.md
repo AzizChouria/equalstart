@@ -11,7 +11,7 @@ The learner chooses a target subject. The mentor suggests three or four prerequi
 Every new plan and readiness check uses AI generation. Learners can start any prerequisite check without a PDF, including subjects they have never studied, and select “I don’t know yet” to move toward practice. A target syllabus can guide planning with cited excerpts. Learners can assess several prerequisites in one plan, keep their results after reload, and open cited PDF pages from the browser that uploaded them. The generated French Pascal to German Java bridge collects separate evidence about the concept, Java notation, and German terminology. Next, gather observations from learners using PLAYTEST.md.
 
 Mentor uploads can search up to 1,000 pages of selectable text automatically. The target and prerequisite guide multilingual search terms. Analysis receives only selected passages, with citations to original PDF pages.
-New plans prepare search terms before upload, making long-PDF analysis a single model call in the normal path. The local demo can route planning and PDF analysis to Bedrock and generate checks with OpenRouter.
+New plans prepare search terms before upload, making long-PDF analysis a single model call in the normal path. Planning, analysis and readiness checks use the shared model configuration.
 
 ### Next delivery sequence
 

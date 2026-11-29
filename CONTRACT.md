@@ -124,7 +124,7 @@ generates every new goal-first check. Call `check` for any prerequisite with or
 without a prior course PDF. Without a PDF, the check uses the prerequisite, target,
 and any relevant target syllabus excerpt. Its prior-course evidence is null.
 Planning also generates multilingual search terms per prerequisite for long-PDF retrieval.
-`MENTOR_FAST_PROVIDER` can override the provider for planning and long-PDF analysis.
+Planning and long-PDF analysis use the shared model tiers in `backend/app/model_config.py`.
 Saved plans retain their original prerequisite lists. Pass an existing course ID
 to attach an analyzed PDF by prerequisite index. A material-based check uses an evidenced taught
 concept tied to a concrete task in the target course. The foundation question samples the same

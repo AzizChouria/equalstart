@@ -145,7 +145,7 @@ def test_long_mentor_upload_finds_late_pages_and_scopes_cache(tmp_path, monkeypa
 
     def call(self, role, messages, mode, result_type, session_id, **kwargs):
         calls.append(result_type)
-        assert mode["provider"] == "bedrock"
+        assert mode["models"][role] == "mid" and mode["budget_eur_per_session"] == 0.10  # from model_config
         if result_type is SearchTerms:
             assert messages["focus"]["prerequisite"] == "Linear algebra"
             return SearchTerms(terms=["dot product", "Skalarprodukt", "Vektoren"])
