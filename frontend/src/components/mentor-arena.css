@@ -139,9 +139,9 @@
   margin-top: .9rem;
 }
 .arena-option {
-  --tile: #dfc7ff;
-  --rim: #9b76d1;
-  --letter: #f5ebff;
+  /* One neutral style for every answer: colour must never suggest that a choice is right or wrong. */
+  --tile: var(--surface);
+  --rim: var(--control);
   position: relative;
   display: flex;
   align-items: center;
@@ -153,19 +153,20 @@
   border-radius: 1rem;
   background: var(--tile);
   box-shadow: 0 .24rem 0 var(--rim);
-  color: #261c3b;
+  color: var(--text);
   cursor: pointer;
   font-weight: 750;
   transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease;
   animation: arena-lift .38s cubic-bezier(.18,.7,.25,1) both;
 }
-.arena-option:nth-child(2) { --tile: #bcefdc; --rim: #679d86; --letter: #e6fbf3; animation-delay: .05s; }
-.arena-option:nth-child(3) { --tile: #ffd4aa; --rim: #bf8868; --letter: #ffecda; animation-delay: .1s; }
+.arena-option:nth-child(2) { animation-delay: .05s; }
+.arena-option:nth-child(3) { animation-delay: .1s; }
 .arena-option:hover { transform: translateY(-3px); }
 .arena-option:active { transform: translateY(2px); box-shadow: 0 .1rem 0 var(--rim); }
 .arena-option[data-selected="true"] {
-  border-color: #47217c;
-  box-shadow: 0 .24rem 0 #47217c, 0 0 0 .15rem #fff;
+  /* Selected, not "correct": a dot like a radio button, a heavier border, and no tint that could pass for right or wrong. */
+  border-color: var(--primary);
+  box-shadow: 0 .24rem 0 var(--primary), inset 0 0 0 1px var(--primary);
 }
 .arena-option-selected {
   position: absolute;
@@ -176,8 +177,8 @@
   width: 1.5rem;
   height: 1.5rem;
   border-radius: 50%;
-  color: white;
-  background: #47217c;
+  color: var(--primary-fg);
+  background: var(--primary);
   animation: arena-pick .22s cubic-bezier(.2,1.55,.5,1) both;
 }
 .arena-option:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 4px; }
@@ -189,8 +190,8 @@
   width: 2rem;
   height: 2rem;
   border-radius: .6rem;
-  color: #321c57;
-  background: var(--letter);
+  color: var(--primary-fg);
+  background: var(--primary);
   font-weight: 850;
 }
 

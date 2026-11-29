@@ -4,7 +4,8 @@
 // the evidence and the plan item. Used by the classic readiness plan (two columns, no detail) and by Ana's student file.
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { GraphEvidence, GraphGap, PdfRef } from "../api/ana-extensions";
-import { STATE_CLASS, STATE_ICON, STATE_LABEL, type ConceptStateName } from "../lib/conceptState";
+import { STATE_CLASS, STATE_ICON, type ConceptStateName } from "../lib/conceptState";
+import { useT, type Translate } from "../lib/i18n";
 import { h2 } from "../lib/ui";
 import { Icon } from "./Icon";
 import { PageSource } from "./PageSource";
@@ -38,36 +39,29 @@ interface Props {
   planItem?: (id: string) => ReactNode;
 }
 
-export const GAP_TEXT: Record<GraphGap, string> = { terminology: "Terminology", concept: "Concept", mixed: "Mixed", not_sure: "Not sure yet" };
-const GAP_EXPLAIN: Record<GraphGap, string> = {
-  terminology: "The wording or the German term got in the way; the idea itself may be fine.",
-  concept: "The idea itself needs practice.",
-  mixed: "Both the wording and the idea need practice.",
-  not_sure: "There is not enough evidence to name a gap yet.",
-};
-const RESULT_TEXT = { right: "Right", "not right": "Not right", unsure: "You said you did not know yet" } as const;
+const RESULT_KEY = { right: "result_right", "not right": "result_not_right", unsure: "result_unsure" } as const;
 
 /** The same badge as the finding card: a text label with an icon, never colour alone. */
 export function GapBadge({ gap, detail }: { gap: GraphGap; detail?: string[] }) {
+  const t = useT();
   return (
     <span className="inline-flex items-center gap-1 rounded-full border-2 border-primary bg-surface px-2.5 py-0.5 text-sm font-bold text-primary">
-      <Icon name="info" size={14} />{GAP_TEXT[gap]}{detail?.includes("notation") ? " · notation" : ""}
+      <Icon name="info" size={14} />{t(`g_${gap}`)}{detail?.includes("notation") ? t("g_notation_suffix") : ""}
     </span>
   );
 }
 
 /** "was: Terminology gap": kept on a node the first lesson moved to demonstrated. */
-const historyText = (n: ReadinessNode) => !n.history?.was ? null
-  : n.history.was === "not_sure" ? "was: Not sure yet"
-  : `was: ${n.history.detail.includes("notation") ? "Notation" : GAP_TEXT[n.history.was]} gap`;
+const historyText = (n: ReadinessNode, t: Translate) => !n.history?.was ? null
+  : t("was_gap", { gap: n.history.was === "not_sure" ? t("g_not_sure") : t(`gaptext_${n.history.detail.includes("notation") ? "notation" : n.history.was}`) });
 /** Questions asked in the first lesson, not in the check. */
-const DOSE_PHASE: Record<string, string> = { practice: "Practice after the lesson", reassessment: "Fresh question after the lesson" };
+const DOSE_PHASE: Record<string, "phase_practice" | "phase_reassessment"> = { practice: "phase_practice", reassessment: "phase_reassessment" };
 
-const countText = (n: ReadinessNode) => n.answersTotal ? `${n.answersRight ?? 0} of ${n.answersTotal} answers right` : null;
+const countText = (n: ReadinessNode, t: Translate) => n.answersTotal ? t((n.answersRight ?? 0) > 1 ? "answers_right" : "answers_right_one", { right: n.answersRight ?? 0, total: n.answersTotal }) : null;
 
-function nodeLabel(n: ReadinessNode): string {
-  return [n.label, STATE_LABEL[n.state], n.gap === "not_sure" ? GAP_TEXT.not_sure : n.gap ? `${GAP_TEXT[n.gap]} gap` : null, countText(n),
-    historyText(n), n.confidence ? `your confidence ${n.confidence} of 5` : null, n.ratingDiffers ? "self-rating differs from the check" : null]
+function nodeLabel(n: ReadinessNode, t: Translate): string {
+  return [n.label, t(`state_${n.state}`), n.gap === "not_sure" ? t("g_not_sure") : n.gap ? t(`gaptext_${n.gap}`) : null, countText(n, t),
+    historyText(n, t), n.confidence ? t("confidence_of", { n: n.confidence }) : null, n.ratingDiffers ? t("self_rating_differs_aria") : null]
     .filter(Boolean).join(". ");
 }
 
@@ -75,38 +69,39 @@ function Panel({ node, planItem, onClose, panelRef }: {
   node: ReadinessNode; planItem?: Props["planItem"]; onClose: () => void; panelRef: React.RefObject<HTMLElement | null>;
 }) {
   const uid = useId();
+  const t = useT();
   const plan = planItem?.(node.id);
   return (
     <aside ref={panelRef} tabIndex={-1} aria-labelledby={`${uid}-h`} className="rounded-xl border-2 border-primary bg-surface p-4"
       onKeyDown={(e) => { if (e.key === "Escape") onClose(); }}>
       <div className="flex items-start justify-between gap-2">
         <h3 id={`${uid}-h`} className="font-display text-lg font-bold">{node.label}</h3>
-        <button type="button" onClick={onClose} className="min-h-11 rounded-lg border-2 border-primary px-3 font-semibold text-primary">Close</button>
+        <button type="button" onClick={onClose} className="min-h-11 rounded-lg border-2 border-primary px-3 font-semibold text-primary">{t("close")}</button>
       </div>
       <p className="mt-1 flex flex-wrap items-center gap-2 text-sm font-semibold">
-        <Icon name={STATE_ICON[node.state]} size={16} />{STATE_LABEL[node.state]}
+        <Icon name={STATE_ICON[node.state]} size={16} />{t(`state_${node.state}`)}
         {node.gap && <GapBadge gap={node.gap} detail={node.detail} />}
       </p>
-      {node.gap && <p className="mt-2 text-sm">{GAP_EXPLAIN[node.gap]}{node.detail?.includes("notation") ? " The symbols differ between the languages; the idea is the same." : ""}</p>}
+      {node.gap && <p className="mt-2 text-sm">{t(`explain_${node.gap}`)}{node.detail?.includes("notation") ? ` ${t("notation_note")}` : ""}</p>}
       {!node.gap && node.state === "demonstrated" && (
-        <p className="mt-2 text-sm">{node.history ? "Your answer to the fresh question after the lesson was right." : "The answers in this check showed the skill."}</p>
+        <p className="mt-2 text-sm">{node.history ? t("panel_fresh_right") : t("panel_check_showed")}</p>
       )}
-      {historyText(node) && <p className="mt-1 text-sm text-muted">{historyText(node)}</p>}
-      {node.state === "not_assessed" && !node.gap && <p className="mt-2 text-sm">This prerequisite has not been checked yet.</p>}
-      {countText(node) && <p className="mt-2 text-sm font-semibold">{countText(node)} in the check</p>}
-      {node.confidence && <p className="mt-1 text-sm">Your confidence: {node.confidence} of 5{node.ratingDiffers ? " — this differs from what the check showed." : "."}</p>}
+      {historyText(node, t) && <p className="mt-1 text-sm text-muted">{historyText(node, t)}</p>}
+      {node.state === "not_assessed" && !node.gap && <p className="mt-2 text-sm">{t("panel_not_checked")}</p>}
+      {countText(node, t) && <p className="mt-2 text-sm font-semibold">{t("in_the_check", { count: countText(node, t)! })}</p>}
+      {node.confidence && <p className="mt-1 text-sm">{t(node.ratingDiffers ? "panel_confidence_differs" : "panel_confidence", { n: node.confidence })}</p>}
 
       {node.evidence && node.evidence.length > 0 && (
-        <section aria-label="Evidence" className="mt-3">
-          <h4 className="text-sm font-bold text-muted">What this is based on</h4>
+        <section aria-label={t("evidence")} className="mt-3">
+          <h4 className="text-sm font-bold text-muted">{t("based_on")}</h4>
           <ol className="mt-1 flex flex-col gap-2 text-sm">
             {node.evidence.map((e) => (
               <li key={e.question_id} className="rounded-lg border border-line p-2">
-                {DOSE_PHASE[e.question_id] && <p className="mb-1 text-xs font-bold text-muted">{DOSE_PHASE[e.question_id]}</p>}
+                {DOSE_PHASE[e.question_id] && <p className="mb-1 text-xs font-bold text-muted">{t(DOSE_PHASE[e.question_id])}</p>}
                 <p lang={e.language}>{e.prompt}</p>
-                <p className="mt-1"><span className="text-muted">Your answer:</span> <span lang={e.language}>{e.student_answer}</span></p>
+                <p className="mt-1"><span className="text-muted">{t("your_answer")}</span> <span lang={e.language}>{e.student_answer}</span></p>
                 <p className="mt-0.5 flex items-center gap-1 font-semibold">
-                  <Icon name={e.result === "right" ? "check" : e.result === "unsure" ? "help" : "alert"} size={14} />{RESULT_TEXT[e.result]}
+                  <Icon name={e.result === "right" ? "check" : e.result === "unsure" ? "help" : "alert"} size={14} />{t(RESULT_KEY[e.result])}
                 </p>
               </li>
             ))}
@@ -114,18 +109,19 @@ function Panel({ node, planItem, onClose, panelRef }: {
         </section>
       )}
       {node.pdfRefs && node.pdfRefs.length > 0 && (
-        <section aria-label="From your PDF" className="mt-3">
+        <section aria-label={t("from_pdf")} className="mt-3">
           {node.pdfRefs.map((r) => (
-            <PageSource key={`${r.pdf_page}-${r.excerpt}`} title="From your PDF" courseId={r.course_id} evidence={r} />
+            <PageSource key={`${r.pdf_page}-${r.excerpt}`} title={t("from_pdf")} courseId={r.course_id} evidence={r} />
           ))}
         </section>
       )}
-      {plan && <section aria-label="Plan for this prerequisite" className="mt-3 border-t border-line pt-3">{plan}</section>}
+      {plan && <section aria-label={t("plan_for_prereq")} className="mt-3 border-t border-line pt-3">{plan}</section>}
     </aside>
   );
 }
 
 export function ReadinessGraph({ nodes, target, targetMilestone, headingId = "readiness-graph", bring, planItem }: Props) {
+  const t = useT();
   const wrap = useRef<HTMLDivElement>(null);
   const bringRef = useRef<HTMLDivElement>(null);
   const goalRef = useRef<HTMLDivElement>(null);
@@ -167,24 +163,23 @@ export function ReadinessGraph({ nodes, target, targetMilestone, headingId = "re
   const nodeBody = (n: ReadinessNode) => (
     <>
       <span className="block text-sm font-bold leading-tight">{n.label}</span>
-      <span className="mt-1 flex items-center gap-1 text-xs font-bold"><Icon name={STATE_ICON[n.state]} size={14} />{STATE_LABEL[n.state]}</span>
-      {historyText(n) && <span className="mt-1 block text-xs">{historyText(n)}</span>}
+      <span className="mt-1 flex items-center gap-1 text-xs font-bold"><Icon name={STATE_ICON[n.state]} size={14} />{t(`state_${n.state}`)}</span>
+      {historyText(n, t) && <span className="mt-1 block text-xs">{historyText(n, t)}</span>}
       {n.gap && <span className="mt-1 block"><GapBadge gap={n.gap} detail={n.detail} /></span>}
-      {countText(n) && <span className="mt-1 block text-xs font-semibold">{countText(n)}</span>}
+      {countText(n, t) && <span className="mt-1 block text-xs font-semibold">{countText(n, t)}</span>}
       {n.ratingDiffers && (
-        <span className="mt-1 flex items-center gap-1 text-xs font-bold"><Icon name="alert" size={14} />Self-rating differs</span>
+        <span className="mt-1 flex items-center gap-1 text-xs font-bold"><Icon name="alert" size={14} />{t("self_rating_differs")}</span>
       )}
-      {n.confidence ? <span className="mt-1 block text-xs">Your confidence: {n.confidence} of 5</span> : null}
+      {n.confidence ? <span className="mt-1 block text-xs">{t("confidence_of", { n: n.confidence })}</span> : null}
       {n.milestone && <span className="mt-1 block border-t pt-1 text-xs">{n.milestone}</span>}
     </>
   );
 
   return (
     <section aria-labelledby={headingId}>
-      <h2 id={headingId} className={h2}>Your readiness graph</h2>
+      <h2 id={headingId} className={h2}>{t("graph_title")}</h2>
       <p className="mb-3 mt-2 text-muted">
-        {bring ? "What you bring, the prerequisites, and your goal. " : "Each prerequisite leads to your target. "}
-        Results apply to the skill sampled by the questions.{hasDetail ? " Select a prerequisite for the details." : ""}
+        {bring ? t("graph_intro_bring") : t("graph_intro_two")} {t("graph_results_note")}{hasDetail ? ` ${t("graph_select")}` : ""}
       </p>
       <div className="flex flex-wrap items-start gap-4">
         <div ref={wrap} className="relative min-w-0 flex-[3_1_26rem]">
@@ -196,22 +191,22 @@ export function ReadinessGraph({ nodes, target, targetMilestone, headingId = "re
           <div className={`relative grid items-center gap-x-8 ${bring ? "grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,1fr)]" : "grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]"}`}>
             {bring && (
               <div>
-                <h3 className="mb-2 text-sm font-bold uppercase tracking-wide text-muted">What you bring</h3>
+                <h3 className="mb-2 text-sm font-bold uppercase tracking-wide text-muted">{t("col_bring")}</h3>
                 <div ref={bringRef} className="rounded-lg border-2 border-primary bg-primary-soft px-3 py-2 text-sm">
-                  <p className="font-bold">Programming</p>
-                  <p>{bring.priorLanguages.length ? bring.priorLanguages.join(", ") : "None yet"}</p>
-                  <p className="mt-2 font-bold">Languages you speak</p>
-                  <p>{bring.spokenLanguages.length ? bring.spokenLanguages.join(", ") : "Not given"}</p>
+                  <p className="font-bold">{t("programming")}</p>
+                  <p>{bring.priorLanguages.length ? bring.priorLanguages.join(", ") : t("none_yet")}</p>
+                  <p className="mt-2 font-bold">{t("languages_you_speak")}</p>
+                  <p>{bring.spokenLanguages.length ? bring.spokenLanguages.join(", ") : t("not_given")}</p>
                 </div>
               </div>
             )}
             <div>
-              <h3 className="mb-2 text-sm font-bold uppercase tracking-wide text-muted">Prerequisites</h3>
+              <h3 className="mb-2 text-sm font-bold uppercase tracking-wide text-muted">{t("col_prereq")}</h3>
               <ul className="flex flex-col gap-3">
                 {nodes.map((n) => (
                   <li key={n.id}>
                     {hasDetail ? (
-                      <button type="button" ref={(el) => { nodeRefs.current[n.id] = el; }} aria-label={nodeLabel(n)} aria-expanded={selected === n.id}
+                      <button type="button" ref={(el) => { nodeRefs.current[n.id] = el; }} aria-label={nodeLabel(n, t)} aria-expanded={selected === n.id}
                         onClick={() => (selected === n.id ? close() : open(n.id))} className={`${nodeClass(n)} cursor-pointer`}>
                         {nodeBody(n)}
                       </button>
@@ -221,7 +216,7 @@ export function ReadinessGraph({ nodes, target, targetMilestone, headingId = "re
               </ul>
             </div>
             <div>
-              <h3 className="mb-2 text-sm font-bold uppercase tracking-wide text-muted">Goal</h3>
+              <h3 className="mb-2 text-sm font-bold uppercase tracking-wide text-muted">{t("goal_label")}</h3>
               <div ref={goalRef} className="rounded-lg border-2 border-idle-line bg-idle-bg px-3 py-2 text-idle-fg">
                 <p className="text-sm font-bold leading-tight">{target}</p>
                 <p className="mt-1 text-xs">{targetMilestone}</p>

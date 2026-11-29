@@ -4,7 +4,6 @@ import { useState } from "react";
 import type { MentorQuestionPayload } from "../api/ana-extensions";
 import { useT } from "../lib/i18n";
 import { btnPrimary, btnSecondary } from "../lib/ui";
-import { Icon } from "./Icon";
 
 type MentorCheckQuestion = MentorQuestionPayload["question"];
 
@@ -41,7 +40,7 @@ export function MentorQuestionForm({ question, heading, busy, onSubmit }: Props)
               <span lang={question.language} className="min-w-0 whitespace-pre-wrap break-words">{label}</span>
               {choice === index && (
                 <span className="arena-option-selected" aria-hidden="true">
-                  <Icon name="check" size={15} />
+                  <span className="block h-2 w-2 rounded-full bg-current" />
                 </span>
               )}
             </label>

@@ -3,6 +3,7 @@ import { ApiError, answerMentorQuestion, attachMentorMaterial, buildMentorCheck,
 import type { CourseResponse, MentorFinding, MentorQuestionId, MentorRun } from "../api/course-types";
 import arenaArtwork from "../assets/quiz-arena.jpg";
 import { Icon } from "../components/Icon";
+import { browserLanguage, translator } from "../lib/i18n";
 import { MentorQuestionForm } from "../components/MentorQuestionForm";
 import { PrerequisiteCard } from "../components/PrerequisiteCard";
 import { ReadinessGraph } from "../components/ReadinessGraph";
@@ -46,6 +47,9 @@ function MentorGraph({ run }: { run: MentorRun }) {
 /** `onGoal`: Ana's chat takes over once the goal is entered (the goal page itself uses the Readiness Studio arena intro). */
 export function Mentor({ onGoal }: { onGoal?: (subject: string) => Promise<void> } = {}) {
   const [subject, setSubject] = useState("");
+  // The goal page of Ana's flow follows the browser's language (?lang=fr|de|en overrides it); the classic screen stays English.
+  const language = onGoal ? browserLanguage() : "en";
+  const t = translator(language);
   const [run, setRun] = useState<MentorRun | null>(null);
   const [savedId, setSavedId] = useState(() => (onGoal ? null : sessionStorage.getItem(KEY)));
   const [busy, setBusy] = useState(false);
@@ -156,15 +160,13 @@ export function Mentor({ onGoal }: { onGoal?: (subject: string) => Promise<void>
         style={{ "--arena-artwork": `url("${arenaArtwork}")` } as CSSProperties}>
         <i /><i /><i />
       </div>
-      <section className="arena-hero">
-        <h1 className="arena-title">What do you want to learn?</h1>
-        <p className="arena-muted mx-auto mt-4 max-w-lg text-base sm:text-lg">
-          Tell your mentor the course or subject you want to start. See which foundations matter and where to check your readiness.
-        </p>
+      <section className="arena-hero" lang={language}>
+        <h1 className="arena-title">{t("goal_h")}</h1>
+        <p className="arena-muted mx-auto mt-4 max-w-lg text-base sm:text-lg">{t("goal_lead")}</p>
         <form className="arena-sheet p-5 sm:p-8" onSubmit={submitGoal}>
-          <label htmlFor="target-subject" className="block font-semibold">Target subject</label>
+          <label htmlFor="target-subject" className="block font-semibold">{t("goal_label_subject")}</label>
           <input id="target-subject" maxLength={120} minLength={2} required autoComplete="off" value={subject}
-            onChange={(e) => setSubject(e.target.value)} disabled={busy} className={`mt-2 ${field}`} placeholder="e.g. Machine learning" />
+            onChange={(e) => setSubject(e.target.value)} disabled={busy} className={`mt-2 ${field}`} placeholder={t("goal_placeholder")} />
           <div className="my-4 flex flex-wrap gap-2">
             {["Machine learning", "Java"].map((example) => (
               <button key={example} type="button" className={btnSecondary} disabled={busy} onClick={() => setSubject(example)}>{example}</button>
@@ -188,7 +190,7 @@ export function Mentor({ onGoal }: { onGoal?: (subject: string) => Promise<void>
             </div>
           )}
           <button type="submit" disabled={busy || subject.trim().length < 2} className={`arena-action w-full ${btnPrimary}`}>
-            {busy ? "Finding prerequisites…" : "Find my prerequisites"} <span aria-hidden="true">↗</span>
+            {busy ? t("goal_finding") : t("goal_find")} <span aria-hidden="true">↗</span>
           </button>
           {busy && (
             <div aria-hidden="true" className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-primary-soft">
@@ -198,7 +200,7 @@ export function Mentor({ onGoal }: { onGoal?: (subject: string) => Promise<void>
           {error && <p className="mt-3 text-danger-fg" role="alert">{error}</p>}
         </form>
         <p className="mt-6">
-          <a href="#/onboarding" className="arena-link inline-flex items-center">Open the original Java demo with fixed questions</a>
+          <a href="#/onboarding" className="arena-link inline-flex items-center">{t("goal_original")}</a>
         </p>
       </section>
     </div>
