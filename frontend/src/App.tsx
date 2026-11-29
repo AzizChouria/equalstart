@@ -252,30 +252,32 @@ function AnaHome() {
     announce("New student. Enter a target subject to start.");
   }
 
-  async function startChat(subject: string) {
+  async function startChat(subject: string, syllabusCourseId?: string) {
     if (starting.current) return;  // a ref, not state: two clicks in the same instant must not open two sessions
     starting.current = true;
-    try { await openChat(subject); } finally { starting.current = false; }
+    try { await openChat(subject, syllabusCourseId); } finally { starting.current = false; }
   }
 
-  async function openChat(subject: string) {
+  async function openChat(subject: string, syllabusCourseId?: string) {
     let opening: AnaTurn;
     try {
       opening = await postChat({ submission_id: crypto.randomUUID() });
     } catch (e) {
       throw new Error(describeError(e));
     }
-    window.history.pushState(null, "", `?s=${encodeURIComponent(opening.session_id)}`);
     try {
       const goal = await postChat({
         submission_id: crypto.randomUUID(), session_id: opening.session_id,
-        event: { type: "chip_selected", chip: "goal", value: subject },
+        event: { type: "chip_selected", chip: "goal", value: subject, course_id: syllabusCourseId },
       });
       setSession({ id: opening.session_id, initial: [opening, goal] });
-    } catch {
-      // The plan needs the model. Open the chat anyway: Ana's buttons still work, and the goal is retried from there.
+    } catch (e) {
+      if (syllabusCourseId) throw e; // Keep the upload on the goal form for retry.
       setSession({ id: opening.session_id, initial: [opening], goal: subject });
     }
+    const params = new URLSearchParams(window.location.search);
+    params.set("s", opening.session_id);
+    window.history.pushState(null, "", `?${params}`);
   }
   return (
     <Shell action={session ? <NewStudent onConfirm={newStudent} /> : undefined}>

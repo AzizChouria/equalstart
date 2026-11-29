@@ -4,6 +4,7 @@ import sqlite3
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor, wait
+from contextlib import closing
 from uuid import uuid4
 
 import pytest
@@ -116,10 +117,12 @@ class Model:
                 validate(solutions)
                 return solutions
             if role == "readiness_mentor":
+                names = (script.plan_names.pop(0) if script.plan_names else
+                         ("Problem solving", "Programming fundamentals", "Discrete mathematics"))
+                syllabus_ref = next(iter(messages.get("syllabus", {})), None)
                 plan = MentorPlan(prerequisites=[{"subject": name, "reason": "A provider-supplied prerequisite reason.",
-                                                  "search_terms": ["variables"]}
-                                                 for name in (script.plan_names.pop(0) if script.plan_names else
-                                                              ("Problem solving", "Programming fundamentals", "Discrete mathematics"))])
+                                                  "search_terms": ["variables"], "syllabus_concept_id": syllabus_ref if i == 0 else None}
+                                                 for i, name in enumerate(names)])
                 validate(plan)
                 return plan
             assert role == "ana_chat"
@@ -398,7 +401,7 @@ def test_invalid_intent_json_asks_to_clarify_and_changes_nothing(world):
     response = say(client, sid, message="explain in klingon")
     assert response["stage"] == "intake_background"                              # nothing was guessed or stored
     assert model.texts[-1]["facts"]["clarify"] is True
-    assert model.texts[-1]["draft"].startswith("I did not quite get that. Which programming languages")  # and the question is re-asked
+    assert model.texts[-1]["draft"].startswith("I did not quite get that. Which languages do you speak?")
     model.intents.append({"intent": "unclear"})
     say(client, sid, message="hmm")
     assert model.texts[-1]["facts"]["clarify"] is True and model.texts[-1]["facts"]["stage"] == "intake_background"
@@ -446,7 +449,7 @@ def test_provider_failure_ana_says_so_and_offers_steps_that_need_no_model(world)
     opening = say(client)
     sid = opening["session_id"]
     assert ana_module.TROUBLE in opening["messages"][0]["text_md"]
-    assert actions(opening, "show_chips")                                    # buttons still work
+    assert not actions(opening, "show_chips")                                # the goal form takes free text
     response = chip(client, sid, "goal", "Java")                              # workers do not need ana_chat
     assert response["stage"] == "show_prerequisites" and actions(response, "show_prerequisites")
     assert ana_module.TROUBLE in response["messages"][-1]["text_md"]
@@ -507,19 +510,28 @@ def test_cost_endpoint_accepts_the_ana_chat_role(world):
 
 def test_chips_and_answers_become_user_messages_and_survive_a_reload(world):
     client, model, database = world
-    sid = say(client)["session_id"]
-    response = chip(client, sid, "goal", "Java")
+    opening = say(client)
+    assert not actions(opening, "show_chips")
+    sid = opening["session_id"]
+    response = chip(client, sid, "goal", "Java", course_id="demo")
     assert [m["role"] for m in response["messages"]] == ["user", "ana"] and response["messages"][0]["text_md"] == "Java"
-    chip(client, sid, "continue")
-    chip(client, sid, "prior_languages", "Pascal")
+    response = chip(client, sid, "continue")
+    assert {item["chip"] for item in actions(response, "show_chips")[0]["chips"]} == {"spoken_languages"}
+    model.intents.append({"intent": "give_background", "prior_languages": ["Pascal"], "spoken_languages": ["Français"]})
+    say(client, sid, message="I studied Pascal and I speak French.")
     history = client.get(f"/api/chat/{sid}").json()["messages"]
-    assert [m["text_md"] for m in history if m["role"] == "user"] == ["Java", "Looks right", "Pascal"]
+    assert [m["text_md"] for m in history if m["role"] == "user"] == ["Java", "Looks right", "I studied Pascal and I speak French."]
+    with closing(app_db.connect(database)) as connection:
+        stored = connection.execute("SELECT payload FROM ana_sessions WHERE id=?", (sid,)).fetchone()
+        mentor_id = json.loads(stored[0])["mentor_id"]
+    run = client.get(f"/api/mentor/{mentor_id}").raise_for_status().json()
+    assert run["syllabus_course_id"] == "demo"
 
 
 def test_confidence_and_pdfs_are_one_card_and_one_turn_each(world):
     client, model, _ = world
     sid = walk_to_prerequisites(client, model)
-    for slot, value in (("prior_languages", "Python"), ("spoken_languages", "English"), ("explanation_language", "en")):
+    for slot, value in (("spoken_languages", "English"), ("explanation_language", "en")):
         response = chip(client, sid, slot, value)
     card = actions(response, "show_chips")[0]
     assert [g["id"] for g in card["groups"]] == ["p0", "p1", "p2"] and card["submit"]["chip"] == "confidence_all"

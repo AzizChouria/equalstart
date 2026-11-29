@@ -175,20 +175,15 @@ export function StudentFile({ board, stage }: Props) {
   const empty = board.prerequisites.length === 0 && !board.graph && !board.finding && !board.roadmap && !board.moduleId;
   const afterChecks = ["diagnosis", "prescription", "first_dose", "done"].includes(stage);
   return (
-    <section aria-labelledby="file-h" className="flex flex-col gap-8">
+    <section aria-labelledby="file-h" className="flex flex-col gap-5">
       <div>
         <h2 id="file-h" className={h2}>{t("student_file")}</h2>
         {board.goal && <p className="mt-1 text-muted">{t("goal_colon")} <strong>{board.goal}</strong></p>}
       </div>
       <Checkpoint nodes={nodes} />
-      {/* First on the board, so it is visible on a laptop during the checks. Afterwards the diagnosis replaces it. */}
-      {board.notes && !afterChecks && <AnaNotes notes={board.notes} />}
-      <DifferentialCard notes={board.notes} />
-      <DecidingEvidence notes={board.notes} />
-      <OpenReadings readings={board.openReadings} />
       {empty && <p className="text-muted">{t("board_empty")}</p>}
 
-      {board.prerequisites.length > 0 && (
+      {!board.graph?.target && board.prerequisites.length > 0 && (
         <section aria-labelledby="prereq-h" className="skill-map skill-map-wide">
           <h2 id="prereq-h" className="arena-title text-2xl sm:text-3xl">{t("what_first")}</h2>
           {/* Decoration: every card below says its state in words. */}
@@ -227,7 +222,18 @@ export function StudentFile({ board, stage }: Props) {
           }))} />
       )}
 
-      {(board.finding || (board.graph && afterChecks)) && <FindingCard finding={board.finding} stage={stage} graph={board.graph} />}
+      {afterChecks && (board.finding || board.graph || board.notes) ? (
+        <details className="rounded-xl border border-line px-4 py-3">
+          <summary className="cursor-pointer font-semibold text-primary">{t("checks_show")}</summary>
+          <div className="mt-3 grid gap-4">
+            <FindingCard finding={board.finding} stage={stage} graph={board.graph} />
+            <DifferentialCard notes={board.notes} />
+            <DecidingEvidence notes={board.notes} />
+            <OpenReadings readings={board.openReadings} />
+            <OpenReadings readings={board.openReadings} />
+          </div>
+        </details>
+      ) : board.notes && <AnaNotes notes={board.notes} />}
       {board.roadmap && <RoadmapList roadmap={board.roadmap} />}
       {board.moduleId && <ModulePanel moduleId={board.moduleId} />}
     </section>

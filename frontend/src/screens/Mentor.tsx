@@ -1,7 +1,6 @@
-import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ApiError, answerMentorQuestion, attachMentorMaterial, buildMentorCheck, createMentorRun, getCourse, getMentorRun, selectMentorCheck } from "../api/client";
 import type { CourseResponse, MentorFinding, MentorQuestionId, MentorRun } from "../api/course-types";
-import arenaArtwork from "../assets/quiz-arena.jpg";
 import { Icon } from "../components/Icon";
 import { browserLanguage, translator } from "../lib/i18n";
 import { MentorQuestionForm } from "../components/MentorQuestionForm";
@@ -45,7 +44,7 @@ function MentorGraph({ run }: { run: MentorRun }) {
 }
 
 /** `onGoal`: Ana's chat takes over once the goal is entered (the goal page itself uses the Readiness Studio arena intro). */
-export function Mentor({ onGoal }: { onGoal?: (subject: string) => Promise<void> } = {}) {
+export function Mentor({ onGoal }: { onGoal?: (subject: string, syllabusCourseId?: string) => Promise<void> } = {}) {
   const [subject, setSubject] = useState("");
   // The goal page of Ana's flow follows the browser's language (?lang=fr|de|en overrides it); the classic screen stays English.
   const language = onGoal ? browserLanguage() : "en";
@@ -115,7 +114,7 @@ export function Mentor({ onGoal }: { onGoal?: (subject: string) => Promise<void>
     event.preventDefault();
     if (onGoal && subject.trim().length >= 2 && !busy) {
       setBusy(true); setError("");
-      onGoal(subject.trim()).catch((e) => setError(e instanceof Error ? e.message : "Ana could not start.")).finally(() => setBusy(false));
+      onGoal(subject.trim(), syllabus?.course_id).catch((e) => setError(e instanceof Error ? e.message : "Ana could not start.")).finally(() => setBusy(false));
     } else if (subject.trim().length >= 2 && !busy) {
       void update(() => createMentorRun(subject, syllabus?.course_id, isJava && pascalBridge ? "fr_pascal" : undefined));
     }
@@ -155,41 +154,20 @@ export function Mentor({ onGoal }: { onGoal?: (subject: string) => Promise<void>
   );
 
   if (!run) return (
-    <div className="mentor-arena">
-      <div className="arena-atmosphere" aria-hidden="true"
-        style={{ "--arena-artwork": `url("${arenaArtwork}")` } as CSSProperties}>
-        <i /><i /><i />
-      </div>
       <section className="arena-hero" lang={language}>
         <h1 className="arena-title">{t("goal_h")}</h1>
         <p className="arena-muted mx-auto mt-4 max-w-lg text-base sm:text-lg">{t("goal_lead")}</p>
         <form className="arena-sheet p-5 sm:p-8" onSubmit={submitGoal}>
           <label htmlFor="target-subject" className="block font-semibold">{t("goal_label_subject")}</label>
           <input id="target-subject" maxLength={120} minLength={2} required autoComplete="off" value={subject}
-            onChange={(e) => setSubject(e.target.value)} disabled={busy} className={`mt-2 ${field}`} placeholder={t("goal_placeholder")} />
-          <div className="my-4 flex flex-wrap gap-2">
-            {["Machine learning", "Java"].map((example) => (
-              <button key={example} type="button" className={btnSecondary} disabled={busy} onClick={() => setSubject(example)}>{example}</button>
-            ))}
-          </div>
+            onChange={(e) => setSubject(e.target.value)} disabled={busy} className={`mt-2 ${field}`} />
           {isJava && !onGoal && (
             <label className="mb-4 flex min-h-11 cursor-pointer items-center gap-2">
               <input type="checkbox" checked={pascalBridge} disabled={busy} onChange={(event) => setPascalBridge(event.target.checked)} />
               Use the French Pascal to German Java bridge
             </label>
           )}
-          {!onGoal && (
-            <div className="mb-4 border-t border-line pt-3">
-              {syllabus && <p className="mb-2 font-semibold break-words text-muted">Target syllabus · {syllabus.title}</p>}
-              <button type="button" disabled={busy}
-                onClick={() => { uploadToken.current++; setUploadingSyllabus(true); }}
-                className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-primary underline underline-offset-4">
-                <Icon name="file" size={17} />{syllabus ? "Replace target syllabus" : "Add target syllabus (optional)"}
-              </button>
-              {syllabus && <button type="button" className="ml-3 min-h-11 text-sm text-primary underline" disabled={busy} onClick={() => setSyllabus(null)}>Remove syllabus</button>}
-            </div>
-          )}
-          <button type="submit" disabled={busy || subject.trim().length < 2} className={`arena-action w-full ${btnPrimary}`}>
+          <button type="submit" disabled={busy || subject.trim().length < 2} className={`arena-action mt-4 w-full ${btnPrimary}`}>
             {busy ? t("goal_finding") : t("goal_find")} <span aria-hidden="true">↗</span>
           </button>
           {busy && (
@@ -198,12 +176,18 @@ export function Mentor({ onGoal }: { onGoal?: (subject: string) => Promise<void>
             </div>
           )}
           {error && <p className="mt-3 text-danger-fg" role="alert">{error}</p>}
+          <div className="mt-7 border-t border-line pt-3">
+            {syllabus && <p className="mt-2 font-semibold break-words">{syllabus.title}</p>}
+            <button type="button" disabled={busy}
+              onClick={() => { uploadToken.current++; setUploadingSyllabus(true); }}
+              className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-primary underline underline-offset-4">
+              <Icon name="file" size={17} />{t(syllabus ? "goal_replace_syllabus" : "goal_add_syllabus")}
+            </button>
+            {syllabus && <button type="button" className="ml-3 min-h-11 text-sm text-primary underline" disabled={busy}
+              onClick={() => setSyllabus(null)}>{t("goal_remove_syllabus")}</button>}
+          </div>
         </form>
-        <p className="mt-6">
-          <a href="#/onboarding" className="arena-link inline-flex items-center">{t("goal_original")}</a>
-        </p>
       </section>
-    </div>
   );
 
   if (uploadIndex !== null) return (

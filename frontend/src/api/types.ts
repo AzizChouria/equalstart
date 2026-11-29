@@ -205,7 +205,7 @@ export interface AnaChip { chip: string; value: string; label: string; prerequis
 export type AnaEvent =
   | { type: "answer_graded"; question_id: string }
   | { type: "pdf_uploaded"; course_id: string; prerequisite_id: string }
-  | ({ type: "chip_selected" } & Pick<AnaChip, "chip" | "value" | "prerequisite_id">);
+  | ({ type: "chip_selected"; course_id?: string } & Pick<AnaChip, "chip" | "value" | "prerequisite_id">);
 
 export type AnaRequest = { submission_id: string; session_id?: string | null } & (
   | { message?: string | null; event?: null }

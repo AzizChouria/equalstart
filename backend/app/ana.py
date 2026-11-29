@@ -131,7 +131,7 @@ class AnaEvent(BaseModel):
     model_config = ConfigDict(extra="forbid")
     type: Literal["answer_graded", "pdf_uploaded", "chip_selected"]
     question_id: str | None = Field(default=None, max_length=120)   # answer_graded
-    course_id: str | None = Field(default=None, max_length=80)       # pdf_uploaded
+    course_id: str | None = Field(default=None, max_length=80)      # pdf_uploaded or analyzed target syllabus for the goal
     prerequisite_id: str | None = Field(default=None, max_length=8)  # pdf_uploaded / chip "confidence" ("p0".."p3")
     chip: str | None = Field(default=None, max_length=40)            # chip_selected: the chip id
     value: str | None = Field(default=None, max_length=2000)          # chip_selected: the chip value (cards: "p0:3,p1:2")
@@ -360,11 +360,12 @@ class Machine:
     async def enter_intake_goal(self, state, facts):
         state["stage"] = "intake_goal"
         facts["asking"] = "goal"
-        return [chips(("goal", "Java", "Java"), ("goal", "Machine learning", "Machine learning"))]
+        return []
 
-    async def set_goal(self, state, subject, facts):
-        run = await self.w.call("POST", "/api/mentor", {"subject": subject})
-        state.update(goal=run["subject"], mentor_id=run["id"], prerequisites=run["prerequisites"])
+    async def set_goal(self, state, subject, facts, syllabus_course_id=None):
+        run = await self.w.call("POST", "/api/mentor", {"subject": subject, "syllabus_course_id": syllabus_course_id})
+        state.update(goal=run["subject"], mentor_id=run["id"], prerequisites=run["prerequisites"],
+                     syllabus_course_id=run.get("syllabus_course_id"))
         state["background"]["confidence"] = {}
         state["materials"], state["skipped"] = {}, []
         state["check"], state["results"], state["bridge"] = new_state()["check"], [], False
@@ -380,7 +381,7 @@ class Machine:
 
     def next_background_slot(self, state):
         bg = state["background"]
-        for slot in ("prior_languages", "spoken_languages", "explanation_language"):
+        for slot in ("spoken_languages", "explanation_language"):
             if bg[slot] is None:
                 return slot, None
         if any(pid(i) not in bg["confidence"] for i in range(len(state["prerequisites"]))):
@@ -393,9 +394,6 @@ class Machine:
             return await self.enter_request_material(state, facts)
         state["stage"] = "intake_background"
         facts["asking"] = slot
-        if slot == "prior_languages":
-            return [chips(("prior_languages", "Pascal", "Pascal"), ("prior_languages", "Python", "Python"),
-                          ("prior_languages", "C", "C"), ("prior_languages", "none", say(language_of(state), "chip_none")))]
         if slot == "spoken_languages":
             return [chips(*[("spoken_languages", lang, lang) for lang in ("Deutsch", "English", "Français", "العربية")])]
         if slot == "explanation_language":
@@ -1108,7 +1106,7 @@ class Machine:
         if kind == "set_goal":
             if stage not in ("intake_goal", "show_prerequisites"):
                 raise fail(409, "invalid_phase", "The subject is already set. Start a new chat to change it.")
-            return await self.set_goal(state, data["subject"], facts)
+            return await self.set_goal(state, data["subject"], facts, data.get("syllabus_course_id"))
         if kind == "change_goal":
             if stage != "show_prerequisites":
                 raise fail(409, "invalid_phase", "The subject can only be changed while checking the prerequisites.")
@@ -1211,7 +1209,8 @@ class Machine:
             facts.update(bridge_added=True)
             return
         try:
-            run = await self.w.call("POST", "/api/mentor", {"subject": state["goal"], "background": "fr_pascal"})
+            run = await self.w.call("POST", "/api/mentor", {"subject": state["goal"], "background": "fr_pascal",
+                                                          "syllabus_course_id": state.get("syllabus_course_id")})
         except HTTPException:
             return  # keep the plan we have: the bridge is an improvement, not a requirement
         kept = {pid(i): bg["confidence"][pid(i)] for i, p in enumerate(state["prerequisites"])
@@ -1252,7 +1251,7 @@ def draft_text(state: dict, facts: dict, language: str = "en") -> str:
     names = lambda items: f" {t('and')} ".join(items)  # noqa: E731
     if facts.get("asking") == "open_question" and stage == "check":
         return t("open_intro", subject=facts["check_subject"])
-    key = facts.get("asking", "prior_languages") if stage == "intake_background" else stage
+    key = facts.get("asking", "spoken_languages") if stage == "intake_background" else stage
     if key == "language_followup" and facts.get("asking") == "check_question":
         key = "check_probe"
     text = t(key, **{"show_prerequisites": {"goal": state["goal"]},
@@ -1521,7 +1520,7 @@ def chip_command(state: dict, event: AnaEvent) -> tuple[str, dict]:
     """Chips are fully deterministic: no model involved."""
     chip, value = event.chip, event.value
     if chip == "goal" and value:
-        return "set_goal", {"subject": value}
+        return "set_goal", {"subject": value, "syllabus_course_id": event.course_id}
     if chip == "continue":
         return "continue", {}
     if chip == "change_goal":

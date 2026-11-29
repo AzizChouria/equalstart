@@ -47,7 +47,7 @@ Credit: "Slides: Informatik 1, WS 2020/21, Prof. Helmut Seidl, TUM — 6-page ex
   - Fallback chain: `large → mid → small` (or `Sonnet → retry → Haiku → Default order` in `prescription.py`), **never** to mocks in normal mode.
 - **Never present fixtures as real analysis.** Fixtures live in `frontend/src/api/fixtures/` with the header `// FIXTURE — not real analysis`. The fixture/real switch lives ONLY in `frontend/src/api/client.ts` (`VITE_FIXTURES=1`), and while fixtures are active the app shell shows a visible `"Demo fixtures"` badge. In fixture mode, `?fixture=a` (or default) replays the recorded Path A run (`chat_path_a.json`) and `?fixture=b` replays the recorded Path B run (`chat_path_b.json`).
 - `submission_id = crypto.randomUUID()` once per submit, REUSED on retry; disable submit buttons while pending. `correct: null` renders as "Couldn't evaluate — try rephrasing", never as wrong.
-- Accessibility from the start: 3-step text size (`A` / `A+` / `A++`), high-contrast toggle, visible focus, labelled inputs, keyboard navigation, dual `aria-live` regions for polite/assertive announcements, never colour alone for state, ligatures disabled on code (`==`, `:=`).
+- Accessibility from the start: browser zoom, system contrast preferences, visible focus, labelled inputs, keyboard navigation, dual `aria-live` regions for polite/assertive announcements, never colour alone for state, ligatures disabled on code (`==`, `:=`).
 - Secrets only in `.env`. Small commits on short-lived branches; PR into `main`; nothing is pushed or merged without asking Aziz.
 - Visual direction: "the code studio" — deep-indigo studio header band over a cool light canvas, indigo primary, emerald = demonstrated, amber = needs practice, gray = not assessed.
 

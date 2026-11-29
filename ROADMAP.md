@@ -6,6 +6,8 @@ This section supersedes the pack/Max execution plan below. Earlier statuses rema
 
 ### Goal-first readiness mentor
 
+The Studio goal form opens Ana with a free-text subject and an optional syllabus. Ana asks for spoken and explanation languages and accepts prior experience in the same text reply. The prerequisite cards give way to the readiness graph when results are available.
+
 The learner chooses a target subject. The mentor suggests three or four prerequisite areas and explains why each matters. A learner can attach earlier course material to a prerequisite and run two distinct checks. The first samples retained knowledge. The second samples how the student applies it in the target course. The graph keeps remaining skills unassessed and identifies which sampled skills need practice. A short lesson and a fresh transfer question help the learner check progress.
 
 Every new plan and readiness check uses AI generation. Learners can start any prerequisite check without a PDF, including subjects they have never studied, and select “I don’t know yet” to move toward practice. A target syllabus can guide planning with cited excerpts. Learners can assess several prerequisites in one plan, keep their results after reload, and open cited PDF pages from the browser that uploaded them. The generated French Pascal to German Java bridge collects separate evidence about the concept, Java notation, and German terminology. Next, gather observations from learners using PLAYTEST.md.

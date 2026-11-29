@@ -125,13 +125,14 @@ const en = {
   highlight_failed: "Could not highlight this slide.",
   slide_alt: "PDF page {n} with the cited passage highlighted",
   highlighted_caption: "Matching text highlighted · PDF page {n}",
-  goal_h: "What do you want to learn?",
-  goal_lead: "Tell your mentor the course or subject you want to start. See which foundations matter and where to check your readiness.",
-  goal_label_subject: "Target subject",
-  goal_placeholder: "e.g. Machine learning",
-  goal_find: "Find my prerequisites",
-  goal_finding: "Finding prerequisites…",
-  goal_original: "Open the original Java demo with fixed questions",
+  goal_h: "What course are you preparing for?",
+  goal_lead: "Play a short round for each skill and see what to practise before class.",
+  goal_label_subject: "Course or subject",
+  goal_find: "Build my plan",
+  goal_finding: "Building your skill map…",
+  goal_add_syllabus: "Add a syllabus (optional)",
+  goal_replace_syllabus: "Replace syllabus",
+  goal_remove_syllabus: "Remove syllabus",
 } as const;
 
 export type UiKey = keyof typeof en;
@@ -263,10 +264,11 @@ const fr: Dictionary = {
   goal_h: "Qu'est-ce que tu veux apprendre ?",
   goal_lead: "Dis à ta mentore le cours ou la matière que tu veux commencer. Vois quelles bases comptent et où vérifier ta préparation.",
   goal_label_subject: "Matière visée",
-  goal_placeholder: "p. ex. Machine learning",
   goal_find: "Trouver mes prérequis",
   goal_finding: "Recherche des prérequis…",
-  goal_original: "Ouvrir la démo Java d'origine avec des questions fixes",
+  goal_add_syllabus: "Ajouter un programme de cours (facultatif)",
+  goal_replace_syllabus: "Remplacer le programme",
+  goal_remove_syllabus: "Retirer le programme",
 };
 
 const de: Dictionary = {
@@ -395,10 +397,11 @@ const de: Dictionary = {
   goal_h: "Was möchtest du lernen?",
   goal_lead: "Sag deiner Mentorin, welchen Kurs oder welches Fach du beginnen möchtest. Sieh, welche Grundlagen wichtig sind und wo du deine Bereitschaft prüfen kannst.",
   goal_label_subject: "Zielfach",
-  goal_placeholder: "z. B. Machine Learning",
   goal_find: "Meine Voraussetzungen finden",
   goal_finding: "Voraussetzungen werden gesucht …",
-  goal_original: "Die ursprüngliche Java-Demo mit festen Fragen öffnen",
+  goal_add_syllabus: "Kursplan hinzufügen (optional)",
+  goal_replace_syllabus: "Kursplan ersetzen",
+  goal_remove_syllabus: "Kursplan entfernen",
 };
 
 const UI: Record<string, Dictionary> = { en, fr, de };

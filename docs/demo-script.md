@@ -14,13 +14,12 @@ Open `http://localhost:5173/` (default root opens **Ana — your study mentor** 
 
 | Step | Stage | Exact User Click / Input | What Ana Says | What Updates on the Right-Hand "Student file" Board |
 |---|---|---|---|---|
-| **1** | `intake_goal` | Click **`Java`** (or type `Java` and submit on the goal screen) | *"Here are the prerequisites that usually help before Java: **Programming fundamentals**, **Discrete mathematics**, and **Computer architecture** [or **Computer literacy**]. Does this look right to you?"* | **Goal: Java** appears. **What to know first** renders 3 prerequisite cards, all labeled `Not assessed`. |
-| **2** | `show_prerequisites` | Click chip **`Looks right`** | *"Thanks for telling me you want to learn Java. Which programming languages do you already know?"* | Unchanged. |
-| **3** | `intake_background` (`prior_languages`) | Click chip **`Pascal`** | *"Thanks! Next, I'd like to know which spoken languages you use. Which languages do you speak?"* | Unchanged. |
-| **4** | `intake_background` (`spoken_languages`) | Click chip **`Français`** | *"I've added a bridge from Pascal to Java to your plan, since you already know Pascal. Which language would you like me to explain things in?"* | `maybe_bridge()` fires in `ana.py`: rebuilds the mentor plan with `background="fr_pascal"`, placing **Programming fundamentals** first with variable-tracing rationale. |
-| **5** | `intake_background` (`explanation_language`) | Click chip **`Français`** | *(Switches to French using `tu`):* *"Dans quelle mesure te sens-tu à l'aise avec chacun de ces prérequis, de 1 (pas du tout) à 5 (très à l'aise) ? Choisis un chiffre par ligne, puis enregistre."* | Unchanged; chat shows the single multi-row 1–5 rating card. |
-| **6** | `intake_background` (`confidence_all`) | **Path A:** Rate **Programming fundamentals = `1`**, others = **`4`**.<br/>**Path B:** Rate **Programming fundamentals = `4`**, others = **`5`** (triggers `"Self-rating differs"`!).<br/>Click **`Save my ratings`** | *"As-tu des supports de cours (PDF) pour l'un de ces prérequis... Tu peux en ajouter un par prérequis, ou n'en envoyer aucun : c'est facultatif."* | Confidence ratings are stored; chat shows the **Course PDFs (optional)** card + **`Skip all`** chip. |
-| **7** | `request_material` | Click chip **`Skip all`** *(or attach `demo/java_course_excerpt.pdf` to **Programming fundamentals** and click **`Continue with 1 PDF`**)* | *"Voici la question 1 sur **Programming fundamentals**. Prends ton temps."* | Ana queues `CHECKS_PER_SESSION = 2` checks (starting with **Programming fundamentals**) and displays Question 1 in the chat. (`practice` and `reassessment` are held back for `first_dose`.) |
+| **1** | Goal | Type **Java**, then select **Build my plan** | Ana introduces the prerequisites. | The prerequisite cards appear. |
+| **2** | Prerequisites | Click **Looks right** | Ana asks which languages you speak and accepts relevant background in the same reply. | The prerequisite cards stay visible. |
+| **3** | Background | Type **Je parle français et je connais le Pascal.** | Ana recognizes the Pascal bridge and asks which language to explain things in. | Programming fundamentals uses the French Pascal bridge. |
+| **4** | `intake_background` (`explanation_language`) | Click chip **`Français`** | *(Switches to French using `tu`):* *"Dans quelle mesure te sens-tu à l'aise avec chacun de ces prérequis, de 1 (pas du tout) à 5 (très à l'aise) ? Choisis un chiffre par ligne, puis enregistre."* | Unchanged; chat shows the single multi-row 1–5 rating card. |
+| **5** | `intake_background` (`confidence_all`) | **Path A:** Rate **Programming fundamentals = `1`**, others = **`4`**.<br/>**Path B:** Rate **Programming fundamentals = `4`**, others = **`5`** (triggers `"Self-rating differs"`!).<br/>Click **`Save my ratings`** | *"As-tu des supports de cours (PDF) pour l'un de ces prérequis... Tu peux en ajouter un par prérequis, ou n'en envoyer aucun : c'est facultatif."* | Confidence ratings are stored; chat shows the **Course PDFs (optional)** card + **`Skip all`** chip. |
+| **6** | `request_material` | Click chip **`Skip all`** *(or attach `demo/java_course_excerpt.pdf` to **Programming fundamentals** and click **`Continue with 1 PDF`**)* | *"Voici la question 1 sur **Programming fundamentals**. Prends ton temps."* | Ana queues `CHECKS_PER_SESSION = 2` checks (starting with **Programming fundamentals**) and displays Question 1 in the chat. (`practice` and `reassessment` are held back for `first_dose`.) |
 
 ---
 
@@ -136,7 +135,7 @@ Even in live mode (`VITE_FIXTURES=0`), EqualStart degrades gracefully without cr
 ### [0:50 – 2:20] Live Demo — Path A (90 s)
 1. **[0:50 – 1:10] Goal & Background Intake:**
    - Select **Java** → Ana populates the prerequisites on the right.
-   - Click **Looks right** → select **Pascal** → select **Français**.
+   - Click **Looks right**, then type **Je parle français et je connais le Pascal.**
    - Point out Ana's automatic reaction: *"I've added a bridge from Pascal to Java to your plan, since you already know Pascal."* Choose **Français** as explanation language, rate **Programming fundamentals 1/5**, others **4/5**, and start the check.
 2. **[1:10 – 1:40] The 4-Question Pascal-to-Java Bridge Check:**
    - **Q1 (Pascal trace in French):** Click **`10`** (correct). Notice Ana says *"Réponse enregistrée"*—she never leaks answers during a check.

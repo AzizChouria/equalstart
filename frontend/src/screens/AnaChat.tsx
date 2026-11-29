@@ -483,10 +483,10 @@ export function AnaChat({ sessionId, initial, goal }: Props) {
 
   return (
     <LanguageProvider value={language}>
-    <div ref={gridRef} className="grid gap-8 lg:grid-cols-5 lg:items-start">
+    <div ref={gridRef} className="grid gap-5 lg:grid-cols-5 lg:items-start">
       <section aria-labelledby="ana-h" lang={uiLanguage(language)} style={{ "--panel-max": panelMax } as CSSProperties}
-        className="flex flex-col rounded-2xl border border-line bg-bg p-4 lg:sticky lg:top-4 lg:col-span-2 lg:max-h-(--panel-max)">
-        <header className="flex items-center gap-3 border-b border-line pb-3">
+        className="arena-sheet ana-panel flex min-w-0 flex-col p-4 lg:sticky lg:top-4 lg:col-span-2 lg:max-h-(--panel-max)">
+        <header className="ana-panel-header flex items-center gap-3 pb-3">
           <Avatar />
           <h1 id="ana-h" className="font-display text-xl font-bold leading-tight">Ana — {t("mentor")}</h1>
         </header>
@@ -551,19 +551,18 @@ export function AnaChat({ sessionId, initial, goal }: Props) {
           <div ref={endRef} />
         </div>
 
-        <form onSubmit={composer} className="relative mt-4 border-t border-line pt-3">
-          <label htmlFor="ana-message" className="font-semibold">{t("message_ana")}</label>
-          {/* Smaller while an open question is asked: its own field and button must fit above this on a laptop. */}
-          <p id="ana-hint" className={open ? "sr-only" : "text-sm text-muted"}>{t("enter_hint")}</p>
+        <form onSubmit={composer} className="ana-composer relative mt-3 border-t border-line pt-2">
+          <label htmlFor="ana-message" className="sr-only">{t("message_ana")}</label>
+          <p id="ana-hint" className="sr-only">{t("enter_hint")}</p>
           <div className="mt-2 flex items-end gap-2">
             <textarea id="ana-message" aria-describedby="ana-hint" rows={open ? 1 : 2} value={draft} disabled={locked} maxLength={2000} dir="auto" placeholder={t("write_here")}
               onChange={(e) => setDraft(e.target.value)} onKeyDown={onKey} className={field} />
-            <button type="submit" disabled={locked || uploading || !draft.trim()} className={btnPrimary}>{t("send")}</button>
+            <button type="submit" disabled={locked || uploading || !draft.trim()} className={`arena-action ${btnPrimary}`}>{t("send")}</button>
           </div>
         </form>
       </section>
 
-      <div className="lg:col-span-3"><StudentFile board={board} stage={stage} /></div>
+      <div className="arena-sheet min-w-0 p-4 sm:p-6 lg:col-span-3"><StudentFile board={board} stage={stage} /></div>
     </div>
     </LanguageProvider>
   );

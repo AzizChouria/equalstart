@@ -94,43 +94,6 @@
   .skill-map-wide .skill-route li:nth-child(4) { animation-delay: .18s; }
 }
 
-/* High-contrast mode compatibility for SkillMap cards */
-:root[data-contrast="high"] .skill-map {
-  background: #ffffff;
-  color: #000000;
-  border: 2px solid #000000;
-  box-shadow: none;
-}
-:root[data-contrast="high"] .skill-map .arena-muted,
-:root[data-contrast="high"] .skill-stop-status,
-:root[data-contrast="high"] .skill-stop-note,
-:root[data-contrast="high"] .skill-stop-reason {
-  color: #000000;
-}
-:root[data-contrast="high"] .skill-stop {
-  background: #ffffff;
-  color: #000000;
-  border: 2px solid #000000;
-}
-:root[data-contrast="high"] .skill-stop-marker {
-  background: #000000;
-  color: #ffffff;
-}
-:root[data-contrast="high"] .skill-stop[data-state="demonstrated"] .skill-stop-marker {
-  background: #014737;
-  color: #ffffff;
-}
-:root[data-contrast="high"] .skill-map-meter span {
-  background: #e4e4e4;
-  border: 1px solid #000000;
-}
-:root[data-contrast="high"] .skill-map-meter span[data-complete="true"] {
-  background: #7a2e00;
-}
-:root[data-contrast="high"] .skill-map-meter span[data-state="demonstrated"] {
-  background: #014737;
-}
-
 @media (prefers-contrast: more) {
   .skill-map {
     background: #ffffff;

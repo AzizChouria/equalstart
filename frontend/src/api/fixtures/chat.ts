@@ -10,14 +10,24 @@ import pathB from "./chat_path_b.json";
 
 // Read once at load: the chat later rewrites the query string (?s=…).
 const recording = new URLSearchParams(window.location.search).get("fixture") === "b" ? pathB : pathA;
-const which = () => recording;
+const recordedTurns = recording.turns as unknown as AnaResponse[];
+const asksProgramming = (turn: AnaResponse) => turn.ui_actions.some((action) =>
+  action.type === "show_chips" && action.payload.chips.some((chip) => chip.chip === "prior_languages"));
+const turns = recordedTurns.flatMap((turn, i) => {
+  if (asksProgramming(turn)) return [];
+  if (turn.stage === "intake_goal") return [{ ...turn, ui_actions: [] }];
+  const previous = recordedTurns[i - 1];
+  if (previous && asksProgramming(previous)) {
+    return [{ ...turn, messages: [...previous.messages.filter((m) => m.role === "user"), ...turn.messages.filter((m) => m.role === "ana")] }];
+  }
+  return [turn];
+});
 let next = 0;
 let shown: AnaResponse[] = [];
 
 export async function fixtureChatPost(body: AnaRequest): Promise<AnaResponse> {
   if (!body.session_id) { next = 0; shown = []; }  // a new session (e.g. "New student") starts the recording again
   await new Promise((r) => setTimeout(r, 500));
-  const turns = which().turns as unknown as AnaResponse[];
   if (next >= turns.length) throw new ApiError(409, { error: "invalid_phase", message: "The recorded demo conversation has ended." });
   const turn = turns[next++];
   shown = [...shown, turn];
