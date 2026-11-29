@@ -13,9 +13,9 @@ ROLE_TIER = {
     "readiness_mentor": "mid",
     "course_analyzer": "mid",
     "examiner": "mid",            # reflection cue in learning.py
-    "quiz_solver": "mid",         # planned: independent check of generated quiz answer keys
-    "ana_chat": "mid",            # planned
-    "prescription": "large",      # planned
+    "quiz_solver": "mid",         # independent check of generated quiz answer keys
+    "ana_chat": "mid",            # Ana's messages and intent parsing
+    "prescription": "large",      # Ana's study plan (prescription.py): large, then mid, then a code-sorted plan
     "diagnosis_summary": "large",  # planned
 }
 
@@ -31,6 +31,9 @@ BUDGET_EUR = {
     "readiness_mentor": 0.03,
     "course_analyzer": 0.10,
     "examiner": 0.10,
+    # A hard cap on this role's spend per session: a call whose worst case would pass it is not made.
+    # Room for two large calls (about 0.024 each at worst) and one mid call.
+    "prescription": 0.06,
 }
 
 

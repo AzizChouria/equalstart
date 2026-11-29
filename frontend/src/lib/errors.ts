@@ -16,6 +16,8 @@ const BY_CODE: Record<string, string> = {
   module_unavailable: "You can start a learning module for a concept listed in your priorities. Please choose one from the Priorities step.",
   reflection_required: "Please write a short reflection first.",
   diagnostic_unavailable: "This course doesn't have a supported diagnostic yet.",
+  provider_timeout: "Ana took too long to answer. Retry sends the same message again, so nothing is done twice.",
+  provider_error: "Ana's model had a problem. Retry sends the same message again.",
   llm_unavailable: "Our AI service isn't available right now, so we couldn't analyse the PDF. Try again in a moment — or, if you analysed this exact PDF before, try the saved analysis.",
 };
 

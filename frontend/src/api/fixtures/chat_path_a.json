@@ -1,0 +1,1111 @@
+{
+ "_label": "FIXTURE — not real analysis: a recorded conversation, replayed in order",
+ "turns": [
+  {
+   "session_id": "ana_4f8381c0eafb4b7fb47ff80a5361fd67",
+   "stage": "intake_goal",
+   "messages": [
+    {
+     "role": "ana",
+     "text_md": "What would you like to learn?"
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "show_chips",
+     "payload": {
+      "chips": [
+       {
+        "chip": "goal",
+        "value": "Java",
+        "label": "Java"
+       },
+       {
+        "chip": "goal",
+        "value": "Machine learning",
+        "label": "Machine learning"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "session_id": "ana_4f8381c0eafb4b7fb47ff80a5361fd67",
+   "stage": "show_prerequisites",
+   "messages": [
+    {
+     "role": "user",
+     "text_md": "Java"
+    },
+    {
+     "role": "ana",
+     "text_md": "Here are the prerequisites that usually help before Java: **Programming fundamentals**, **Discrete mathematics**, and **Computer architecture**. Does this look right to you?"
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "show_prerequisites",
+     "payload": {
+      "goal": "Java",
+      "prerequisites": [
+       {
+        "id": "p0",
+        "subject": "Programming fundamentals",
+        "reason": "Java programs need variables, loops, conditionals and functions; learners must already read and write simple code logic."
+       },
+       {
+        "id": "p1",
+        "subject": "Discrete mathematics",
+        "reason": "Introduces logic, sets and recursive thinking that support reasoning about conditions, data structures and algorithm correctness."
+       },
+       {
+        "id": "p2",
+        "subject": "Computer architecture",
+        "reason": "Explains how memory, variables and program execution work at machine level, clarifying references, types and the JVM model."
+       }
+      ]
+     }
+    },
+    {
+     "type": "show_chips",
+     "payload": {
+      "chips": [
+       {
+        "chip": "continue",
+        "value": "yes",
+        "label": "Looks right"
+       },
+       {
+        "chip": "change_goal",
+        "value": "yes",
+        "label": "Change subject"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "session_id": "ana_4f8381c0eafb4b7fb47ff80a5361fd67",
+   "stage": "intake_background",
+   "messages": [
+    {
+     "role": "user",
+     "text_md": "Looks right"
+    },
+    {
+     "role": "ana",
+     "text_md": "Thanks for telling me you want to learn Java. Which programming languages do you already know?"
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "show_chips",
+     "payload": {
+      "chips": [
+       {
+        "chip": "prior_languages",
+        "value": "Pascal",
+        "label": "Pascal"
+       },
+       {
+        "chip": "prior_languages",
+        "value": "Python",
+        "label": "Python"
+       },
+       {
+        "chip": "prior_languages",
+        "value": "C",
+        "label": "C"
+       },
+       {
+        "chip": "prior_languages",
+        "value": "none",
+        "label": "None yet"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "session_id": "ana_4f8381c0eafb4b7fb47ff80a5361fd67",
+   "stage": "intake_background",
+   "messages": [
+    {
+     "role": "user",
+     "text_md": "Pascal"
+    },
+    {
+     "role": "ana",
+     "text_md": "Thanks! Next, I'd like to know which spoken languages you use. Which languages do you speak?"
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "show_chips",
+     "payload": {
+      "chips": [
+       {
+        "chip": "spoken_languages",
+        "value": "Deutsch",
+        "label": "Deutsch"
+       },
+       {
+        "chip": "spoken_languages",
+        "value": "English",
+        "label": "English"
+       },
+       {
+        "chip": "spoken_languages",
+        "value": "Français",
+        "label": "Français"
+       },
+       {
+        "chip": "spoken_languages",
+        "value": "العربية",
+        "label": "العربية"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "session_id": "ana_4f8381c0eafb4b7fb47ff80a5361fd67",
+   "stage": "intake_background",
+   "messages": [
+    {
+     "role": "user",
+     "text_md": "Français"
+    },
+    {
+     "role": "ana",
+     "text_md": "I've added a bridge from Pascal to Java to your plan, since you already know Pascal. Which language would you like me to explain things in?"
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "show_prerequisites",
+     "payload": {
+      "goal": "Java",
+      "prerequisites": [
+       {
+        "id": "p0",
+        "subject": "Programming fundamentals",
+        "reason": "Variable tracing matters in Java because learners must follow how values change through statements, types, loops, and method calls to predict program behavior."
+       },
+       {
+        "id": "p1",
+        "subject": "Object-oriented programming",
+        "reason": "Java organizes code around classes, objects, inheritance, and interfaces, which the course builds on immediately and which Pascal-style procedural code does not cover."
+       },
+       {
+        "id": "p2",
+        "subject": "Discrete mathematics",
+        "reason": "Early Java work uses Boolean logic, sets, and recursive thinking, so basic logical reasoning helps learners reason about conditions and algorithm correctness."
+       }
+      ]
+     }
+    },
+    {
+     "type": "show_chips",
+     "payload": {
+      "chips": [
+       {
+        "chip": "explanation_language",
+        "value": "de",
+        "label": "Deutsch"
+       },
+       {
+        "chip": "explanation_language",
+        "value": "en",
+        "label": "English"
+       },
+       {
+        "chip": "explanation_language",
+        "value": "fr",
+        "label": "Français"
+       },
+       {
+        "chip": "explanation_language",
+        "value": "ar",
+        "label": "العربية"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "session_id": "ana_4f8381c0eafb4b7fb47ff80a5361fd67",
+   "stage": "intake_background",
+   "messages": [
+    {
+     "role": "user",
+     "text_md": "Français"
+    },
+    {
+     "role": "ana",
+     "text_md": "Dans quelle mesure te sens-tu à l'aise avec chacun de ces prérequis, de 1 (pas du tout) à 5 (très à l'aise) ? Choisis un chiffre par ligne, puis enregistre."
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "show_chips",
+     "payload": {
+      "chips": [],
+      "groups": [
+       {
+        "id": "p0",
+        "label": "Programming fundamentals",
+        "selected": null,
+        "options": [
+         {
+          "value": "1",
+          "label": "1"
+         },
+         {
+          "value": "2",
+          "label": "2"
+         },
+         {
+          "value": "3",
+          "label": "3"
+         },
+         {
+          "value": "4",
+          "label": "4"
+         },
+         {
+          "value": "5",
+          "label": "5"
+         }
+        ]
+       },
+       {
+        "id": "p1",
+        "label": "Object-oriented programming",
+        "selected": null,
+        "options": [
+         {
+          "value": "1",
+          "label": "1"
+         },
+         {
+          "value": "2",
+          "label": "2"
+         },
+         {
+          "value": "3",
+          "label": "3"
+         },
+         {
+          "value": "4",
+          "label": "4"
+         },
+         {
+          "value": "5",
+          "label": "5"
+         }
+        ]
+       },
+       {
+        "id": "p2",
+        "label": "Discrete mathematics",
+        "selected": null,
+        "options": [
+         {
+          "value": "1",
+          "label": "1"
+         },
+         {
+          "value": "2",
+          "label": "2"
+         },
+         {
+          "value": "3",
+          "label": "3"
+         },
+         {
+          "value": "4",
+          "label": "4"
+         },
+         {
+          "value": "5",
+          "label": "5"
+         }
+        ]
+       }
+      ],
+      "submit": {
+       "chip": "confidence_all",
+       "label": "Save my ratings"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "session_id": "ana_4f8381c0eafb4b7fb47ff80a5361fd67",
+   "stage": "request_material",
+   "messages": [
+    {
+     "role": "user",
+     "text_md": "Confidence: Programming fundamentals 1/5, Object-oriented programming 4/5, Discrete mathematics 4/5"
+    },
+    {
+     "role": "ana",
+     "text_md": "As-tu des supports de cours (PDF) pour l'un de ces prérequis : **Programming fundamentals**, **Object-oriented programming** ou **Discrete mathematics** ? Tu peux en ajouter un par prérequis, ou n'en envoyer aucun : c'est facultatif."
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "request_upload",
+     "payload": {
+      "prerequisite_id": "p0",
+      "prerequisite": "Programming fundamentals",
+      "reason": "Variable tracing matters in Java because learners must follow how values change through statements, types, loops, and method calls to predict program behavior.",
+      "optional": true,
+      "slots": [
+       {
+        "prerequisite_id": "p0",
+        "prerequisite": "Programming fundamentals",
+        "reason": "Variable tracing matters in Java because learners must follow how values change through statements, types, loops, and method calls to predict program behavior."
+       },
+       {
+        "prerequisite_id": "p1",
+        "prerequisite": "Object-oriented programming",
+        "reason": "Java organizes code around classes, objects, inheritance, and interfaces, which the course builds on immediately and which Pascal-style procedural code does not cover."
+       },
+       {
+        "prerequisite_id": "p2",
+        "prerequisite": "Discrete mathematics",
+        "reason": "Early Java work uses Boolean logic, sets, and recursive thinking, so basic logical reasoning helps learners reason about conditions and algorithm correctness."
+       }
+      ]
+     }
+    },
+    {
+     "type": "show_chips",
+     "payload": {
+      "chips": [
+       {
+        "chip": "skip_all",
+        "value": "yes",
+        "label": "Skip all"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "session_id": "ana_4f8381c0eafb4b7fb47ff80a5361fd67",
+   "stage": "check",
+   "messages": [
+    {
+     "role": "user",
+     "text_md": "Skip all"
+    },
+    {
+     "role": "ana",
+     "text_md": "Voici la question 1 sur **Programming fundamentals**. Prends ton temps."
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "show_question",
+     "payload": {
+      "source": "mentor",
+      "question": {
+       "id": "foundation",
+       "prompt": "En Pascal, on exécute : total := 6; puis total := total + 4; Quelle est la valeur de total à la fin ?",
+       "choices": [
+        "4",
+        "10",
+        "6 + 4 = total"
+       ],
+       "language": "fr"
+      },
+      "answer": {
+       "method": "POST",
+       "path": "/api/mentor/mentor_5d36858a571b46e49fa02aa80f6f9b85/answer",
+       "assessment_source": "ai",
+       "assessment_id": "f1a69007d1ca40c18f14dd6fd32e8617",
+       "choice_null_means": "I don't know yet"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "session_id": "ana_4f8381c0eafb4b7fb47ff80a5361fd67",
+   "stage": "language_followup",
+   "messages": [
+    {
+     "role": "user",
+     "text_md": "10"
+    },
+    {
+     "role": "ana",
+     "text_md": "Réponse enregistrée. Voici la question 2 sur **Programming fundamentals**. Elle porte sur la formulation et la notation, pas sur tes capacités."
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "show_question",
+     "payload": {
+      "source": "mentor",
+      "question": {
+       "id": "notation",
+       "prompt": "En Java, quelle instruction range la valeur 9 dans la variable note, équivalente à Pascal note := 9 ?",
+       "choices": [
+        "note == 9;",
+        "note = 9;",
+        "9 = note;"
+       ],
+       "language": "fr"
+      },
+      "answer": {
+       "method": "POST",
+       "path": "/api/mentor/mentor_5d36858a571b46e49fa02aa80f6f9b85/answer",
+       "assessment_source": "ai",
+       "assessment_id": "f1a69007d1ca40c18f14dd6fd32e8617",
+       "choice_null_means": "I don't know yet"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "session_id": "ana_4f8381c0eafb4b7fb47ff80a5361fd67",
+   "stage": "language_followup",
+   "messages": [
+    {
+     "role": "user",
+     "text_md": "note = 9;"
+    },
+    {
+     "role": "ana",
+     "text_md": "Réponse enregistrée. Voici la question 3 sur **Programming fundamentals**. Elle porte sur le vocabulaire et la notation, et non sur tes capacités."
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "show_question",
+     "payload": {
+      "source": "mentor",
+      "question": {
+       "id": "terminology",
+       "prompt": "En allemand, comment désigne-t-on l'opération qui range une valeur dans une variable (par exemple x = 5 en Java) ?",
+       "choices": [
+        "Zuweisung",
+        "Vergleich",
+        "Schleife"
+       ],
+       "language": "fr"
+      },
+      "answer": {
+       "method": "POST",
+       "path": "/api/mentor/mentor_5d36858a571b46e49fa02aa80f6f9b85/answer",
+       "assessment_source": "ai",
+       "assessment_id": "f1a69007d1ca40c18f14dd6fd32e8617",
+       "choice_null_means": "I don't know yet"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "session_id": "ana_4f8381c0eafb4b7fb47ff80a5361fd67",
+   "stage": "check",
+   "messages": [
+    {
+     "role": "user",
+     "text_md": "Vergleich"
+    },
+    {
+     "role": "ana",
+     "text_md": "Réponse enregistrée. Voici la question 4 sur **Programming fundamentals**. Prends ton temps."
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "show_question",
+     "payload": {
+      "source": "mentor",
+      "question": {
+       "id": "transfer",
+       "prompt": "Ein Java-Programm führt aus: int punkte = 12; punkte = punkte * 2; punkte = punkte - 5; Welcher Wert hat punkte danach, und welche Bedeutung hat die zweite Zeile für die Entscheidung, ob ein Bonus vergeben wird?",
+       "choices": [
+        "punkte hat den Wert 19; die zweite Zeile prüft Gleichheit und vergibt keinen Wert.",
+        "punkte hat den Wert 19; die zweite Zeile ersetzt den alten Wert durch das Doppelte, das dann für die Bonusregel genutzt wird.",
+        "punkte hat den Wert 7; die Zeile ist nur ein Kommentar ohne Wirkung."
+       ],
+       "language": "de"
+      },
+      "answer": {
+       "method": "POST",
+       "path": "/api/mentor/mentor_5d36858a571b46e49fa02aa80f6f9b85/answer",
+       "assessment_source": "ai",
+       "assessment_id": "f1a69007d1ca40c18f14dd6fd32e8617",
+       "choice_null_means": "I don't know yet"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "session_id": "ana_4f8381c0eafb4b7fb47ff80a5361fd67",
+   "stage": "check",
+   "messages": [
+    {
+     "role": "user",
+     "text_md": "punkte hat den Wert 19; die zweite Zeile ersetzt den alten Wert durch das Doppelte, das dann für die Bonusregel genutzt wird."
+    },
+    {
+     "role": "ana",
+     "text_md": "Réponse enregistrée. Voici la question 1 sur **Object-oriented programming**. Prends ton temps."
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "show_question",
+     "payload": {
+      "source": "mentor",
+      "question": {
+       "id": "foundation",
+       "prompt": "A class Car has a field speed. You write Car a = new Car(); Car b = new Car(); a.speed = 50; What is b.speed after this code runs, assuming speed starts at 0 for every new Car? Choose one.",
+       "choices": [
+        "50, because all Car objects share one speed value",
+        "0, because each object has its own separate speed field",
+        "Null, because fields cannot hold numbers"
+       ],
+       "language": "en"
+      },
+      "answer": {
+       "method": "POST",
+       "path": "/api/mentor/mentor_5d36858a571b46e49fa02aa80f6f9b85/answer",
+       "assessment_source": "ai",
+       "assessment_id": "84cc9118acc3488d9d8e4392542d2f7a",
+       "choice_null_means": "I don't know yet"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "session_id": "ana_4f8381c0eafb4b7fb47ff80a5361fd67",
+   "stage": "check",
+   "messages": [
+    {
+     "role": "user",
+     "text_md": "Je ne sais pas encore"
+    },
+    {
+     "role": "ana",
+     "text_md": "Réponse enregistrée. Voici la question 2 sur **Object-oriented programming**. Prends ton temps."
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "show_question",
+     "payload": {
+      "source": "mentor",
+      "question": {
+       "id": "transfer",
+       "prompt": "In a Java course, you design a class Student with a field credits. You create two objects, s1 and s2, from Student. You then add 3 credits to s1 only. A classmate says s2 should now show 3 credits too, since they are both students. Based on how objects work, what should you tell them about s2's credits?",
+       "choices": [
+        "s2 also shows 3, because objects made from the same class share field values",
+        "s2 still has its own credits value, so it is unchanged by changes to s1",
+        "s2 is automatically deleted when s1 is changed"
+       ],
+       "language": "en"
+      },
+      "answer": {
+       "method": "POST",
+       "path": "/api/mentor/mentor_5d36858a571b46e49fa02aa80f6f9b85/answer",
+       "assessment_source": "ai",
+       "assessment_id": "84cc9118acc3488d9d8e4392542d2f7a",
+       "choice_null_means": "I don't know yet"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "session_id": "ana_4f8381c0eafb4b7fb47ff80a5361fd67",
+   "stage": "diagnosis",
+   "messages": [
+    {
+     "role": "user",
+     "text_md": "s2 still has its own credits value, so it is unchanged by changes to s1"
+    },
+    {
+     "role": "ana",
+     "text_md": "Tes réponses montrent un écart de **terminologie** : l'idée est là, c'est le mot allemand qui pose problème. Ensuite, je te propose un plan pour travailler ces termes ; tu peux le consulter dès maintenant."
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "update_graph",
+     "payload": {
+      "graph": {
+       "nodes": [
+        {
+         "id": "p0",
+         "label": "Programming fundamentals",
+         "state": "needs_practice",
+         "confidence": 1,
+         "gap": "terminology",
+         "detail": [],
+         "history": null,
+         "answers_right": 3,
+         "answers_total": 4,
+         "evidence": [
+          {
+           "question_id": "foundation",
+           "language": "fr",
+           "prompt": "En Pascal, on exécute : total := 6; puis total := total + 4; Quelle est la valeur de total à la fin ?",
+           "student_answer": "10",
+           "result": "right"
+          },
+          {
+           "question_id": "notation",
+           "language": "fr",
+           "prompt": "En Java, quelle instruction range la valeur 9 dans la variable note, équivalente à Pascal note := 9 ?",
+           "student_answer": "note = 9;",
+           "result": "right"
+          },
+          {
+           "question_id": "terminology",
+           "language": "fr",
+           "prompt": "En allemand, comment désigne-t-on l'opération qui range une valeur dans une variable (par exemple x = 5 en Java) ?",
+           "student_answer": "Vergleich",
+           "result": "not right"
+          },
+          {
+           "question_id": "transfer",
+           "language": "de",
+           "prompt": "Ein Java-Programm führt aus: int punkte = 12; punkte = punkte * 2; punkte = punkte - 5; Welcher Wert hat punkte danach, und welche Bedeutung hat die zweite Zeile für die Entscheidung, ob ein Bonus vergeben wird?",
+           "student_answer": "punkte hat den Wert 19; die zweite Zeile ersetzt den alten Wert durch das Doppelte, das dann für die Bonusregel genutzt wird.",
+           "result": "right"
+          }
+         ],
+         "pdf_refs": [],
+         "rating_differs": false
+        },
+        {
+         "id": "p1",
+         "label": "Object-oriented programming",
+         "state": "not_assessed",
+         "confidence": 4,
+         "gap": "not_sure",
+         "detail": [],
+         "history": null,
+         "answers_right": 1,
+         "answers_total": 2,
+         "evidence": [
+          {
+           "question_id": "foundation",
+           "language": "en",
+           "prompt": "A class Car has a field speed. You write Car a = new Car(); Car b = new Car(); a.speed = 50; What is b.speed after this code runs, assuming speed starts at 0 for every new Car? Choose one.",
+           "student_answer": "I don't know yet",
+           "result": "unsure"
+          },
+          {
+           "question_id": "transfer",
+           "language": "en",
+           "prompt": "In a Java course, you design a class Student with a field credits. You create two objects, s1 and s2, from Student. You then add 3 credits to s1 only. A classmate says s2 should now show 3 credits too, since they are both students. Based on how objects work, what should you tell them about s2's credits?",
+           "student_answer": "s2 still has its own credits value, so it is unchanged by changes to s1",
+           "result": "right"
+          }
+         ],
+         "pdf_refs": [],
+         "rating_differs": false
+        },
+        {
+         "id": "p2",
+         "label": "Discrete mathematics",
+         "state": "not_assessed",
+         "confidence": 4,
+         "gap": null,
+         "detail": [],
+         "history": null,
+         "answers_right": 0,
+         "answers_total": 0,
+         "evidence": [],
+         "pdf_refs": [],
+         "rating_differs": false
+        }
+       ],
+       "target": "Java",
+       "bring": {
+        "prior_languages": [
+         "Pascal"
+        ],
+        "spoken_languages": [
+         "Français"
+        ]
+       }
+      }
+     }
+    },
+    {
+     "type": "show_finding",
+     "payload": {
+      "finding": {
+       "gap_type": "terminology",
+       "label": "Programming fundamentals",
+       "topic": "Affectation de variables : Pascal vers Java",
+       "source": "mentor",
+       "evidence": [
+        {
+         "question_id": "foundation",
+         "correct": true,
+         "observation": "Foundation question: right"
+        },
+        {
+         "question_id": "notation",
+         "correct": true,
+         "observation": "Notation question: right"
+        },
+        {
+         "question_id": "terminology",
+         "correct": false,
+         "observation": "Terminology question: not right"
+        },
+        {
+         "question_id": "transfer",
+         "correct": true,
+         "observation": "Transfer question: right"
+        }
+       ],
+       "detail": []
+      }
+     }
+    },
+    {
+     "type": "show_chips",
+     "payload": {
+      "chips": [
+       {
+        "chip": "continue",
+        "value": "yes",
+        "label": "See my plan"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "session_id": "ana_4f8381c0eafb4b7fb47ff80a5361fd67",
+   "stage": "prescription",
+   "messages": [
+    {
+     "role": "user",
+     "text_md": "See my plan"
+    },
+    {
+     "role": "ana",
+     "text_md": "Voici un plan, dans l'ordre qui a du sens. Commence par **Programming fundamentals**, puis **Object-oriented programming**, et ensuite **Discrete mathematics**."
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "show_prescription",
+     "payload": {
+      "roadmap": {
+       "goal": "Java",
+       "items": [
+        {
+         "order": 1,
+         "concept_id": "p0",
+         "label": "Programming fundamentals",
+         "why_md": "Tes réponses sur Programming fundamentals ont montré que tu sais utiliser l'affectation en Pascal et en Java, mais que tu as répondu **Vergleich** à la place de **Zuweisung** pour nommer cette opération en allemand.",
+         "builds_on": [],
+         "first_step_md": "Relis la leçon sur l'affectation, puis explique avec tes mots ce que fait a = a + 3 en le reliant à **Zuweisung**.",
+         "verify_md": "Tu auras une nouvelle question corrigée automatiquement où tu devras appliquer l'affectation dans un petit programme Java.",
+         "term_bridge": [
+          {
+           "de": "Zuweisung",
+           "explanation": "affectation",
+           "gloss": "affectation : opération qui range une valeur dans une variable."
+          }
+         ]
+        },
+        {
+         "order": 2,
+         "concept_id": "p1",
+         "label": "Object-oriented programming",
+         "why_md": "Ce sujet n'a pas encore été vérifié de façon claire : le résultat n'est pas clair pour l'instant.",
+         "builds_on": [
+          "p0"
+         ],
+         "first_step_md": "Relis la leçon sur les classes et les objets, puis écris à la main une classe avec un champ et deux objets créés avec new.",
+         "verify_md": "Tu auras une nouvelle question corrigée automatiquement où tu devras appliquer ce que tu sais des classes et des objets en Java.",
+         "term_bridge": []
+        },
+        {
+         "order": 3,
+         "concept_id": "p2",
+         "label": "Discrete mathematics",
+         "why_md": "Ce sujet n'a pas encore été vérifié, donc on ne sait pas encore où tu en es.",
+         "builds_on": [],
+         "first_step_md": "Note en quelques lignes ce que tu connais déjà de ce sujet, pour savoir par où commencer.",
+         "verify_md": "Tu auras une question corrigée automatiquement où tu devras appliquer une compétence de ce sujet.",
+         "term_bridge": []
+        }
+       ],
+       "source": "large",
+       "source_label": "Plan by Sonnet"
+      }
+     }
+    },
+    {
+     "type": "show_chips",
+     "payload": {
+      "chips": [
+       {
+        "chip": "continue",
+        "value": "yes",
+        "label": "Start step 1"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "session_id": "ana_4f8381c0eafb4b7fb47ff80a5361fd67",
+   "stage": "first_dose",
+   "messages": [
+    {
+     "role": "user",
+     "text_md": "Start step 1"
+    },
+    {
+     "role": "ana",
+     "text_md": "Commençons par **Programming fundamentals** : lis la courte leçon, puis essaie la question d'entraînement."
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "show_question",
+     "payload": {
+      "source": "mentor",
+      "question": {
+       "id": "practice",
+       "prompt": "En Java, on exécute : int s = 3; s = s + 6; s = s * 2; Quelle est la valeur de s à la fin ?",
+       "choices": [
+        "18",
+        "11",
+        "9"
+       ],
+       "language": "fr"
+      },
+      "phase": "practice",
+      "answer": {
+       "method": "POST",
+       "path": "/api/mentor/mentor_5d36858a571b46e49fa02aa80f6f9b85/answer",
+       "assessment_source": "ai",
+       "assessment_id": "f1a69007d1ca40c18f14dd6fd32e8617",
+       "choice_null_means": "I don't know yet"
+      },
+      "lesson": {
+       "topic": "Affectation de variables : Pascal vers Java",
+       "text_md": "En Pascal, l'affectation s'écrit x := 5; le symbole := signifie « reçoit la valeur ». En Java, on écrit x = 5; (un seul signe égal) pour la même idée, appelée affectation ou Zuweisung en allemand. Attention : en Java, == ne fait pas d'affectation, il compare deux valeurs et renvoie true ou false. Exemple : si a = 4; puis a = a + 3;, alors a vaut 7 à la fin. On lit toujours l'instruction de droite à gauche : on calcule d'abord la valeur à droite, puis on la range dans la variable à gauche. Ainsi, a = a + 3 ne veut pas dire « a égale a plus 3 » comme une équation, mais « prends l'ancienne valeur de a, ajoute 3, et stocke le résultat dans a ».",
+       "term_bridge": [
+        {
+         "de": "Zuweisung",
+         "explanation": "affectation",
+         "gloss": "affectation : opération qui range une valeur dans une variable."
+        }
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "session_id": "ana_4f8381c0eafb4b7fb47ff80a5361fd67",
+   "stage": "first_dose",
+   "messages": [
+    {
+     "role": "user",
+     "text_md": "18"
+    },
+    {
+     "role": "ana",
+     "text_md": "Ta réponse d'entraînement est juste. Voici maintenant une nouvelle question sur **Programming fundamentals**, sans la leçon."
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "show_question",
+     "payload": {
+      "source": "mentor",
+      "question": {
+       "id": "reassessment",
+       "prompt": "Ein Java-Programm führt aus: int lager = 20; lager = lager - 8; if (lager == 12) { status = 1; } Welcher Wert hat lager nach der Zuweisung, und ob ist die Bedingung wahr?",
+       "choices": [
+        "lager ist 12 und die Bedingung ist wahr.",
+        "lager ist 28 und die Bedingung ist falsch.",
+        "lager ist 12 und die Bedingung ist falsch."
+       ],
+       "language": "de"
+      },
+      "phase": "reassessment",
+      "answer": {
+       "method": "POST",
+       "path": "/api/mentor/mentor_5d36858a571b46e49fa02aa80f6f9b85/answer",
+       "assessment_source": "ai",
+       "assessment_id": "f1a69007d1ca40c18f14dd6fd32e8617",
+       "choice_null_means": "I don't know yet"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "session_id": "ana_4f8381c0eafb4b7fb47ff80a5361fd67",
+   "stage": "done",
+   "messages": [
+    {
+     "role": "user",
+     "text_md": "lager ist 12 und die Bedingung ist wahr."
+    },
+    {
+     "role": "ana",
+     "text_md": "Ta réponse « lager ist 12 und die Bedingung ist wahr. » est juste, donc **Programming fundamentals** passe de lacune de terminologie à acquis. Ta prochaine étape dans ton plan est **Object-oriented programming**."
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "update_graph",
+     "payload": {
+      "graph": {
+       "nodes": [
+        {
+         "id": "p0",
+         "label": "Programming fundamentals",
+         "state": "demonstrated",
+         "confidence": 1,
+         "gap": null,
+         "detail": [],
+         "history": {
+          "was": "terminology",
+          "detail": []
+         },
+         "answers_right": 3,
+         "answers_total": 4,
+         "evidence": [
+          {
+           "question_id": "foundation",
+           "language": "fr",
+           "prompt": "En Pascal, on exécute : total := 6; puis total := total + 4; Quelle est la valeur de total à la fin ?",
+           "student_answer": "10",
+           "result": "right"
+          },
+          {
+           "question_id": "notation",
+           "language": "fr",
+           "prompt": "En Java, quelle instruction range la valeur 9 dans la variable note, équivalente à Pascal note := 9 ?",
+           "student_answer": "note = 9;",
+           "result": "right"
+          },
+          {
+           "question_id": "terminology",
+           "language": "fr",
+           "prompt": "En allemand, comment désigne-t-on l'opération qui range une valeur dans une variable (par exemple x = 5 en Java) ?",
+           "student_answer": "Vergleich",
+           "result": "not right"
+          },
+          {
+           "question_id": "transfer",
+           "language": "de",
+           "prompt": "Ein Java-Programm führt aus: int punkte = 12; punkte = punkte * 2; punkte = punkte - 5; Welcher Wert hat punkte danach, und welche Bedeutung hat die zweite Zeile für die Entscheidung, ob ein Bonus vergeben wird?",
+           "student_answer": "punkte hat den Wert 19; die zweite Zeile ersetzt den alten Wert durch das Doppelte, das dann für die Bonusregel genutzt wird.",
+           "result": "right"
+          },
+          {
+           "question_id": "practice",
+           "language": "fr",
+           "prompt": "En Java, on exécute : int s = 3; s = s + 6; s = s * 2; Quelle est la valeur de s à la fin ?",
+           "student_answer": "18",
+           "result": "right"
+          },
+          {
+           "question_id": "reassessment",
+           "language": "de",
+           "prompt": "Ein Java-Programm führt aus: int lager = 20; lager = lager - 8; if (lager == 12) { status = 1; } Welcher Wert hat lager nach der Zuweisung, und ob ist die Bedingung wahr?",
+           "student_answer": "lager ist 12 und die Bedingung ist wahr.",
+           "result": "right"
+          }
+         ],
+         "pdf_refs": [],
+         "rating_differs": false
+        },
+        {
+         "id": "p1",
+         "label": "Object-oriented programming",
+         "state": "not_assessed",
+         "confidence": 4,
+         "gap": "not_sure",
+         "detail": [],
+         "history": null,
+         "answers_right": 1,
+         "answers_total": 2,
+         "evidence": [
+          {
+           "question_id": "foundation",
+           "language": "en",
+           "prompt": "A class Car has a field speed. You write Car a = new Car(); Car b = new Car(); a.speed = 50; What is b.speed after this code runs, assuming speed starts at 0 for every new Car? Choose one.",
+           "student_answer": "I don't know yet",
+           "result": "unsure"
+          },
+          {
+           "question_id": "transfer",
+           "language": "en",
+           "prompt": "In a Java course, you design a class Student with a field credits. You create two objects, s1 and s2, from Student. You then add 3 credits to s1 only. A classmate says s2 should now show 3 credits too, since they are both students. Based on how objects work, what should you tell them about s2's credits?",
+           "student_answer": "s2 still has its own credits value, so it is unchanged by changes to s1",
+           "result": "right"
+          }
+         ],
+         "pdf_refs": [],
+         "rating_differs": false
+        },
+        {
+         "id": "p2",
+         "label": "Discrete mathematics",
+         "state": "not_assessed",
+         "confidence": 4,
+         "gap": null,
+         "detail": [],
+         "history": null,
+         "answers_right": 0,
+         "answers_total": 0,
+         "evidence": [],
+         "pdf_refs": [],
+         "rating_differs": false
+        }
+       ],
+       "target": "Java",
+       "bring": {
+        "prior_languages": [
+         "Pascal"
+        ],
+        "spoken_languages": [
+         "Français"
+        ]
+       }
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

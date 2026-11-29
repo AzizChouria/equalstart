@@ -33,7 +33,7 @@ def test_budgets_live_in_the_config():
     assert model_config.mode_for("course_analyzer", 100)["budget_eur_per_session"] == 0.10
     assert model_config.mode_for("quiz_solver", 100)["budget_eur_per_session"] == model_config.DEFAULT_BUDGET_EUR
     mode = model_config.mode_for("prescription", 700)
-    assert mode == {"models": {"prescription": "large"}, "max_tokens": {"prescription": 700}, "budget_eur_per_session": 0.03}
+    assert mode == {"models": {"prescription": "large"}, "max_tokens": {"prescription": 700}, "budget_eur_per_session": 0.06}
 
 
 @pytest.fixture

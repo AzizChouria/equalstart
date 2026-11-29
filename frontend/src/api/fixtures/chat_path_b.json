@@ -1,0 +1,1094 @@
+{
+ "_label": "FIXTURE — not real analysis: a recorded conversation, replayed in order",
+ "turns": [
+  {
+   "session_id": "ana_66d293f7128947378751def33ac6a9e7",
+   "stage": "intake_goal",
+   "messages": [
+    {
+     "role": "ana",
+     "text_md": "Welcome! I'm Ana, and I'm happy to help you study. What would you like to learn?"
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "show_chips",
+     "payload": {
+      "chips": [
+       {
+        "chip": "goal",
+        "value": "Java",
+        "label": "Java"
+       },
+       {
+        "chip": "goal",
+        "value": "Machine learning",
+        "label": "Machine learning"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "session_id": "ana_66d293f7128947378751def33ac6a9e7",
+   "stage": "show_prerequisites",
+   "messages": [
+    {
+     "role": "user",
+     "text_md": "Java"
+    },
+    {
+     "role": "ana",
+     "text_md": "Here are the prerequisites that usually help before Java: **Programming fundamentals**, **Discrete mathematics**, and **Computer literacy**. Does this look right to you?"
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "show_prerequisites",
+     "payload": {
+      "goal": "Java",
+      "prerequisites": [
+       {
+        "id": "p0",
+        "subject": "Programming fundamentals",
+        "reason": "Java programs rely on variables, loops, conditionals, and functions, which a learner must already read and write comfortably."
+       },
+       {
+        "id": "p1",
+        "subject": "Discrete mathematics",
+        "reason": "Early Java work uses boolean logic, sets, and simple counting, so familiarity with logical reasoning helps."
+       },
+       {
+        "id": "p2",
+        "subject": "Computer literacy",
+        "reason": "Students must use a terminal, file system, and text editor to compile and run Java code from the first week."
+       }
+      ]
+     }
+    },
+    {
+     "type": "show_chips",
+     "payload": {
+      "chips": [
+       {
+        "chip": "continue",
+        "value": "yes",
+        "label": "Looks right"
+       },
+       {
+        "chip": "change_goal",
+        "value": "yes",
+        "label": "Change subject"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "session_id": "ana_66d293f7128947378751def33ac6a9e7",
+   "stage": "intake_background",
+   "messages": [
+    {
+     "role": "user",
+     "text_md": "Looks right"
+    },
+    {
+     "role": "ana",
+     "text_md": "Thanks for checking the prerequisites with me. Which programming languages do you already know?"
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "show_chips",
+     "payload": {
+      "chips": [
+       {
+        "chip": "prior_languages",
+        "value": "Pascal",
+        "label": "Pascal"
+       },
+       {
+        "chip": "prior_languages",
+        "value": "Python",
+        "label": "Python"
+       },
+       {
+        "chip": "prior_languages",
+        "value": "C",
+        "label": "C"
+       },
+       {
+        "chip": "prior_languages",
+        "value": "none",
+        "label": "None yet"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "session_id": "ana_66d293f7128947378751def33ac6a9e7",
+   "stage": "intake_background",
+   "messages": [
+    {
+     "role": "user",
+     "text_md": "Pascal"
+    },
+    {
+     "role": "ana",
+     "text_md": "Thanks for telling me your goal is Java. Next, I'd like to know a bit about your background. Which languages do you speak?"
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "show_chips",
+     "payload": {
+      "chips": [
+       {
+        "chip": "spoken_languages",
+        "value": "Deutsch",
+        "label": "Deutsch"
+       },
+       {
+        "chip": "spoken_languages",
+        "value": "English",
+        "label": "English"
+       },
+       {
+        "chip": "spoken_languages",
+        "value": "Français",
+        "label": "Français"
+       },
+       {
+        "chip": "spoken_languages",
+        "value": "العربية",
+        "label": "العربية"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "session_id": "ana_66d293f7128947378751def33ac6a9e7",
+   "stage": "intake_background",
+   "messages": [
+    {
+     "role": "user",
+     "text_md": "Français"
+    },
+    {
+     "role": "ana",
+     "text_md": "I added a bridge from Pascal to Java to your plan. Which language should I use to explain things to you?"
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "show_prerequisites",
+     "payload": {
+      "goal": "Java",
+      "prerequisites": [
+       {
+        "id": "p0",
+        "subject": "Programming fundamentals",
+        "reason": "Variable tracing matters in Java because learners must follow how values change through statements, loops, and method calls before writing correct code."
+       },
+       {
+        "id": "p1",
+        "subject": "Discrete mathematics",
+        "reason": "Logical conditions, sets, and counting appear in early Java code, so comfort with Boolean logic and simple proofs helps."
+       },
+       {
+        "id": "p2",
+        "subject": "Object-oriented design",
+        "reason": "Java programs are organized around classes and objects, so understanding abstraction and modeling helps learners structure early projects."
+       }
+      ]
+     }
+    },
+    {
+     "type": "show_chips",
+     "payload": {
+      "chips": [
+       {
+        "chip": "explanation_language",
+        "value": "de",
+        "label": "Deutsch"
+       },
+       {
+        "chip": "explanation_language",
+        "value": "en",
+        "label": "English"
+       },
+       {
+        "chip": "explanation_language",
+        "value": "fr",
+        "label": "Français"
+       },
+       {
+        "chip": "explanation_language",
+        "value": "ar",
+        "label": "العربية"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "session_id": "ana_66d293f7128947378751def33ac6a9e7",
+   "stage": "intake_background",
+   "messages": [
+    {
+     "role": "user",
+     "text_md": "Français"
+    },
+    {
+     "role": "ana",
+     "text_md": "Comment te sens-tu sûr de chacun de ces prérequis, de 1 (pas du tout) à 5 (très) ? Choisis un chiffre par ligne, puis enregistre."
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "show_chips",
+     "payload": {
+      "chips": [],
+      "groups": [
+       {
+        "id": "p0",
+        "label": "Programming fundamentals",
+        "selected": null,
+        "options": [
+         {
+          "value": "1",
+          "label": "1"
+         },
+         {
+          "value": "2",
+          "label": "2"
+         },
+         {
+          "value": "3",
+          "label": "3"
+         },
+         {
+          "value": "4",
+          "label": "4"
+         },
+         {
+          "value": "5",
+          "label": "5"
+         }
+        ]
+       },
+       {
+        "id": "p1",
+        "label": "Discrete mathematics",
+        "selected": null,
+        "options": [
+         {
+          "value": "1",
+          "label": "1"
+         },
+         {
+          "value": "2",
+          "label": "2"
+         },
+         {
+          "value": "3",
+          "label": "3"
+         },
+         {
+          "value": "4",
+          "label": "4"
+         },
+         {
+          "value": "5",
+          "label": "5"
+         }
+        ]
+       },
+       {
+        "id": "p2",
+        "label": "Object-oriented design",
+        "selected": null,
+        "options": [
+         {
+          "value": "1",
+          "label": "1"
+         },
+         {
+          "value": "2",
+          "label": "2"
+         },
+         {
+          "value": "3",
+          "label": "3"
+         },
+         {
+          "value": "4",
+          "label": "4"
+         },
+         {
+          "value": "5",
+          "label": "5"
+         }
+        ]
+       }
+      ],
+      "submit": {
+       "chip": "confidence_all",
+       "label": "Save my ratings"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "session_id": "ana_66d293f7128947378751def33ac6a9e7",
+   "stage": "request_material",
+   "messages": [
+    {
+     "role": "user",
+     "text_md": "Confidence: Programming fundamentals 4/5, Discrete mathematics 5/5, Object-oriented design 5/5"
+    },
+    {
+     "role": "ana",
+     "text_md": "As-tu des PDF de cours pour certains de ces prérequis ? Tu peux en ajouter un par prérequis, ou n'en envoyer aucun. C'est facultatif."
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "request_upload",
+     "payload": {
+      "prerequisite_id": "p0",
+      "prerequisite": "Programming fundamentals",
+      "reason": "Variable tracing matters in Java because learners must follow how values change through statements, loops, and method calls before writing correct code.",
+      "optional": true,
+      "slots": [
+       {
+        "prerequisite_id": "p0",
+        "prerequisite": "Programming fundamentals",
+        "reason": "Variable tracing matters in Java because learners must follow how values change through statements, loops, and method calls before writing correct code."
+       },
+       {
+        "prerequisite_id": "p1",
+        "prerequisite": "Discrete mathematics",
+        "reason": "Logical conditions, sets, and counting appear in early Java code, so comfort with Boolean logic and simple proofs helps."
+       },
+       {
+        "prerequisite_id": "p2",
+        "prerequisite": "Object-oriented design",
+        "reason": "Java programs are organized around classes and objects, so understanding abstraction and modeling helps learners structure early projects."
+       }
+      ]
+     }
+    },
+    {
+     "type": "show_chips",
+     "payload": {
+      "chips": [
+       {
+        "chip": "skip_all",
+        "value": "yes",
+        "label": "Skip all"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "session_id": "ana_66d293f7128947378751def33ac6a9e7",
+   "stage": "check",
+   "messages": [
+    {
+     "role": "user",
+     "text_md": "Skip all"
+    },
+    {
+     "role": "ana",
+     "text_md": "Voici la question 1 sur **Programming fundamentals**. Prends ton temps."
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "show_question",
+     "payload": {
+      "source": "mentor",
+      "question": {
+       "id": "foundation",
+       "prompt": "En Pascal, on exécute : n := 6; n := n * 2; n := n - 5; Quelle est la valeur finale de n ?",
+       "choices": [
+        "7",
+        "6",
+        "12"
+       ],
+       "language": "fr"
+      },
+      "answer": {
+       "method": "POST",
+       "path": "/api/mentor/mentor_5b844af2add247a2ababd5d070f5eb19/answer",
+       "assessment_source": "ai",
+       "assessment_id": "e5dd8c0a2eca457db3310dc1a9b674d7",
+       "choice_null_means": "I don't know yet"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "session_id": "ana_66d293f7128947378751def33ac6a9e7",
+   "stage": "language_followup",
+   "messages": [
+    {
+     "role": "user",
+     "text_md": "6"
+    },
+    {
+     "role": "ana",
+     "text_md": "Réponse enregistrée. Voici la question 2 sur **Programming fundamentals**. Elle porte sur la formulation et la notation, pas sur tes capacités."
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "show_question",
+     "payload": {
+      "source": "mentor",
+      "question": {
+       "id": "notation",
+       "prompt": "Quelle instruction Java stocke dans la variable total la somme de total et 9 (en supposant que total existe déjà) ?",
+       "choices": [
+        "total == total + 9;",
+        "total = total + 9;",
+        "total := total + 9;"
+       ],
+       "language": "fr"
+      },
+      "answer": {
+       "method": "POST",
+       "path": "/api/mentor/mentor_5b844af2add247a2ababd5d070f5eb19/answer",
+       "assessment_source": "ai",
+       "assessment_id": "e5dd8c0a2eca457db3310dc1a9b674d7",
+       "choice_null_means": "I don't know yet"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "session_id": "ana_66d293f7128947378751def33ac6a9e7",
+   "stage": "language_followup",
+   "messages": [
+    {
+     "role": "user",
+     "text_md": "total = total + 9;"
+    },
+    {
+     "role": "ana",
+     "text_md": "Réponse enregistrée. Voici la question 3 sur **Programming fundamentals**. Elle porte sur la formulation et la notation, pas sur tes capacités."
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "show_question",
+     "payload": {
+      "source": "mentor",
+      "question": {
+       "id": "terminology",
+       "prompt": "Que signifie le mot allemand « Zuweisung » en programmation ?",
+       "choices": [
+        "Une comparaison de deux valeurs qui renvoie vrai ou faux",
+        "Le stockage d'une valeur dans une variable",
+        "La suppression d'une variable de la mémoire"
+       ],
+       "language": "fr"
+      },
+      "answer": {
+       "method": "POST",
+       "path": "/api/mentor/mentor_5b844af2add247a2ababd5d070f5eb19/answer",
+       "assessment_source": "ai",
+       "assessment_id": "e5dd8c0a2eca457db3310dc1a9b674d7",
+       "choice_null_means": "I don't know yet"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "session_id": "ana_66d293f7128947378751def33ac6a9e7",
+   "stage": "check",
+   "messages": [
+    {
+     "role": "user",
+     "text_md": "Le stockage d'une valeur dans une variable"
+    },
+    {
+     "role": "ana",
+     "text_md": "Réponse enregistrée. Voici la question 4 sur **Programming fundamentals**. Prends ton temps."
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "show_question",
+     "payload": {
+      "source": "mentor",
+      "question": {
+       "id": "transfer",
+       "prompt": "Ein Programm enthält: int punkte = 12; punkte = punkte * 2; punkte = punkte - 7; Welchen Wert hat punkte danach, und welche Entscheidung trifft man, wenn punkte größer als 15 sein soll?",
+       "choices": [
+        "punkte ist 17, also ist die Bedingung erfüllt.",
+        "punkte ist 24, also ist die Bedingung erfüllt.",
+        "punkte ist 17, also ist die Bedingung nicht erfüllt."
+       ],
+       "language": "de"
+      },
+      "answer": {
+       "method": "POST",
+       "path": "/api/mentor/mentor_5b844af2add247a2ababd5d070f5eb19/answer",
+       "assessment_source": "ai",
+       "assessment_id": "e5dd8c0a2eca457db3310dc1a9b674d7",
+       "choice_null_means": "I don't know yet"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "session_id": "ana_66d293f7128947378751def33ac6a9e7",
+   "stage": "check",
+   "messages": [
+    {
+     "role": "user",
+     "text_md": "punkte ist 24, also ist die Bedingung erfüllt."
+    },
+    {
+     "role": "ana",
+     "text_md": "Réponse enregistrée. Voici la question 1 sur **Discrete mathematics**. Prends ton temps."
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "show_question",
+     "payload": {
+      "source": "mentor",
+      "question": {
+       "id": "foundation",
+       "prompt": "Let n = 4. Consider the Java-style condition (n > 2 && n < 4). Using only Boolean logic, what is the truth value of the condition?\n\nA) True\nB) False\nC) It cannot be determined",
+       "choices": [
+        "True",
+        "False",
+        "It cannot be determined"
+       ],
+       "language": "en"
+      },
+      "answer": {
+       "method": "POST",
+       "path": "/api/mentor/mentor_5b844af2add247a2ababd5d070f5eb19/answer",
+       "assessment_source": "ai",
+       "assessment_id": "5d1a074a10f442c797dd6f393eaa53d2",
+       "choice_null_means": "I don't know yet"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "session_id": "ana_66d293f7128947378751def33ac6a9e7",
+   "stage": "check",
+   "messages": [
+    {
+     "role": "user",
+     "text_md": "Je ne sais pas encore"
+    },
+    {
+     "role": "ana",
+     "text_md": "Réponse enregistrée. Voici la question 2 sur **Discrete mathematics**. Prends ton temps."
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "show_question",
+     "payload": {
+      "source": "mentor",
+      "question": {
+       "id": "transfer",
+       "prompt": "A Java program decides whether a student may enter a lab using: if (hasBadge || isSupervisor) and not if (hasBadge && isSupervisor). Suppose hasBadge is true and isSupervisor is false. Which statement correctly describes what the program does?\n\nA) Entry is allowed under the OR version, but the AND version would deny entry\nB) Entry is denied under both versions\nC) Entry is allowed under the AND version, but the OR version would deny entry",
+       "choices": [
+        "Entry is allowed under the OR version, but the AND version would deny entry",
+        "Entry is denied under both versions",
+        "Entry is allowed under the AND version, but the OR version would deny entry"
+       ],
+       "language": "en"
+      },
+      "answer": {
+       "method": "POST",
+       "path": "/api/mentor/mentor_5b844af2add247a2ababd5d070f5eb19/answer",
+       "assessment_source": "ai",
+       "assessment_id": "5d1a074a10f442c797dd6f393eaa53d2",
+       "choice_null_means": "I don't know yet"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "session_id": "ana_66d293f7128947378751def33ac6a9e7",
+   "stage": "diagnosis",
+   "messages": [
+    {
+     "role": "user",
+     "text_md": "Entry is allowed under the OR version, but the AND version would deny entry"
+    },
+    {
+     "role": "ana",
+     "text_md": "Tes réponses montrent un écart sur l'idée elle-même (**concept**). Ensuite, je te montre ton plan pour le travailler."
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "update_graph",
+     "payload": {
+      "graph": {
+       "nodes": [
+        {
+         "id": "p0",
+         "label": "Programming fundamentals",
+         "state": "needs_practice",
+         "confidence": 4,
+         "gap": "concept",
+         "detail": [],
+         "history": null,
+         "answers_right": 2,
+         "answers_total": 4,
+         "evidence": [
+          {
+           "question_id": "foundation",
+           "language": "fr",
+           "prompt": "En Pascal, on exécute : n := 6; n := n * 2; n := n - 5; Quelle est la valeur finale de n ?",
+           "student_answer": "6",
+           "result": "not right"
+          },
+          {
+           "question_id": "notation",
+           "language": "fr",
+           "prompt": "Quelle instruction Java stocke dans la variable total la somme de total et 9 (en supposant que total existe déjà) ?",
+           "student_answer": "total = total + 9;",
+           "result": "right"
+          },
+          {
+           "question_id": "terminology",
+           "language": "fr",
+           "prompt": "Que signifie le mot allemand « Zuweisung » en programmation ?",
+           "student_answer": "Le stockage d'une valeur dans une variable",
+           "result": "right"
+          },
+          {
+           "question_id": "transfer",
+           "language": "de",
+           "prompt": "Ein Programm enthält: int punkte = 12; punkte = punkte * 2; punkte = punkte - 7; Welchen Wert hat punkte danach, und welche Entscheidung trifft man, wenn punkte größer als 15 sein soll?",
+           "student_answer": "punkte ist 24, also ist die Bedingung erfüllt.",
+           "result": "not right"
+          }
+         ],
+         "pdf_refs": [],
+         "rating_differs": true
+        },
+        {
+         "id": "p1",
+         "label": "Discrete mathematics",
+         "state": "not_assessed",
+         "confidence": 5,
+         "gap": "not_sure",
+         "detail": [],
+         "history": null,
+         "answers_right": 1,
+         "answers_total": 2,
+         "evidence": [
+          {
+           "question_id": "foundation",
+           "language": "en",
+           "prompt": "Let n = 4. Consider the Java-style condition (n > 2 && n < 4). Using only Boolean logic, what is the truth value of the condition?\n\nA) True\nB) False\nC) It cannot be determined",
+           "student_answer": "I don't know yet",
+           "result": "unsure"
+          },
+          {
+           "question_id": "transfer",
+           "language": "en",
+           "prompt": "A Java program decides whether a student may enter a lab using: if (hasBadge || isSupervisor) and not if (hasBadge && isSupervisor). Suppose hasBadge is true and isSupervisor is false. Which statement correctly describes what the program does?\n\nA) Entry is allowed under the OR version, but the AND version would deny entry\nB) Entry is denied under both versions\nC) Entry is allowed under the AND version, but the OR version would deny entry",
+           "student_answer": "Entry is allowed under the OR version, but the AND version would deny entry",
+           "result": "right"
+          }
+         ],
+         "pdf_refs": [],
+         "rating_differs": false
+        },
+        {
+         "id": "p2",
+         "label": "Object-oriented design",
+         "state": "not_assessed",
+         "confidence": 5,
+         "gap": null,
+         "detail": [],
+         "history": null,
+         "answers_right": 0,
+         "answers_total": 0,
+         "evidence": [],
+         "pdf_refs": [],
+         "rating_differs": false
+        }
+       ],
+       "target": "Java",
+       "bring": {
+        "prior_languages": [
+         "Pascal"
+        ],
+        "spoken_languages": [
+         "Français"
+        ]
+       }
+      }
+     }
+    },
+    {
+     "type": "show_finding",
+     "payload": {
+      "finding": {
+       "gap_type": "concept",
+       "label": "Programming fundamentals",
+       "topic": "Variable assignment: Pascal := to Java =",
+       "source": "mentor",
+       "evidence": [
+        {
+         "question_id": "foundation",
+         "correct": false,
+         "observation": "Foundation question: not right"
+        },
+        {
+         "question_id": "notation",
+         "correct": true,
+         "observation": "Notation question: right"
+        },
+        {
+         "question_id": "terminology",
+         "correct": true,
+         "observation": "Terminology question: right"
+        },
+        {
+         "question_id": "transfer",
+         "correct": false,
+         "observation": "Transfer question: not right"
+        }
+       ],
+       "detail": []
+      }
+     }
+    },
+    {
+     "type": "show_chips",
+     "payload": {
+      "chips": [
+       {
+        "chip": "continue",
+        "value": "yes",
+        "label": "See my plan"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "session_id": "ana_66d293f7128947378751def33ac6a9e7",
+   "stage": "prescription",
+   "messages": [
+    {
+     "role": "user",
+     "text_md": "See my plan"
+    },
+    {
+     "role": "ana",
+     "text_md": "Voici ton plan, dans l'ordre qui a du sens : **Programming fundamentals**, puis **Discrete mathematics**, puis **Object-oriented design**. Tu peux le consulter maintenant."
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "show_prescription",
+     "payload": {
+      "roadmap": {
+       "goal": "Java",
+       "items": [
+        {
+         "order": 1,
+         "concept_id": "p0",
+         "label": "Programming fundamentals",
+         "why_md": "Tes réponses sur Programming fundamentals ont montré que tu écris bien l'affectation en Java (total = total + 9;), mais que le suivi de la valeur d'une variable ligne après ligne s'est trompé (6 au lieu de 7, 24 au lieu de 17).",
+         "builds_on": [],
+         "first_step_md": "Relis l'exemple de la leçon avec a = a + 3;, puis exécute à la main une courte suite d'affectations en notant la valeur de la variable après chaque ligne.",
+         "verify_md": "Une nouvelle question corrigée automatiquement te demandera d'appliquer l'affectation en suivant l'évolution d'une variable.",
+         "term_bridge": []
+        },
+        {
+         "order": 2,
+         "concept_id": "p1",
+         "label": "Discrete mathematics",
+         "why_md": "Cette matière n'a pas encore été vérifiée de façon claire : le résultat n'est pas encore clair.",
+         "builds_on": [],
+         "first_step_md": "Relis dans la leçon les exemples avec &&, || et !, et entraîne-toi à évaluer chaque comparaison en true ou false avant de les combiner.",
+         "verify_md": "Une nouvelle question corrigée automatiquement te demandera d'appliquer la logique booléenne à une condition Java.",
+         "term_bridge": []
+        },
+        {
+         "order": 3,
+         "concept_id": "p2",
+         "label": "Object-oriented design",
+         "why_md": "Cette matière n'a pas encore été vérifiée, donc on ne sait pas encore où tu en es.",
+         "builds_on": [],
+         "first_step_md": "Commence par un court exercice de diagnostic pour voir ce que tu sais déjà sur ce sujet.",
+         "verify_md": "Une nouvelle question corrigée automatiquement te demandera d'appliquer cette compétence.",
+         "term_bridge": []
+        }
+       ],
+       "source": "large",
+       "source_label": "Plan by Sonnet"
+      }
+     }
+    },
+    {
+     "type": "show_chips",
+     "payload": {
+      "chips": [
+       {
+        "chip": "continue",
+        "value": "yes",
+        "label": "Start step 1"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "session_id": "ana_66d293f7128947378751def33ac6a9e7",
+   "stage": "first_dose",
+   "messages": [
+    {
+     "role": "user",
+     "text_md": "Start step 1"
+    },
+    {
+     "role": "ana",
+     "text_md": "Commençons par **Programming fundamentals** : lis la courte leçon, puis essaie la question d'entraînement."
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "show_question",
+     "payload": {
+      "source": "mentor",
+      "question": {
+       "id": "practice",
+       "prompt": "Quelle est la valeur finale de z après ces instructions Java : int z = 3; z = z + 4; z = z * 2;, puis quelle expression est la bonne pour tester si z est égal à 14 ?",
+       "choices": [
+        "z = 14",
+        "z == 14",
+        "z := 14"
+       ],
+       "language": "fr"
+      },
+      "phase": "practice",
+      "answer": {
+       "method": "POST",
+       "path": "/api/mentor/mentor_5b844af2add247a2ababd5d070f5eb19/answer",
+       "assessment_source": "ai",
+       "assessment_id": "e5dd8c0a2eca457db3310dc1a9b674d7",
+       "choice_null_means": "I don't know yet"
+      },
+      "lesson": {
+       "topic": "Variable assignment: Pascal := to Java =",
+       "text_md": "En Pascal, l'affectation s'écrit x := 5; ce qui signifie « mettre la valeur 5 dans la variable x ». En Java, la même idée s'écrit x = 5; avec un seul signe égal. Le signe == n'affecte rien : il compare deux valeurs et produit true ou false. En allemand, Zuweisung (affectation) désigne l'action de stocker une valeur dans une variable. Exemple : si a vaut 4, puis on exécute a = a + 3;, alors a devient 7. On lit toujours la droite du signe = en premier, on calcule, puis on range le résultat dans la variable à gauche. Attention : x = x + 1 n'est pas une équation mathématique ; c'est une instruction qui remplace la valeur de x.",
+       "term_bridge": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "session_id": "ana_66d293f7128947378751def33ac6a9e7",
+   "stage": "first_dose",
+   "messages": [
+    {
+     "role": "user",
+     "text_md": "z == 14"
+    },
+    {
+     "role": "ana",
+     "text_md": "Ta réponse d'entraînement est juste. Voici maintenant une nouvelle question sur **Programming fundamentals**, sans la leçon."
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "show_question",
+     "payload": {
+      "source": "mentor",
+      "question": {
+       "id": "reassessment",
+       "prompt": "Ein Programm führt aus: int lager = 20; lager = lager - 6; lager = lager + 3; Welcher Ausdruck prüft danach, ob lager gleich 17 ist?",
+       "choices": [
+        "lager = 17",
+        "lager := 17",
+        "lager == 17"
+       ],
+       "language": "de"
+      },
+      "phase": "reassessment",
+      "answer": {
+       "method": "POST",
+       "path": "/api/mentor/mentor_5b844af2add247a2ababd5d070f5eb19/answer",
+       "assessment_source": "ai",
+       "assessment_id": "e5dd8c0a2eca457db3310dc1a9b674d7",
+       "choice_null_means": "I don't know yet"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "session_id": "ana_66d293f7128947378751def33ac6a9e7",
+   "stage": "done",
+   "messages": [
+    {
+     "role": "user",
+     "text_md": "lager = 17"
+    },
+    {
+     "role": "ana",
+     "text_md": "Ta réponse à la nouvelle question, « lager = 17 », n'est pas encore juste, donc **Programming fundamentals** demande encore de la pratique. Prochaine étape : relis l'exemple de la leçon avec a = a + 3;, puis exécute à la main une courte suite d'affectations en notant la valeur de la variable après chaque ligne."
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "update_graph",
+     "payload": {
+      "graph": {
+       "nodes": [
+        {
+         "id": "p0",
+         "label": "Programming fundamentals",
+         "state": "needs_practice",
+         "confidence": 4,
+         "gap": "concept",
+         "detail": [],
+         "history": null,
+         "answers_right": 2,
+         "answers_total": 4,
+         "evidence": [
+          {
+           "question_id": "foundation",
+           "language": "fr",
+           "prompt": "En Pascal, on exécute : n := 6; n := n * 2; n := n - 5; Quelle est la valeur finale de n ?",
+           "student_answer": "6",
+           "result": "not right"
+          },
+          {
+           "question_id": "notation",
+           "language": "fr",
+           "prompt": "Quelle instruction Java stocke dans la variable total la somme de total et 9 (en supposant que total existe déjà) ?",
+           "student_answer": "total = total + 9;",
+           "result": "right"
+          },
+          {
+           "question_id": "terminology",
+           "language": "fr",
+           "prompt": "Que signifie le mot allemand « Zuweisung » en programmation ?",
+           "student_answer": "Le stockage d'une valeur dans une variable",
+           "result": "right"
+          },
+          {
+           "question_id": "transfer",
+           "language": "de",
+           "prompt": "Ein Programm enthält: int punkte = 12; punkte = punkte * 2; punkte = punkte - 7; Welchen Wert hat punkte danach, und welche Entscheidung trifft man, wenn punkte größer als 15 sein soll?",
+           "student_answer": "punkte ist 24, also ist die Bedingung erfüllt.",
+           "result": "not right"
+          },
+          {
+           "question_id": "practice",
+           "language": "fr",
+           "prompt": "Quelle est la valeur finale de z après ces instructions Java : int z = 3; z = z + 4; z = z * 2;, puis quelle expression est la bonne pour tester si z est égal à 14 ?",
+           "student_answer": "z == 14",
+           "result": "right"
+          },
+          {
+           "question_id": "reassessment",
+           "language": "de",
+           "prompt": "Ein Programm führt aus: int lager = 20; lager = lager - 6; lager = lager + 3; Welcher Ausdruck prüft danach, ob lager gleich 17 ist?",
+           "student_answer": "lager = 17",
+           "result": "not right"
+          }
+         ],
+         "pdf_refs": [],
+         "rating_differs": true
+        },
+        {
+         "id": "p1",
+         "label": "Discrete mathematics",
+         "state": "not_assessed",
+         "confidence": 5,
+         "gap": "not_sure",
+         "detail": [],
+         "history": null,
+         "answers_right": 1,
+         "answers_total": 2,
+         "evidence": [
+          {
+           "question_id": "foundation",
+           "language": "en",
+           "prompt": "Let n = 4. Consider the Java-style condition (n > 2 && n < 4). Using only Boolean logic, what is the truth value of the condition?\n\nA) True\nB) False\nC) It cannot be determined",
+           "student_answer": "I don't know yet",
+           "result": "unsure"
+          },
+          {
+           "question_id": "transfer",
+           "language": "en",
+           "prompt": "A Java program decides whether a student may enter a lab using: if (hasBadge || isSupervisor) and not if (hasBadge && isSupervisor). Suppose hasBadge is true and isSupervisor is false. Which statement correctly describes what the program does?\n\nA) Entry is allowed under the OR version, but the AND version would deny entry\nB) Entry is denied under both versions\nC) Entry is allowed under the AND version, but the OR version would deny entry",
+           "student_answer": "Entry is allowed under the OR version, but the AND version would deny entry",
+           "result": "right"
+          }
+         ],
+         "pdf_refs": [],
+         "rating_differs": false
+        },
+        {
+         "id": "p2",
+         "label": "Object-oriented design",
+         "state": "not_assessed",
+         "confidence": 5,
+         "gap": null,
+         "detail": [],
+         "history": null,
+         "answers_right": 0,
+         "answers_total": 0,
+         "evidence": [],
+         "pdf_refs": [],
+         "rating_differs": false
+        }
+       ],
+       "target": "Java",
+       "bring": {
+        "prior_languages": [
+         "Pascal"
+        ],
+        "spoken_languages": [
+         "Français"
+        ]
+       }
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

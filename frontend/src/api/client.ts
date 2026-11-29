@@ -2,11 +2,13 @@
 // Everything else in the app calls these functions and never checks the flag itself,
 // except the UI that must *show* the "Demo fixtures" badge (reads `usingFixtures`).
 import type { CourseQuestion, CourseResponse, CourseSubmission, CreateStudent, DiagnosticResult, ModuleAttemptResult, ModuleResponse, NextQuestionResponse, PrioritiesResponse, ProgressResponse, ReassessmentResult, ReflectionRequest, ReflectionResult, StudentResponse } from "./course-types";
-import type { ErrorResponse } from "./types";
+import type { AnaRequest, AnaResponse, ErrorResponse } from "./types";
 import type { CourseFocus, MentorQuestionId, MentorRun } from "./course-types";
 import { FIXTURE_COURSE } from "./fixtures/course";
 import { fixtureAnswer, fixtureCreateStudent, fixtureGetStudent, fixtureNext, fixturePriorities } from "./fixtures/diagnostic";
 import { fixtureAttempt, fixtureCreateModule, fixtureGetModule, fixtureProgress, fixtureReassess, fixtureReflection } from "./fixtures/learning";
+import type { AnaSessionView, MentorAnswerBody } from "./ana-extensions";
+import { fixtureChatGet, fixtureChatPost } from "./fixtures/chat";
 import type { Profile } from "../lib/profile";
 
 export const usingFixtures = import.meta.env.VITE_FIXTURES === "1";
@@ -234,4 +236,26 @@ export async function getProgress(studentId: string): Promise<ProgressResponse> 
     return fixtureProgress();
   }
   return request<ProgressResponse>(`/students/${encodeURIComponent(studentId)}/progress`);
+}
+
+// ---- Ana, the mentor agent ----
+/** POST /chat. Every call carries its own submission_id; resend the SAME body (same id) to retry. */
+export async function postChat(body: AnaRequest): Promise<AnaResponse> {
+  if (usingFixtures) return fixtureChatPost(body);
+  return request<AnaResponse>("/chat", json(body));
+}
+
+/** GET /chat/{session_id}: history, stage and the pending actions, after a reload. */
+export async function getChat(sessionId: string): Promise<AnaSessionView> {
+  if (usingFixtures) return fixtureChatGet(sessionId);
+  return request<AnaSessionView>(`/chat/${encodeURIComponent(sessionId)}`);
+}
+
+/**
+ * POST the answer to a question Ana showed, to the endpoint named in the ui_action payload
+ * (graded by code, never by Ana). The response is discarded on purpose: correctness is not shown client-side.
+ */
+export async function postAnswer(path: string, body: MentorAnswerBody | Record<string, unknown>): Promise<void> {
+  if (usingFixtures) { await sleep(300); return; }
+  await request<unknown>(path.replace(/^\/api/, ""), json(body));
 }
