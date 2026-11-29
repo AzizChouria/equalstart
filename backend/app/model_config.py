@@ -34,11 +34,11 @@ DEFAULT_ATTEMPTS = 2
 ROLE_ATTEMPTS = {"quiz_solver": 1}
 
 # Per-session spend (EUR) above which a call is downgraded one tier (see Router.call). The spend counts every role that
-# uses the same session id. About twice the most a full live run cost (15 runs of paths A and B, 29 Nov 2026), so that a
+# uses the same session id. About twice the most a full live run cost (18 runs of paths A and B, 29 Nov 2026), so that a
 # normal run never reaches Nova Lite.
 DEFAULT_BUDGET_EUR = 0.03
 BUDGET_EUR = {
-    "ana_chat": 0.09,          # a whole Ana session, with the diagnosis and the plan: up to 0.046
+    "ana_chat": 0.13,  # a whole Ana session, with the plan and a diagnosis that needed its retry: up to 0.062
     # A mentor run, with its solver. Measured: 0.021 with redrafts and Sonnet tiebreaks, before Sonnet had to confirm
     # practice and the fresh question. Two confirmations add up to 0.016, so about 0.037. Without redrafts: 0.017.
     "readiness_mentor": 0.08,
@@ -47,8 +47,8 @@ BUDGET_EUR = {
     # A hard cap on this role's spend per session: a call whose worst case would pass it is not made.
     # Room for two large calls (about 0.024 each at worst) and one mid call. Measured: up to 0.021.
     "prescription": 0.06,
-    # The same kind of cap: two large calls (about 0.024 each at worst) and one mid call. Measured, with a retry: up to 0.029.
-    "diagnosis_summary": 0.06,
+    # The same kind of cap: two large calls (about 0.028 each at worst) and one mid call. Measured, with a retry: up to 0.037.
+    "diagnosis_summary": 0.08,
 }
 
 

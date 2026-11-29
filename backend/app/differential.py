@@ -48,7 +48,7 @@ REPLY_TASK = (
 OVERCLAIM = re.compile(r"\b(master|perfect|excellent|fully|complete(ly)?|always|maîtris|parfait|complètement|entièrement|toujours|"
                        r"beherrsch|vollständig|immer|bravo)", re.IGNORECASE)
 # Seen live: "tu maîtrises l'idée", and "tu sais écrire" or "tu définis bien" for an option that was only picked.
-MASTERY = re.compile(r"\b(maîtris|parfait|beherrsch|perfekt|perfect|master|tu sais\b(?! pas)|you know how|you can\b|du kannst\b(?! dir)|"
+MASTERY = re.compile(r"\b(maîtris|acquis|bonne compréhension|good understanding|gutes verständnis|parfait|beherrsch|perfekt|perfect|master|tu sais\b(?! pas\b)|you know how|you can\b|du kannst\b(?! dir)|"
                      r"du weißt\b(?! (es )?n)|tu as su\b|tu connais (bien )?(le|la|les|l['’])|you know the\b|du kennst d|"
                      r"tu (écris|rédiges|définis|expliques|décris)|tu as (bien )?(écrit|rédigé|défini|expliqué|décrit)\b|"
                      r"you (write|wrote|define|explain)|du (erklärst|definierst)|du (schreibst|hast geschrieben))", re.IGNORECASE)

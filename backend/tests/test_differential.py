@@ -325,16 +325,19 @@ def test_a_quoted_answer_keeps_its_multiplication_sign():
 
 def test_the_diagnosis_never_claims_mastery_from_a_picked_answer(world):
     for claim in ("Tu maîtrises l'idée d'affectation en Pascal.", "Tu sais écrire une instruction.", "Tu écris correctement l'instruction.",
-                  "Tu sais expliquer avec tes mots ce qu'est une Zuweisung.", "Tu définis bien le mot.", "Tu as su évaluer.", "Tu as décrit la deuxième ligne.",
+                  "Tu sais expliquer avec tes mots ce qu'est une Zuweisung.", "Tu définis bien le mot.", "L'idée semble acquise.", "Tu montres une bonne compréhension.", "Tu as su évaluer.", "Tu sais passer de l'idée au code.",  # "passer" starts like "pas"
+                  "Tu as décrit la deuxième ligne.",
                   "Tu connais la syntaxe Java.", "You know how to trace it.", "Du beherrschst die Idee.", "Du kannst Variablen verfolgen."):
         assert dx.MASTERY.search(claim), claim
-    for fine in ("Tu as choisi la bonne instruction.", "Tu ne sais pas encore.", "Tu connais Pascal.", "Du kannst dir den Plan ansehen."):
+    for fine in ("Tu as choisi la bonne instruction.", "Tu ne sais pas encore.", "Tu sais pas encore.", "Tu connais Pascal.", "Du kannst dir den Plan ansehen."):
         assert not dx.MASTERY.search(fine), fine
     client, model, _ = world
     sid, _ = bridge_session(client, model)
-    model.diagnoses = ["mastery", "valid"]                                           # rejected with the reason, then rewritten
+    model.diagnoses = ["mastery"]                                                    # only those sentences are replaced, without a retry
     response = play(client, sid, {"terminology": 0})
-    assert len(model.diagnosing) == 2 and "maîtrises" not in text(response) and "**Ce que j'ai écarté**" in text(response)
+    assert len(model.diagnosing) == 1 and "maîtris" not in text(response) and "tu sais" not in text(response).casefold()
+    assert "Tes réponses montrent une lacune de terminologie." in text(response)      # the code's finding
+    assert TEXT["fr"]["dx_concept_ruled_out"] in text(response) and "Point about p1.terminology." in text(response)
 
 
 def test_the_diagnosis_never_guesses_which_part_of_an_answer_was_wrong(world):
@@ -344,9 +347,10 @@ def test_the_diagnosis_never_guesses_which_part_of_an_answer_was_wrong(world):
         assert not dx.PART.search(fine), fine
     client, model, _ = world
     sid, _ = bridge_session(client, model)
-    model.diagnoses = ["guesses_part", "valid"]
+    model.diagnoses = ["guesses_part"]
     response = play(client, sid, {"terminology": 0})
-    assert len(model.diagnosing) == 2 and "ton résultat" not in text(response)
+    assert len(model.diagnosing) == 1 and "ton résultat" not in text(response).casefold()
+    assert "Cette réponse n'était pas juste. (ta réponse : « A »)" in text(response)
 
 
 @pytest.mark.parametrize("kind, expected", [("terminology", "Zuweisung"), ("notation", "symbol"), ("concept", "lesson on S"), (None, "lesson on S")])

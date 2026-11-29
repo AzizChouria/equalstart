@@ -36,8 +36,8 @@ def test_budgets_live_in_the_config():
     assert mode == {"models": {"prescription": "large"}, "max_tokens": {"prescription": 700}, "budget_eur_per_session": 0.06}
 
 
-# The most a full live run of path A or B cost, per budget (15 runs). readiness_mentor is partly an estimate. See BUDGET_EUR.
-MEASURED_MAX = {"ana_chat": 0.0459, "readiness_mentor": 0.0367, "diagnosis_summary": 0.0293, "prescription": 0.0211,
+# The most a full live run of path A or B cost, per budget (18 runs). readiness_mentor is partly an estimate. See BUDGET_EUR.
+MEASURED_MAX = {"ana_chat": 0.0623, "readiness_mentor": 0.0367, "diagnosis_summary": 0.0366, "prescription": 0.0211,
                 "course_analyzer": 0.0011}
 
 

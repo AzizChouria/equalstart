@@ -65,6 +65,7 @@ TEXT: dict[str, dict[str, str]] = {
         "said_confidence": "Confidence", "said_pdf": "PDF added for {names}", "said_skip": "Skip {name}",
         "said_answer": "Answer sent", "idk": "I don't know yet",
         # differential diagnosis and reflection
+        "answer_not_right": "This answer was not right.", "no_gap": "No gap was found in what was checked.",
         "ruled": "What I ruled out",
         "dx_concept_ruled_out": "You were right on the basic idea and in a new situation, so the idea itself does not seem to be the obstacle.",
         "dx_concept_likely": "Your answer on the basic idea was not right, so the idea itself seems to be the obstacle.",
@@ -146,6 +147,7 @@ TEXT: dict[str, dict[str, str]] = {
         "said_confidence": "Confiance", "said_pdf": "PDF ajouté pour {names}", "said_skip": "Passer {name}",
         "said_answer": "Réponse envoyée", "idk": "Je ne sais pas encore",
         # differential diagnosis and reflection
+        "answer_not_right": "Cette réponse n'était pas juste.", "no_gap": "Aucune lacune n'a été trouvée dans ce qui a été vérifié.",
         "ruled": "Ce que j'ai écarté",
         "dx_concept_ruled_out": "Tu as répondu juste sur l'idée de base et dans une nouvelle situation, donc l'idée elle-même ne semble pas être l'obstacle.",
         "dx_concept_likely": "Ta réponse sur l'idée de base n'était pas juste, donc l'idée elle-même semble être l'obstacle.",
@@ -227,6 +229,7 @@ TEXT: dict[str, dict[str, str]] = {
         "said_confidence": "Sicherheit", "said_pdf": "PDF hinzugefügt für {names}", "said_skip": "{name} überspringen",
         "said_answer": "Antwort gesendet", "idk": "Ich weiß es noch nicht",
         # differential diagnosis and reflection
+        "answer_not_right": "Diese Antwort war nicht richtig.", "no_gap": "In dem, was geprüft wurde, wurde keine Lücke gefunden.",
         "ruled": "Was ich ausgeschlossen habe",
         "dx_concept_ruled_out": "Deine Antworten zur Grundidee und in einer neuen Situation waren richtig, also scheint die Idee selbst nicht das Hindernis zu sein.",
         "dx_concept_likely": "Deine Antwort zur Grundidee war nicht richtig, also scheint die Idee selbst das Hindernis zu sein.",
@@ -275,6 +278,7 @@ TEXT: dict[str, dict[str, str]] = {
         "not_sure": "لست متأكدة بعد، فالأدلة غير كافية.",
         "idk": "لا أعرف بعد",
         # differential diagnosis and reflection
+        "answer_not_right": "هذه الإجابة لم تكن صحيحة.", "no_gap": "لم يتم العثور على أي ثغرة فيما تم اختباره.",
         "ruled": "ما استبعدته",
         "dx_concept_ruled_out": "إجابتاك عن الفكرة الأساسية وفي موقف جديد صحيحتان، لذلك لا يبدو أن الفكرة نفسها هي العائق.",
         "dx_concept_likely": "إجابتك عن الفكرة الأساسية لم تكن صحيحة، لذلك يبدو أن الفكرة نفسها هي العائق.",

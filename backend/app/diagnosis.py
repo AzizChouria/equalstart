@@ -21,7 +21,7 @@ from .prescription import model_name, spent, worst_case_eur
 log = logging.getLogger(__name__)
 
 ROLE = "diagnosis_summary"
-MAX_TOKENS = 1500
+MAX_TOKENS = 2000  # a diagnosis uses about 900; at 1500 a long one was cut off (seen live)
 TIMEOUT_S = float(os.getenv("DIAGNOSIS_TIMEOUT_S", "20"))  # per call
 
 Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=400)]
@@ -102,6 +102,22 @@ def answers_by_ref(facts: dict) -> dict[str, tuple[dict, dict]]:
     return {answer["ref"]: (answer, p) for p in facts["prerequisites"] for answer in p["answers"]}
 
 
+def reword(result: Diagnosis, facts: dict) -> None:
+    """Replace only the sentences that claim more than a picked answer shows, with fixed text about the graded result.
+    Rejecting everything for one phrase cost a second Sonnet call, and once its answer too (seen live)."""
+    language, gap = facts["explanation_language"], facts["graded_gap"]
+    result.what_you_showed = [p for p in result.what_you_showed if not MASTERY.search(p.text)]
+    for point in result.what_is_missing:
+        if MASTERY.search(point.text) or PART.search(point.text):
+            point.text = say(language, "answer_not_right")
+    for entry in result.ruled_out:
+        if MASTERY.search(entry.text):
+            entry.text = say(language, f"dx_{entry.hypothesis.partition(':')[2]}_ruled_out")
+    if MASTERY.search(result.diagnosis):
+        result.diagnosis = (say(language, "not_sure") if gap == "not_sure" else say(language, "no_gap") if gap == "none"
+                            else say(language, "points_to", gap=say(language, f"gap_{gap}")))
+
+
 def check_refs(result: Diagnosis, facts: dict) -> None:
     """A point that rests on a made-up source makes the output unusable. The list of sources is worked out in code."""
     graded = set(answers_by_ref(facts))
@@ -119,11 +135,7 @@ def check_refs(result: Diagnosis, facts: dict) -> None:
         raise ValueError(f"These explanations are missing from ruled_out or remaining: {missing}.")
     if len(result.ruled_out) != len(listed["ruled_out"]):
         raise ValueError("List each ruled-out explanation only once.")
-    texts = [result.diagnosis, *(p.text for p in (*result.what_you_showed, *result.what_is_missing, *result.ruled_out))]
-    if claim := next((found.group(0) for text in texts if (found := MASTERY.search(text))), None):
-        raise ValueError(f'"{claim}" claims more than one picked answer shows. Say what the student chose or found.')
-    if guess := next((found.group(0) for p in result.what_is_missing if (found := PART.search(p.text))), None):
-        raise ValueError(f'"{guess}" says which part was wrong, and you cannot know that. Say that the whole answer was not right.')
+    reword(result, facts)
     cited = [p.ref for p in (*result.what_you_showed, *result.what_is_missing, *result.ruled_out)]
     if unknown := sorted(set(cited) - graded - readings):
         raise ValueError(f"These refs do not exist: {unknown}. Use refs from `answers`: {sorted(graded)}.")
