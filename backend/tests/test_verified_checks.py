@@ -84,7 +84,7 @@ def test_a_fresh_session_reuses_the_verified_check_without_any_model_call(mentor
     answer = {"question_id": "foundation", "choice": 0, "assessment_source": "ai", "assessment_id": one["assessment_id"]}
     mentor.client.post(f"/api/mentor/{first['id']}/answer", json=answer).raise_for_status()
     two = mentor.check(second).raise_for_status().json()
-    assert (len(mentor.drafts), mentor.solved) == (1, 1)
+    assert (len(mentor.drafts), mentor.solved) == (1, 2)      # Haiku, then Sonnet's confirmation, once
     assert two["question"] == one["question"] and set(two["question"]) == {"id", "prompt", "choices", "language"}
     # The run's own copy: the same questions and keys, but another id and none of the first student's answers.
     a, b = mentor.stored(first), mentor.stored(second)
@@ -111,7 +111,7 @@ def test_the_stored_check_survives_a_restart_and_the_order_chosen_in_one_session
 def test_a_check_is_only_reused_for_the_same_key(mentor, other):
     mentor.check(mentor.plan()).raise_for_status()
     other(mentor).raise_for_status()
-    assert len(mentor.drafts) == mentor.solved == 2 and len(saved_rows(mentor)) == 2
+    assert len(mentor.drafts) == 2 and mentor.solved == 4 and len(saved_rows(mentor)) == 2
 
 
 def test_a_check_from_a_pdf_is_neither_stored_nor_replaced_by_a_stored_one(mentor):
@@ -147,7 +147,7 @@ def test_prewarm_builds_once_and_a_fresh_session_gets_exactly_that_check(mentor)
     run = mentor.plan()
     mentor.check(run).raise_for_status()
     assert mentor.stored(run)["items"] == json.loads(payload)["items"]
-    assert (len(mentor.drafts), mentor.solved) == (1, 1)
+    assert (len(mentor.drafts), mentor.solved) == (1, 2)
 
 
 def test_prewarm_refresh_replaces_the_check_and_keeps_the_old_one_if_the_new_one_fails(mentor):
