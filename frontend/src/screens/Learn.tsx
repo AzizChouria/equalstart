@@ -222,7 +222,7 @@ export function Learn({ module: mod, concept, onPriorities, onProgress, onNewRun
     <section aria-labelledby={`${uid}-h`}>
       <h1 id={`${uid}-h`} className={`${h1} break-words`}>Learn: {name}</h1>
       {german && <p className="text-muted" lang="de">{german}</p>}
-      <p className="mt-3 max-w-3xl rounded-lg border border-line bg-primary-soft px-4 py-3 font-semibold">{stage[mod.phase]}</p>
+      <p className="mt-3 max-w-3xl rounded-lg border border-line bg-primary-soft px-4 py-3 font-semibold" role="status">{stage[mod.phase]}</p>
       {!complete && <button type="button" onClick={onProgress} disabled={pending || reflecting || reassessing} className={`mt-3 ${btnSecondary}`}>View progress so far</button>}
       {usingFixtures && (
         <p className="mt-3 max-w-3xl rounded-lg border-2 border-warn-line bg-warn-bg px-3 py-2 text-sm font-semibold text-warn-fg" role="note">
@@ -245,14 +245,12 @@ export function Learn({ module: mod, concept, onPriorities, onProgress, onNewRun
       </ol>
 
       <div className="mt-6 grid max-w-3xl gap-4">
-        <div className={panel}>
-          <h2 className={`${h2} !text-lg`}>The idea</h2>
-          <div className="mt-2"><Markdown text={mod.explanation_md} /></div>
-        </div>
-        <div className={panel}>
-          <h2 className={`${h2} !text-lg`}>A worked example</h2>
+        <details className={panel} key={practiceDone ? "review" : "lesson"} open={!practiceDone}>
+          <summary className="cursor-pointer font-bold">Explanation and worked example</summary>
+          <div className="mt-3"><Markdown text={mod.explanation_md} /></div>
+          <h2 className={`mt-4 ${h2} !text-lg`}>Worked example</h2>
           <div className="mt-2"><Markdown text={mod.example_md} /></div>
-        </div>
+        </details>
 
         {/* 1 · Practice */}
         <Practice {...(!practiceDone ? { onSubmit: submitPractice, noValidate: true } : {})} className={panel}>
@@ -264,7 +262,7 @@ export function Learn({ module: mod, concept, onPriorities, onProgress, onNewRun
                 <AnswerInput question={q} value={answer} onChange={(v) => { setAnswer(v); setFieldError(null); }} disabled={pending} error={fieldError} inputRef={practiceInput} />
               </div>
               <div className="mt-4">
-                <label htmlFor={`${uid}-why`} className="font-semibold">How did you get there? <span className="font-normal text-muted">(optional)</span></label>
+                <label htmlFor={`${uid}-why`} className="font-semibold">How did you work it out? <span className="font-normal text-muted">(optional)</span></label>
                 <textarea id={`${uid}-why`} name="reasoning" autoComplete="off" rows={2} value={reasoning} disabled={pending}
                   onChange={(e) => setReasoning(e.target.value)} className={`mt-1 ${field}`} />
               </div>

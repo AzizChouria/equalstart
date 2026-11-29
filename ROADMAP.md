@@ -13,6 +13,8 @@ Every new plan and readiness check uses AI generation. Learners can start any pr
 Mentor uploads can search up to 1,000 pages of selectable text automatically. The target and prerequisite guide multilingual search terms. Analysis receives only selected passages, with citations to original PDF pages.
 New plans prepare search terms before upload, making long-PDF analysis a single model call in the normal path. Planning, analysis and readiness checks use the shared model configuration.
 
+Draft generation specifies every required question stage and accepts a wider range of explanation lengths. An independent quiz solver checks answer keys before a new assessment is saved. Shared frontend types mirror the Ana branch. Uploads show their limits and optional status, graphs explain their states, and the learning module keeps the current step visible while lesson material remains available for review.
+
 ### Next delivery sequence
 
 ### Implementation checkpoint — approved API, first backend slice

@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 from app import db
 from app.llm import LLMUnavailable, Router
 from app.main import create_app
-from app.schemas import MentorBridgeDraft, MentorCheckDraft, MentorPlan
+from app.schemas import MentorBridgeDraft, MentorCheckDraft, MentorPlan, QuizSolutions
 from test_students import seed_course
 
 
@@ -22,8 +22,18 @@ def test_retention_transfer_and_fresh_check(tmp_path, monkeypatch, target, found
     database = str(tmp_path / "mentor.db")
     client = TestClient(create_app(database))
     names = ["Problem solving", subject, "Discrete mathematics"]
+    keys = {"foundation": 1 if probes else 0, "transfer": 2, "practice": 0, "reassessment": 1}
+    if probes:
+        keys.update(notation=2, terminology=0)
 
-    def provide(self, role, messages, mode, result_type, session_id, *, validate):
+    def provide(self, role, messages, mode, result_type, session_id, *, validate=None, schema=None):
+        if result_type is QuizSolutions:
+            assert role == "quiz_solver"
+            assert {question["id"] for question in messages["questions"]} == keys.keys()
+            assert all(set(question) == {"id", "prompt", "choices"} for question in messages["questions"])
+            result = result_type(solutions=[{"id": stage, "choice": key} for stage, key in keys.items()])
+            validate(result)
+            return result
         assert role == "readiness_mentor" and messages["target"] == target
         if result_type is MentorPlan:
             result = result_type(prerequisites=[{"subject": name, "reason": "A provider-supplied prerequisite reason.",
@@ -31,13 +41,12 @@ def test_retention_transfer_and_fresh_check(tmp_path, monkeypatch, target, found
                                                for name in names])
         else:
             assert result_type is (MentorBridgeDraft if probes else MentorCheckDraft)
+            assert set(schema["properties"]["foundation"]["required"]) == {"prompt", "choices", "answer"}
+            assert "$defs" not in schema
             assert messages["concepts"] == {} and messages["prerequisite"] == subject
             assert "assume no course attendance" in messages["task"]
-            keys = {"foundation": 1 if probes else 0, "transfer": 2, "practice": 0, "reassessment": 1}
-            if probes:
-                keys.update(notation=2, terminology=0)
             result = result_type(source_concept_id="no_material", topic=subject,
-                                 target_connection="This skill is used in an early example in the target course.",
+                                 target_connection="For model scores.",
                                  lesson="Start with a simple example and work through it in small steps.",
                                  **{stage: {"prompt": f"A new question generated for {target}: {stage}?",
                                             "choices": ["One", "Two", "Three"], "answer": key}
@@ -112,10 +121,18 @@ def test_generated_plan_checks_material_and_preserves_verified_excerpt(tmp_path,
     client = TestClient(create_app(database))
     seed_course(database)
     calls = []
+    solver_choice = 1
 
-    def provide(self, role, messages, mode, result_type, session_id, *, validate):
-        assert role == "readiness_mentor"
+    def provide(self, role, messages, mode, result_type, session_id, *, validate=None, schema=None):
         calls.append(result_type)
+        if result_type is QuizSolutions:
+            result = result_type(solutions=[{"id": q["id"], "choice": solver_choice} for q in messages["questions"]])
+            try:
+                validate(result)
+            except ValueError as exc:
+                raise LLMUnavailable() from exc
+            return result
+        assert role == "readiness_mentor"
         if result_type is MentorCheckDraft:
             assert messages["concepts"]["updates"]["excerpt"] == "Zuweisung"
             assert "same skill" in messages["task"]
@@ -133,6 +150,8 @@ def test_generated_plan_checks_material_and_preserves_verified_excerpt(tmp_path,
                                         "search_terms": ["variables", "tracing"],
                                         "syllabus_concept_id": "updates" if name == "Programming" else None}
                                        for name in ("Programming", "Functions", "Control flow")]}
+        if result_type is MentorCheckDraft:
+            draft = {"source_concept_id": "updates", "foundation": {**draft, "lesson_placeholder": ""}}
         result = result_type.model_validate(draft)
         validate(result)
         return result
@@ -147,7 +166,7 @@ def test_generated_plan_checks_material_and_preserves_verified_excerpt(tmp_path,
     ready = client.post(url + "/check", json={"prerequisite_index": 0}).raise_for_status().json()
     assert ready["assessment_source"] == "ai" and ready["assessment_evidence"] is None
     assert client.post(url + "/check", json={"prerequisite_index": 0}).json() == ready
-    assert len(calls) == 2
+    assert calls == [MentorPlan, MentorCheckDraft, QuizSolutions]
     for stage in ("foundation", "transfer"):
         result = client.post(url + "/answer", json={"question_id": stage, "choice": 1,
                                                    "assessment_source": "ai"}).raise_for_status().json()
@@ -167,6 +186,12 @@ def test_generated_plan_checks_material_and_preserves_verified_excerpt(tmp_path,
     assert reopened["evidence"] == result["evidence"]
     resumed = TestClient(create_app(database)).post(url + "/select", json={"prerequisite_index": 1}).raise_for_status().json()
     assert resumed["question"]["id"] == "transfer"
+
+    before = client.post(url + "/material", json={"prerequisite_index": 2, "course_id": "demo"}).raise_for_status().json()
+    solver_choice = None
+    rejected = client.post(url + "/check", json={"prerequisite_index": 2})
+    assert rejected.status_code == 503 and rejected.json()["error"] == "mentor_unavailable"
+    assert client.get(url).json() == before
 
     def unavailable(*args, **kwargs):
         raise LLMUnavailable()

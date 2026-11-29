@@ -40,7 +40,10 @@ Scalar = Union[str, float, int]
 AnswerValue = Union[Scalar, list[Scalar], list[list[Scalar]]]
 
 MaxMood = Literal["confused", "wavering", "convinced"]
-AgentRole = Literal["reader", "diagnostician", "max", "examiner", "guard", "brief", "course_analyzer", "readiness_mentor"]
+AgentRole = Literal[
+    "reader", "diagnostician", "max", "examiner", "guard", "brief", "course_analyzer",
+    "readiness_mentor", "ana_chat", "quiz_solver", "prescription", "diagnosis_summary",
+]
 
 # ---------------------------------------------------------------------------
 # Content pack (static, loaded from packs/*.json)
@@ -361,7 +364,7 @@ class ErrorResponse(BaseModel):
 """Course-first API, kept separate from the frozen legacy pack/Max contract."""
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 
 
@@ -428,19 +431,39 @@ class MentorQuestionDraft(CourseModel):
 
 
 class MentorCheckDraft(CourseModel):
+    model_config = ConfigDict(extra="ignore")
+
     source_concept_id: str
     topic: str = Field(min_length=2, max_length=120)
-    target_connection: Annotated[str, StringConstraints(strip_whitespace=True, min_length=20, max_length=300)]
-    lesson: str = Field(min_length=25, max_length=700)
+    target_connection: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
+    lesson: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1200)]
     foundation: MentorQuestionDraft
     transfer: MentorQuestionDraft
     practice: MentorQuestionDraft
     reassessment: MentorQuestionDraft
 
+    @model_validator(mode="before")
+    @classmethod
+    def unwrap_complete_draft(cls, value):
+        # Some Bedrock responses put the whole tool payload under the first stage.
+        nested = value.get("foundation") if isinstance(value, dict) else None
+        if isinstance(nested, dict) and {"source_concept_id", "foundation"} <= nested.keys():
+            return nested
+        return value
+
 
 class MentorBridgeDraft(MentorCheckDraft):
     notation: MentorQuestionDraft
     terminology: MentorQuestionDraft
+
+
+class QuizSolution(CourseModel):
+    id: MentorStage
+    choice: Annotated[int, Field(strict=True, ge=0, le=2)] | None
+
+
+class QuizSolutions(CourseModel):
+    solutions: list[QuizSolution] = Field(min_length=4, max_length=6)
 
 
 class MentorProgress(CourseModel):

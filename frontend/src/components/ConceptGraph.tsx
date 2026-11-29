@@ -11,6 +11,11 @@ const NODE_W = 210;
 const NODE_H = 78;
 const GAP_X = 90;
 const GAP_Y = 36;
+const legend: Record<ConceptStateName, string> = {
+  not_assessed: "No result for this skill yet",
+  demonstrated: "Shown in the questions answered",
+  needs_practice: "Review or practise this skill",
+};
 
 type ConceptNodeData = { label: string; sub: string; state: ConceptStateName; milestone?: string };
 
@@ -97,6 +102,15 @@ export function ConceptGraph({ concepts, edges, states = {}, milestones }: Props
   }, [concepts, edges, milestones, states]);
 
   return (
+    <>
+    <ul aria-label="Graph legend" className="mb-3 flex flex-wrap gap-2">
+      {(Object.keys(legend) as ConceptStateName[]).map((state) => (
+        <li key={state} className={`rounded-lg border px-3 py-2 text-sm ${STATE_CLASS[state]}`}>
+          <span className="flex items-center gap-1.5 font-semibold"><Icon name={STATE_ICON[state]} size={16} />{STATE_LABEL[state]}</span>
+          <span>{legend[state]}</span>
+        </li>
+      ))}
+    </ul>
     <div
       role="img"
       aria-label={`Dependency graph of ${concepts.length} concepts. Arrows point from a prerequisite to the concept that builds on it.`}
@@ -122,5 +136,6 @@ export function ConceptGraph({ concepts, edges, states = {}, milestones }: Props
         <Controls showInteractive={false} position="top-right" />
       </ReactFlow>
     </div>
+    </>
   );
 }
