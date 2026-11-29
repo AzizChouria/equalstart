@@ -1,87 +1,138 @@
 # EqualStart AI — Live Demo Script & 3-Minute Pitch
 
+Checked against `main` on 29 Nov 2026 (live runs with the stored check, and the recordings in `frontend/src/api/fixtures/`).
+
 This guide contains:
-1. **Exact clicks, answers, and Ana responses** for **Path A** (Terminology gap: French + Pascal → German Java, passing the first dose's fresh question) and **Path B** (Concept gap: variable-update trace wrong, showing `"Self-rating differs"` and an honest fail on the fresh question).
-2. **Classic course-PDF diagnostic & learning module walkthrough** (using the 6-slide TUM *Informatik 1* excerpt, `demo/java_course_excerpt.pdf`).
-3. **Fallback procedures** (`VITE_FIXTURES=1` with `?fixture=a` / `?fixture=b`, plus live cached PDF recovery).
-4. **Timed 3-minute pitch script** (20 s problem · 30 s Ana · 90 s live demo · 30 s how it works · 10 s close).
+1. **Live demo, Paths A and B**: exact clicks and answers for the stored (prewarmed) Programming fundamentals check.
+2. **Recorded fallback**: every click of the two recordings (`?fixture=a` / `?fixture=b`), generated from the recording files.
+3. **Classic course-PDF flow** (the 6-slide TUM *Informatik 1* excerpt, `demo/java_course_excerpt.pdf`).
+4. **Pitch setup and fallbacks**, and a **timed 3-minute pitch**.
+
+**Two different sets of questions.** The live demo uses the check stored by `backend/scripts/prewarm.py` (section 1). The recordings use older, different questions (section 2). Never mix their answers: a recording replays its saved turns in order **whatever you click**.
 
 ---
 
-## 1. Ana Chat Demo — Intake Steps (Shared by Path A & Path B)
+## 0. Before you start
 
-Open `http://localhost:5173/` (default root opens **Ana — your study mentor** with the chat on the left and the **Student file** board on the right).
+- Live: `http://localhost:5173/` must show **no "Demo fixtures" badge**. `curl localhost:8000/api/health` shows `bedrock`.
+- Stored check: from `backend/`, `uv run python scripts/prewarm.py` prints "Already stored". (It prints the answers: close the output before anyone sees the screen.)
+- Work on a fresh browser profile, 1366×768.
 
-| Step | Stage | Exact User Click / Input | What Ana Says | What Updates on the Right-Hand "Student file" Board |
+## 1. Live demo (stored check)
+
+### Intake (Paths A and B)
+
+| Step | You click | Ana |
+|---|---|---|
+| 1 | Type **`Java`**, **Find my prerequisites** | Three or four prerequisites, all *Not assessed*. Their names vary from run to run. |
+| 2 | **`Looks right`** | Asks which programming languages you know. |
+| 3 | **`Pascal`** | Asks which languages you speak. |
+| 4 | **`Français`** | Says she added a bridge from Pascal to Java. **Programming fundamentals** is first. Asks which language to explain in. |
+| 5 | **`Français`** | Switches to French and *tu*, shows the 1–5 rating card. |
+| 6 | Ratings, then **Enregistrer mes notes**:<br/>**Path A:** Programming fundamentals **1**, the others **4**.<br/>**Path B:** Programming fundamentals **4**, the others **5**. | Asks for course PDFs (optional). |
+| 7 | **`Tout passer`** | The first question appears **at once** (about 0.1 s): it is the stored check. Attaching a PDF to Programming fundamentals turns reuse off. |
+
+### The stored check: Programming fundamentals
+
+Ana may change the order of the questions after each answer, so **answer by type, not by position.** Her notes only say what she is testing; neither she nor the notes say whether an answer was right.
+
+| Type | Question | Choices (the right one is marked ✔) |
+|---|---|---|
+| `foundation` (fr) | En Pascal, on écrit `total := 4;` puis `total := total + 3;`. Quelle est la valeur de total à la fin ? | 4 · **7 ✔** · 3 |
+| `notation` (fr) | En Java, quelle ligne affecte la valeur 9 à la variable nombre ? | `nombre == 9;` · `nombre := 9;` · **`nombre = 9;` ✔** |
+| `terminology` (de) | Was bedeutet das deutsche Wort „Zuweisung“ in der Programmierung? | **Das Speichern eines Wertes in einer Variablen, typischerweise mit dem Operator =. ✔** · Der Vergleich zweier Werte, der true oder false liefert. · Das Deklarieren einer Methode mit einem Rückgabetyp. |
+| `transfer` (de) | `int punkte = 3; punkte = punkte * 2; punkte = punkte + 1;` Welche Aussage über den Wert von punkte ist korrekt? | punkte hat den Wert 9, weil = wie ein Vergleich wirkt. · **punkte hat den Wert 7. ✔** · punkte hat den Wert 6, weil die letzte Zeile nicht ausgeführt wird. |
+| `practice` (fr), after the lesson | `int a = 2; int b = a; a = a + 5;` Quelle est la valeur de b à la fin ? | **2 ✔** · 7 · 5 |
+| `reassessment` (de), the fresh question | `int zaehler = 1; for (int i = 0; i < 3; i++) { zaehler = zaehler + zaehler; }` Welchen Wert hat zaehler nach der Schleife? | 4 · **8 ✔** · 6 |
+
+Ana says once, before the first German question, that it is in German on purpose. After each answer she says only *"Réponse enregistrée"*. After the four graded questions she asks one open question (*"explique avec tes propres mots"*): answer it once and skip it once (**Passer cette question**). It is read by a model and **never graded**.
+
+The second prerequisite's check is **built and verified live** (5–11 s: say so instead of clicking again). Its questions differ every time. On its first question click **Je ne sais pas encore** (recorded as "not sure", never as a gap); answer the rest by working them out.
+
+### Path A (terminology gap)
+
+| Type | Click |
+|---|---|
+| `foundation` | **7** (right) |
+| `notation` | **`nombre = 9;`** (right) |
+| `terminology` | **Der Vergleich zweier Werte, der true oder false liefert.** (**wrong**) |
+| `transfer` | **punkte hat den Wert 7.** (right) |
+
+Then: **diagnosis = terminology**, *3 réponses justes sur 4* for Programming fundamentals. The differential card shows concept and notation as ruled out and the German term as the likely cause. Open the node (click, or **Enter**) to see each question, your answer and the result.
+**Voir mon plan** → "Plan écrit par Sonnet" with the term bridge **Zuweisung ↔ affectation** (if the plan has one). **Commencer l'étape 1** → lesson + practice: click **2** (right). Ana asks what surprised you (not graded): type one sentence. The fresh question appears without the lesson: click **8** (right). The node turns **Demonstrated** ("acquis", *avant : lacune de terminologie*) and the *Étape franchie* card appears once.
+
+### Path B (concept gap)
+
+| Type | Click |
+|---|---|
+| `foundation` | **4** or **3** (**wrong**) |
+| `notation` | **`nombre = 9;`** (right) |
+| `terminology` | **Das Speichern eines Wertes in einer Variablen, …** (right) |
+| `transfer` | **punkte hat den Wert 9, weil = wie ein Vergleich wirkt.** (**wrong**) |
+
+Then: **diagnosis = concept**, *2 réponses justes sur 4*, and *Self-rating differs* (you rated yourself 4). **Voir mon plan** → **Commencer l'étape 1** → practice: click **2** (right) → reflection sentence → fresh question: click **4** or **6** (**wrong**). The node **stays at "À travailler"**, Ana says it still needs practice, and there is no celebration. Work out the fresh question by hand: the answer marked wrong really is wrong (the right one is 8).
+
+**Measured on `main`:** the first question 0.1 s after "Tout passer"; about 36 s from the first message to the diagnosis in a scripted run; a complete live run costs €0.039–0.056 (`llm_calls`).
+
+---
+
+## 2. Recorded fallback (`?fixture=a` / `?fixture=b`)
+
+The badge **Demo fixtures** and the note *"Démo — une conversation enregistrée, pas une conversation en direct."* stay on screen. Say it is a recording. The saved turns play **in order, whatever you click**; click exactly what is in the table. These questions are not the stored live check.
+
+### Path A (`?fixture=a`): terminology gap, fresh question right
+
+| # | Question | Prompt | You click / type | Recorded result |
 |---|---|---|---|---|
-| **1** | `intake_goal` | Click **`Java`** (or type `Java` and submit on the goal screen) | *"Here are the prerequisites that usually help before Java: **Programming fundamentals**, **Discrete mathematics**, and **Computer architecture** [or **Computer literacy**]. Does this look right to you?"* | **Goal: Java** appears. **What to know first** renders 3 prerequisite cards, all labeled `Not assessed`. |
-| **2** | `show_prerequisites` | Click chip **`Looks right`** | *"Thanks for telling me you want to learn Java. Which programming languages do you already know?"* | Unchanged. |
-| **3** | `intake_background` (`prior_languages`) | Click chip **`Pascal`** | *"Thanks! Next, I'd like to know which spoken languages you use. Which languages do you speak?"* | Unchanged. |
-| **4** | `intake_background` (`spoken_languages`) | Click chip **`Français`** | *"I've added a bridge from Pascal to Java to your plan, since you already know Pascal. Which language would you like me to explain things in?"* | `maybe_bridge()` fires in `ana.py`: rebuilds the mentor plan with `background="fr_pascal"`, placing **Programming fundamentals** first with variable-tracing rationale. |
-| **5** | `intake_background` (`explanation_language`) | Click chip **`Français`** | *(Switches to French using `tu`):* *"Dans quelle mesure te sens-tu à l'aise avec chacun de ces prérequis, de 1 (pas du tout) à 5 (très à l'aise) ? Choisis un chiffre par ligne, puis enregistre."* | Unchanged; chat shows the single multi-row 1–5 rating card. |
-| **6** | `intake_background` (`confidence_all`) | **Path A:** Rate **Programming fundamentals = `1`**, others = **`4`**.<br/>**Path B:** Rate **Programming fundamentals = `4`**, others = **`5`** (triggers `"Self-rating differs"`!).<br/>Click **`Save my ratings`** | *"As-tu des supports de cours (PDF) pour l'un de ces prérequis... Tu peux en ajouter un par prérequis, ou n'en envoyer aucun : c'est facultatif."* | Confidence ratings are stored; chat shows the **Course PDFs (optional)** card + **`Skip all`** chip. |
-| **7** | `request_material` | Click chip **`Skip all`** *(or attach `demo/java_course_excerpt.pdf` to **Programming fundamentals** and click **`Continue with 1 PDF`**)* | *"Voici la question 1 sur **Programming fundamentals**. Prends ton temps."* | Ana queues `CHECKS_PER_SESSION = 2` checks (starting with **Programming fundamentals**) and displays Question 1 in the chat. (`practice` and `reassessment` are held back for `first_dose`.) |
+| 1 | — | — | **Java** | |
+| 2 | — | — | **Looks right** | |
+| 3 | — | — | **Pascal** | |
+| 4 | — | — | **Français** | |
+| 5 | — | — | **Français** | |
+| 6 | — | — | **Confiance: Programming fundamentals 1/5, Discrete mathematics 4/5, Computer architecture basics 4/5** | |
+| 7 | — | — | **PDF ajouté pour Programming fundamentals** | |
+| 8 | `foundation` (fr) | En Pascal, après l'instruction suivante, quelle est la valeur de score ? score := 4; score := score + 3; | **7** | right |
+| 9 | `notation` (fr) | En Java, quelle instruction range la valeur 9 dans la variable entière nb ? | **int nb = 9;** | right |
+| 10 | `terminology` (de) | Was bedeutet der deutsche Begriff „Zuweisung“ in der Programmierung? | **Die Wiederholung eines Blocks, solange eine Bedingung gilt** | **wrong** |
+| 11 | `transfer` (de) | Ein Java-Programm führt folgende Zeilen aus: int punkte = 10; punkte = punkte - 4; punkte = punkte * 2; Welcher Wert hat punkte danach, und welche Aussage zum Gebrauch von = ist richtig? | **punkte hat den Wert 12; jede Zeile speichert einen neuen Wert, da = eine Zuweisung ist.** | right |
+| 12 | — | — | **On calcule d'abord la partie à droite avec l'ancienne valeur, puis on range le résultat dans la même variable.** | |
+| 13 | `foundation` (fr) | Soit p = vrai et q = faux. Quelle est la valeur de l'expression logique p && q, en considérant que && signifie ET (les deux doivent être vraies) ? | **Je ne sais pas encore** | “I don't know yet” (never a gap) |
+| 14 | `transfer` (fr) | Un programme Java doit accorder une remise si (age >= 65 \|\| etudiant == true) et que le client n'a pas déjà une carte fidélité (carte == false). Soit un client avec age = 70, etudiant = false et carte = false. Reçoit-il la remise ? Répondez par oui ou non, en appliquant l'expression (age >= 65 \|\| etudiant) && !carte. | **oui** | right |
+| 15 | — | — | **Je crois qu'il faut regarder les deux parties, mais je ne suis pas sûr.** | |
+| 16 | — | — | **Voir mon plan** | |
+| 17 | — | — | **Commencer l'étape 1** | |
+| 18 | `practice` (fr) | En Java, une variable total vaut 5 au départ. Après l'instruction total = total + 6; quelle est sa valeur, et que fait le symbole « = » ici ? | **total vaut 11 ; le « = » affecte à total le résultat de total + 6.** | right |
+| 19 | — | — | **Que Zuweisung soit juste le mot allemand pour affectation, et qu'en Java on écrive = au lieu de :=.** | |
+| 20 | `reassessment` (de) | Ein Java-Programm enthält: int a = 7; int b = a + 2; a = b - 5; Welcher Wert hat a am Ende, und warum ist die letzte Zeile keine Gleichheitsprüfung? | **a hat den Wert 4; die letzte Zeile ist eine Zuweisung, weil = einen Wert in a speichert, während == prüfen würde.** | right |
 
----
+Rows 12, 15 and 19 are open answers or reflections (not graded). Result: terminology gap, *3 of 4 right*; the fresh question is right → **Demonstrated**, *was: terminology*, celebration once.
 
-## 2. Path A — Terminology Gap (`gap_type: "terminology"`) + Passing the First Dose
+### Path B (`?fixture=b`): concept gap, fresh question wrong
 
-**Scenario:** The student learned Pascal in French and is starting a German Java course. They understand variable assignment (`:=` in Pascal, `=` in Java) and can trace code accurately, but do not recognize the German technical term **Zuweisung**.
+| # | Question | Prompt | You click / type | Recorded result |
+|---|---|---|---|---|
+| 1 | — | — | **Java** | |
+| 2 | — | — | **Looks right** | |
+| 3 | — | — | **Pascal** | |
+| 4 | — | — | **Français** | |
+| 5 | — | — | **Français** | |
+| 6 | — | — | **Confiance: Programming fundamentals 4/5, Discrete mathematics 5/5, Computer systems basics 5/5** | |
+| 7 | — | — | **Tout passer** | |
+| 8 | `foundation` (fr) | En Pascal, après l'instruction note := 4; quelle est la valeur de note ? (Exemple de départ, sans instruction précédente.) | **note** | **wrong** |
+| 9 | `notation` (fr) | En Java, quelle instruction correspond à l'affectation de la valeur 6 à la variable cpt ? | **cpt = 6;** | right |
+| 10 | `transfer` (de) | Ein Java-Programm enthält: int punkte = 10; punkte = punkte + 5; Welchen Wert hat punkte danach? Gib nur die Zahl an. | **10** | **wrong** |
+| 11 | `terminology` (de) | Was bedeutet das deutsche Wort „Zuweisung“ in der Programmierung? | **Das Speichern eines Wertes in einer Variable** | right |
+| 12 | — | — | **Les lignes comparent la variable avec un nombre, donc la variable garde toujours sa première valeur.** | |
+| 13 | `foundation` (fr) | Soit p = vrai et q = faux. Dans un programme Java, la condition p && !q est-elle vraie ou fausse ? (On rappelle : && signifie ET, ! signifie NON, et une condition est vraie ou fausse.) | **Je ne sais pas encore** | “I don't know yet” (never a gap) |
+| 14 | `transfer` (fr) | Un programme Java accorde une réduction si (estMembre \|\| aAchateDepuis30Jours) && !estDejaRemise est vraie. Un client a estMembre = faux, aAchateDepuis30Jours = vrai et estDejaRemise = faux. La réduction est-elle accordée ? (Répondre uniquement par « oui » ou « non ».) | **Oui** | right |
+| 15 | — | — | **Je crois qu'il faut regarder les deux parties, mais je ne suis pas sûr.** | |
+| 16 | — | — | **Voir mon plan** | |
+| 17 | — | — | **Commencer l'étape 1** | |
+| 18 | `practice` (fr) | Java-Code: int a = 2; int b = 7; a = b; b = a + 1; Welchen Wert hat b danach? Nur die Zahl angeben. | **8** | right |
+| 19 | — | — | **Que la variable garde la nouvelle valeur après chaque ligne, je pensais que c'était une comparaison.** | |
+| 20 | `reassessment` (de) | Ein Java-Programm startet mit int rest = 9; und führt danach rest = rest - 4; aus. Welche Aussage ist korrekt? Keine Rundung nötig, Ganzzahlen. | **rest speichert weiterhin 9, weil Zuweisungen Variablen nicht verändern.** | **wrong** |
 
-*(Note: On live AI runs, exact variable names and numbers are generated fresh and verified by `quiz_solver`; below are the exact questions and choices from the recorded real run in `frontend/src/api/fixtures/chat_path_a.json`.)*
-
-### Check 1: `Programming fundamentals` (4 Diagnostic Questions from the `fr_pascal` Bridge)
-
-| Question ID & Language | Goal for Path A | Recorded Question (`chat_path_a.json`) & Exact Choice to Click | What Ana Says Next |
-|---|---|---|---|
-| **Q1 · `foundation`** (French, Pascal trace) | **Answer RIGHT** (proves concept in Pascal) | *"En Pascal, on exécute : `total := 6;` puis `total := total + 4;` Quelle est la valeur de total à la fin ?"* → Click **`10`** | *"Réponse enregistrée. Voici la question 2 sur **Programming fundamentals**. Elle porte sur la formulation et la notation, pas sur tes capacités."* |
-| **Q2 · `notation`** (French, Java `=` syntax) | **Answer RIGHT** (proves Java `=` vs `==` notation) | *"En Java, quelle instruction range la valeur 9 dans la variable note, équivalente à Pascal `note := 9` ?"* → Click **`note = 9;`** | *"Réponse enregistrée. Voici la question 3 sur **Programming fundamentals**. Elle porte sur le vocabulaire et la notation, et non sur tes capacités."* |
-| **Q3 · `terminology`** (French, German term **Zuweisung**) | **Answer WRONG** (misses German word **Zuweisung**) | *"En allemand, comment désigne-t-on l'opération qui range une valeur dans une variable (par exemple `x = 5` en Java) ?"* → Click **`Vergleich`** *(wrong; `Zuweisung` is right)* | *"Réponse enregistrée. Voici la question 4 sur **Programming fundamentals**. Prends ton temps."* |
-| **Q4 · `transfer`** (German, Java code trace) | **Answer RIGHT** (traces Java updates accurately) | *"Ein Java-Programm führt aus: `int punkte = 12; punkte = punkte * 2; punkte = punkte - 5;` Welcher Wert hat punkte danach..."* → Click **`punkte hat den Wert 19; die zweite Zeile ersetzt den alten Wert durch das Doppelte, das dann für die Bonusregel genutzt wird.`** | *"Réponse enregistrée. Voici la question 1 sur **Object-oriented programming**. Prends ton temps."* |
-
-### Check 2: Second Prerequisite (2 Diagnostic Questions in `chat_path_a.json`)
-
-1. **Q1 (`foundation`, `Car a = new Car(); Car b = new Car(); a.speed = 50; What is b.speed?`):** Click **`I don't know yet`** (*"Je ne sais pas encore"*) — demonstrates that EqualStart records `not_sure` and never invents a fake gap from *"I don't know yet"*.
-2. **Q2 (`transfer`, `Student s1, s2` credits):** Click **`s2 still has its own credits value, so it is unchanged by changes to s1`** (right).
-
-### Diagnosis, Prescription & First Dose (Path A — Turns 14 to 18)
-
-| Turn & Stage | Exact User Click | What Ana Says | What Appears on the "Student file" Board |
-|---|---|---|---|
-| **Turn 14 · `diagnosis`** | *(Automatic after Check 2 Q2)* | *"Tes réponses montrent un écart de **terminologie** : l'idée est là, c'est le mot allemand qui pose problème. Ensuite, je te propose un plan pour travailler ces termes ; tu peux le consulter dès maintenant."* | 1. **3-Column Readiness Graph (`What you bring → Prerequisites → Goal`):** Left column shows `Pascal` & `Français`; middle column shows **Programming fundamentals** (`Needs practice`, badge **`Terminology`**, **`3 of 4 answers right`**). Clicking the node opens the side panel with every question, answer, and result.<br/>2. **What the checks show:** Badge **`Terminology`** with evidence trail.<br/>3. Background thread prefetches the Sonnet prescription into `ana_plans`. |
-| **Turn 15 · `prescription`** | Click chip **`See my plan`** | *"Voici un plan, dans l'ordre qui a du sens. Commence par **Programming fundamentals**, puis **Object-oriented programming**, et ensuite **Discrete mathematics**."* | **Your plan for Java** appears immediately with badge **`Plan by Sonnet`**. Item **1. Programming fundamentals** shows why, **First:** concrete step, **How Ana checks it:** verification rule, and **Term bridge** (`Zuweisung ↔ affectation`). Chat shows chip **`Start step 1`**. |
-| **Turn 16 · `first_dose` (`practice`)** | Click chip **`Start step 1`** | *"Commençons par **Programming fundamentals** : lis la courte leçon, puis essaie la question d'entraînement."* | Chat renders the **Lesson + Term bridge (`Zuweisung ↔ affectation`) + Practice question** card: *"En Java, on exécute : `int s = 3; s = s + 6; s = s * 2;` Quelle est la valeur de s à la fin ?"* |
-| **Turn 17 · `first_dose` (`reassessment`)** | Click **`18`** *(right)* | *"Ta réponse d'entraînement est juste. Voici maintenant une nouvelle question sur **Programming fundamentals**, sans la leçon."* | The lesson and term bridge are hidden. Chat displays the unaided **Fresh question** (written & blind-verified when the check was built): *"Ein Java-Programm führt aus: `int lager = 20; lager = lager - 8; if (lager == 12) { status = 1; }` Welcher Wert hat lager nach der Zuweisung, und ob ist die Bedingung wahr?"* |
-| **Turn 18 · `done`** | Click **`lager ist 12 und die Bedingung ist wahr.`** *(right)* | *"Ta réponse « lager ist 12 und die Bedingung ist wahr. » est juste, donc **Programming fundamentals** passe de lacune de terminologie à acquis. Ta prochaine étape dans ton plan est **Object-oriented programming**."* | On the 3-column readiness graph, **Programming fundamentals** moves to **`Demonstrated`** (emerald) with history **`was: Terminology gap`**. `FindingCard` adds: *"Since then: Programming fundamentals was demonstrated in a fresh question after the lesson."* |
-
----
-
-## 3. Path B — Concept Gap (`gap_type: "concept"`), `"Self-rating differs"`, & Honest Fail on Fresh Question
-
-**Scenario:** Even when asked in French using Pascal, the student cannot trace how sequential variable updates overwrite a variable's value. They rated their confidence as `4 of 5` on `Programming fundamentals`, so the graph flags **`Self-rating differs`**. In `first_dose`, they answer the guided practice question right, but miss the unaided fresh question—and EqualStart honestly keeps the node in `Needs practice`.
-
-### Check 1: `Programming fundamentals` (4 Diagnostic Questions in `chat_path_b.json`)
-
-| Question ID & Language | Goal for Path B | Recorded Question (`chat_path_b.json`) & Exact Choice to Click | What Ana Says Next |
-|---|---|---|---|
-| **Q1 · `foundation`** (French, Pascal trace) | **Answer WRONG** (fails trace even in French/Pascal) | *"En Pascal, on exécute : `n := 6; n := n * 2; n := n - 5;` Quelle est la valeur finale de n ?"* → Click **`6`** *(wrong; `7` is right)* | *"Réponse enregistrée. Voici la question 2 sur **Programming fundamentals**. Elle porte sur la formulation et la notation, pas sur tes capacités."* |
-| **Q2 · `notation`** (French, Java `=` syntax) | **Answer RIGHT** | *"Quelle instruction Java stocke dans la variable total la somme de total et 9 (en supposant que total existe déjà) ?"* → Click **`total = total + 9;`** | *"Réponse enregistrée. Voici la question 3 sur **Programming fundamentals**. Elle porte sur la formulation et la notation, pas sur tes capacités."* |
-| **Q3 · `terminology`** (French, German term **Zuweisung**) | **Answer RIGHT** | *"Que signifie le mot allemand « Zuweisung » en programmation ?"* → Click **`Le stockage d'une valeur dans une variable`** | *"Réponse enregistrée. Voici la question 4 sur **Programming fundamentals**. Prends ton temps."* |
-| **Q4 · `transfer`** (German, Java code trace) | **Answer WRONG** (fails Java trace too) | *"Ein Programm enthält: `int punkte = 12; punkte = punkte * 2; punkte = punkte - 7;`"* → Click **`punkte ist 24, also ist die Bedingung erfüllt.`** *(wrong; `17` is right)* | *"Réponse enregistrée. Voici la question 1 sur **Discrete mathematics**. Prends ton temps."* |
-
-### Check 2: `Discrete mathematics` (2 Diagnostic Questions in `chat_path_b.json`)
-1. **Q1 (`foundation`, `n > 2 && n < 4` with `n = 4`):** Click **`I don't know yet`** (*"Je ne sais pas encore"*).
-2. **Q2 (`transfer`, `if (hasBadge || isSupervisor)`):** Click **`Entry is allowed under the OR version, but the AND version would deny entry`** (right).
-
-### Diagnosis, Prescription & First Dose (Path B — Turns 14 to 18)
-
-| Turn & Stage | Exact User Click | What Ana Says | What Appears on the "Student file" Board |
-|---|---|---|---|
-| **Turn 14 · `diagnosis`** | *(Automatic after Check 2 Q2)* | *"Tes réponses montrent un écart sur l'idée elle-même (**concept**). Ensuite, je te montre ton plan pour le travailler."* | **3-Column Readiness Graph:** **Programming fundamentals** shows `Needs practice`, badge **`Concept`**, **`2 of 4 answers right`**, and **`Self-rating differs`** (since confidence was rated `4 of 5`). |
-| **Turn 15 · `prescription`** | Click chip **`See my plan`** | *"Voici ton plan, dans l'ordre qui a du sens : **Programming fundamentals**, puis **Discrete mathematics**, puis **Object-oriented design**. Tu peux le consulter maintenant."* | **Your plan for Java** orders **1. Programming fundamentals** first with step-by-step tracing practice (and no unnecessary term bridge). Chat shows **`Start step 1`**. |
-| **Turn 16 · `first_dose` (`practice`)** | Click chip **`Start step 1`** | *"Commençons par **Programming fundamentals** : lis la courte leçon, puis essaie la question d'entraînement."* | Lesson + Practice question: *"Quelle est la valeur finale de z après ces instructions Java : `int z = 3; z = z + 4; z = z * 2;`, puis quelle expression est la bonne pour tester si z est égal à 14 ?"* |
-| **Turn 17 · `first_dose` (`reassessment`)** | Click **`z == 14`** *(right)* | *"Ta réponse d'entraînement est juste. Voici maintenant une nouvelle question sur **Programming fundamentals**, sans la leçon."* | Lesson is hidden; unaided **Fresh question** appears: *"Ein Programm führt aus: `int lager = 20; lager = lager - 6; lager = lager + 3;` Welcher Ausdruck prüft danach, ob lager gleich 17 ist?"* |
-| **Turn 18 · `done`** | Click **`lager = 17`** *(wrong)* | *"Ta réponse à la nouvelle question, « lager = 17 », n'est pas encore juste, donc **Programming fundamentals** demande encore de la pratique. Prochaine étape : relis l'exemple de la leçon avec a = a + 3;, puis exécute à la main une courte suite d'affectations en notant la valeur de la variable après chaque ligne."* | Even though practice was answered right, because the fresh question was missed, **Programming fundamentals** honestly **stays `Needs practice` (`Concept`)** on the readiness graph with `history: null`. |
+Rows 12, 15 and 19 are open answers or reflections (not graded). Result: concept gap, *2 of 4 right*, *Self-rating differs*; the fresh answer (`rest speichert weiterhin 9`) is **wrong** (the right one is "rest speichert nun den Wert 5…"), so the node stays at **Needs practice**. Discrete mathematics shows *1 of 2*: one answer unsure, one right.
 
 ---
 
@@ -103,54 +154,41 @@ When demonstrating the course-PDF diagnostic and interactive learning module (`#
 
 ---
 
-## 5. Fallback Procedures (Zero-Downtime Demo Guarantees)
+## 5. Pitch setup and fallbacks
 
-### Fallback 1 — Recorded Real Runs (`VITE_FIXTURES=1` with `?fixture=a` / `?fixture=b`)
-If venue Wi-Fi, AWS Bedrock, or OpenRouter is completely unreachable before or during the demo:
-1. Start the frontend with fixtures enabled:
-   ```bash
-   cd frontend
-   VITE_FIXTURES=1 npm run dev
-   ```
-2. Open:
-   - **Path A (Terminology gap + passing fresh question):** `http://localhost:5173/?fixture=a` (or `http://localhost:5173/`)
-   - **Path B (Concept gap + `"Self-rating differs"` + honest fail on fresh question):** `http://localhost:5173/?fixture=b`
-3. The header displays the honest **"Demo fixtures"** badge and the chat displays *"Demo fixtures — a recorded conversation, not a live one."* Every click advances smoothly through the 18 real captured turns from `chat_path_a.json` / `chat_path_b.json`.
+Serve **production builds** (the dev server puts focus on `<main>` at load, so the first Tab skips the skip link):
 
-### Fallback 2 — Built-in Live Fallbacks (When Running Without `VITE_FIXTURES=1`)
-Even in live mode (`VITE_FIXTURES=0`), EqualStart degrades gracefully without crashing:
-- **Prescription fallback:** If OpenRouter (Sonnet 5.5) fails or times out, `prescription.py` automatically retries once with the validation error, falls back to AWS Bedrock (`Claude Haiku 5.5`), and finally falls back to the deterministic code-sorted **`Default order`** plan.
-- **Ana voice fallback:** If Bedrock is unreachable during a chat turn, Ana prefixes her deterministic stage template with *"I'm having trouble reaching my model, here's what I can still do"* and keeps all buttons, chips, cards, and code-graded questions working.
-- **Cached PDF analysis (`?use_cached=true`):** If live PDF analysis returns `503 llm_unavailable`, click **"Load previously analyzed results"** with the same `demo/java_course_excerpt.pdf` file to load the byte-identical SHA-256 analysis from SQLite (`analysis_source: "cached"`).
+- **Backend:** from `backend/`, `DB_PATH=./equalstart.db MOCK_LLM=0 uvicorn app.main:app --port 8000` (the database that holds the stored check).
+- **Live:** from `frontend/`, `npm run build && npx vite preview --port 4173 --host 127.0.0.1`. `vite preview` uses the `/api` proxy of `vite.config.ts` (→ `:8000`). Open `http://localhost:4173/`.
+- **Backup (recording):** from `frontend/`, `VITE_FIXTURES=1 npm run build -- --outDir ~/Downloads/equalstart-pitch/dist-fixtures --emptyOutDir`, then `npx vite preview --outDir ~/Downloads/equalstart-pitch/dist-fixtures --port 4174 --host 127.0.0.1`. Open `http://localhost:4174/?fixture=a` (or `?fixture=b`). Build it outside the repo, so `git status` stays clean.
+- Smoke test before going on stage: first Tab shows "Skip to main content"; live shows no "Demo fixtures" badge; "Tout passer" shows the first question in about 0.1 s.
+
+If Wi-Fi, Bedrock or OpenRouter is unreachable, switch to the backup URL and say it is a recording.
+
+Built-in fallbacks in live mode:
+- **Plan:** Sonnet → one retry with the error → Haiku → the code-sorted **Default order**, always labelled ("Plan écrit par Sonnet", "…par Haiku (secours)", "Ordre par défaut").
+- **Ana's voice:** if the model is unreachable she says so and keeps all buttons, chips and code-graded questions working.
+- **Slow call:** after 12 s she says she is still thinking; after 45 s a **Retry** appears that resends the same request without doing the turn twice.
+- **PDF analysis:** on `503`, **Load previously analyzed results** reuses the saved analysis for the byte-identical file.
 
 ---
 
 ## 6. 3-Minute Pitch Outline (180 Seconds)
 
 ### [0:00 – 0:20] The Problem (20 s)
-> "Imagine two first-year students sitting in the same *Informatik 1* lecture at TUM. One had four years of Java in a German high school. The other—like one of us moving from Tunisia to Germany—learned a few lessons of Pascal in French. Both have equal access to the university, but they do not start from the same position. When that student misses an early question about *Zuweisung*, standard AI tools assume they don't understand programming. In reality, they understand variable assignment—they just know it as *affectation* and `:=`."
+> "Imagine two first-year students in the same *Informatik 1* lecture at TUM. One had four years of Java at a German school. The other learned a little Pascal in French. When that student misses an early question about *Zuweisung*, a standard tool concludes they don't understand programming. In reality they understand variable assignment: they know it as *affectation* and `:=`."
 
 ### [0:20 – 0:50] What Ana Does (30 s)
-> "We built **EqualStart AI**, centered on **Ana**, a course-readiness mentor. Ana isn't a free-form chatbot or a PDF summarizer. On the left, she guides the student through a structured readiness check and first lesson in their own language; on the right, she builds a live **Student file**—connecting what the student already brings to the course prerequisites, separating language and notation barriers from true conceptual gaps using follow-up evidence, prescribing a verified study plan, and verifying mastery on a fresh unseen question."
+> "**EqualStart AI** is centred on **Ana**, a course-readiness mentor. On the left she runs a short check and a first lesson in the student's language. On the right she builds a live **Student file**: what the student brings, which prerequisite is shaky, and whether the cause is the idea, the Java notation or the German term. She shows the evidence behind every finding, proposes a plan, and only marks a skill **Demonstrated** after a fresh question."
 
 ### [0:50 – 2:20] Live Demo — Path A (90 s)
-1. **[0:50 – 1:10] Goal & Background Intake:**
-   - Select **Java** → Ana populates the prerequisites on the right.
-   - Click **Looks right** → select **Pascal** → select **Français**.
-   - Point out Ana's automatic reaction: *"I've added a bridge from Pascal to Java to your plan, since you already know Pascal."* Choose **Français** as explanation language, rate **Programming fundamentals 1/5**, others **4/5**, and start the check.
-2. **[1:10 – 1:40] The 4-Question Pascal-to-Java Bridge Check:**
-   - **Q1 (Pascal trace in French):** Click **`10`** (correct). Notice Ana says *"Réponse enregistrée"*—she never leaks answers during a check.
-   - **Q2 (Java `=` notation in French):** Click **`note = 9;`** (correct).
-   - **Q3 (German term *Zuweisung*):** Intentionally pick **`Vergleich`** (wrong).
-   - **Q4 (German Java transfer trace):** Click **`punkte hat den Wert 19...`** (correct), then answer Check 2 (showing **"I don't know yet"** on Q1, which EqualStart never misclassifies as a gap).
-3. **[1:40 – 2:20] Three-Column Readiness Graph, Sonnet Prescription & First Dose:**
-   - Point to the **three-column readiness graph** (`What you bring` → `Prerequisites` → `Goal`): **Programming fundamentals** shows `Needs practice`, badge **`Terminology`**, and **`3 of 4 answers right`**. Click the node to open the side panel showing every question, answer, and result.
-   - Click **See my plan**: the background-prefetched Claude Sonnet 5.5 study plan (**Plan by Sonnet**) appears instantly with a verified **Term bridge** (`Zuweisung ↔ affectation`).
-   - Click **Start step 1**: complete the short lesson + practice question (`18`), then answer the unaided **Fresh question** (`lager ist 12 und die Bedingung ist wahr.`). Watch **Programming fundamentals** turn **Demonstrated** (emerald) with **`was: Terminology gap`** history.
+1. **[0:50 – 1:10] Intake:** **Java** → **Looks right** → **Pascal** → **Français**. Point out *"I added a bridge from Pascal to Java"*. Choose **Français**, rate Programming fundamentals **1** and the others **4**, **Enregistrer mes notes**, **Tout passer**: the first question appears at once because the check was verified once and is reused.
+2. **[1:10 – 1:40] The check:** foundation **7** (right), notation **`nombre = 9;`** (right), the German term: **Der Vergleich zweier Werte…** (wrong), transfer **punkte hat den Wert 7.** (right). Notice *"Réponse enregistrée"*: no verdicts during a check, and the notes say what she is testing, not what you got right. Skip the open question.
+3. **[1:40 – 2:20] Diagnosis, plan, first dose:** the graph shows *terminology*, *3 of 4 right*; open the node to show each question, answer and result. **Voir mon plan** (**Plan écrit par Sonnet**, term bridge Zuweisung ↔ affectation), **Commencer l'étape 1**, practice **2**, one sentence, fresh question **8** → **Demonstrated** (*avant : lacune de terminologie*).
+   (The second prerequisite's check takes several seconds to build; if time is short, go to the diagnosis after the first prerequisite's questions and say so.)
 
 ### [2:20 – 2:50] How It Works Under the Hood (30 s)
-> "Under the hood, code owns the truth. Ana is a deterministic 10-stage state machine in Python, and every answer is graded by deterministic code—answer keys never leave the server. We use a multi-agent verification loop: Claude Haiku 5.5 on AWS Bedrock Frankfurt drafts each readiness check—including the held-back practice and fresh reassessment question—and before a single question is saved, an independent **blind `quiz_solver` agent** receives the questions without the answer key and must solve every one identically. Claude Sonnet 5.5 writes the study plan in the background, validated by deterministic topological and vocabulary checks. A full session takes ~45 seconds and costs 2 euro cents."
+> "Code owns the truth. Ana is a deterministic 10-stage state machine; every answer is graded by code and the answer keys never leave the server. Claude Haiku 5.5 on Bedrock Frankfurt drafts each check, and before a question is saved a second, blind solver must reach the same answer without seeing the key; if two models disagree with the draft, it is rejected. That verification reduces wrong keys, it doesn't rule them out. Sonnet 5.5 writes the diagnosis text and the plan, and code checks them against the graded answers. A complete run costs about 4 euro cents."
 
 ### [2:50 – 3:00] Close (10 s)
-> "EqualStart turns unequal starting points into targeted, measurable readiness—for international students, first-generation students, and campus support programs.
-> **We recognize what you already know, teach the bridge you need, and verify that you learned it.**"
+> "EqualStart turns unequal starting points into targeted, measurable readiness. **We recognize what you already know, teach the bridge you need, and verify that you learned it.**"
