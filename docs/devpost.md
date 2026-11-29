@@ -79,7 +79,7 @@ Standard diagnostic quizzes treat every wrong answer to a German Java question a
 ## Accomplishments that we're proud of
 
 - **Measured cost and speed**: A full live run — from goal intake through check generation, blind verification, live hypothesis updates, open-answer reading, Sonnet diagnosis, Sonnet study plan, and first-dose reassessment — costs **~€0.03** and completes in **~57 s** total.
-- **Consistent diagnostic accuracy on real course material**: On our primary benchmark **Path A** (French speaker with Pascal background entering TUM Informatik 1 Java: foundation right, Java notation right, German terminology wrong, loop trace right), Ana reached the **terminology finding** in **all recent live runs** (improving from 4/5 runs in earlier pre-P7 benchmarks).
+- **Consistent diagnostic accuracy on real course material**: On our primary benchmark **Path A** (French speaker with Pascal background entering TUM Informatik 1 Java: foundation right, Java notation right, German terminology wrong, loop trace right), **15 of 16 live Path A runs** since the verifier change (#18) reached the **terminology finding**. The one failure was a check the solver rejected, after which Ana honestly reported no gap instead of inventing one.
 - **Honest verification loop**: We don't assume a student mastered a concept just because they read an explanation — and we don't mark a node **`Demonstrated`** unless they pass a **fresh unseen question** graded by code.
 
 ---
