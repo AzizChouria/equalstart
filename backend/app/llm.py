@@ -124,10 +124,10 @@ class Router:
         tier = mode["models"][role]
         invalid = None
         if not once and db.session_cost(self.database, session_id) > mode["budget_eur_per_session"]:
-            tier = model_config.FALLBACK_TIER.get(tier, tier)
+            tier = model_config.downgrade(tier, role)
         mock_mode = os.getenv("MOCK_LLM") == "1" or os.getenv("LLM_PROVIDER") == "mock"
         # Each tier has one provider (model_config.TIER_PROVIDER) and falls back down the tiers: never to mock.
-        for tier, provider in ([(tier, "mock")] if mock_mode else model_config.chain(tier)[:1 if once else None]):
+        for tier, provider in ([(tier, "mock")] if mock_mode else model_config.chain(tier, role)[:1 if once else None]):
             if provider == "mock":
                 if mock is None:
                     raise LLMUnavailable("No deterministic fixture matches this input.")
@@ -141,7 +141,7 @@ class Router:
                         raise LLMUnavailable("Provider model not configured.")
                 except (LLMUnavailable, ValueError):
                     continue
-            for attempt in range(1 if once else 2):
+            for attempt in range(1 if once else model_config.attempts(role)):
                 start = perf_counter()
                 input_tokens = output_tokens = 0
                 status = "provider_error"

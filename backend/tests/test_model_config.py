@@ -81,6 +81,56 @@ def test_mid_roles_never_touch_openrouter_and_never_fall_back_to_mock(tmp_path, 
     assert providers == ["bedrock", "bedrock"]  # mid then small, both Bedrock; the mock fixture is never used
 
 
+def solver_router(tmp_path, monkeypatch, verdicts):
+    """A router whose solver models answer from `verdicts` ({model: value or exception}); 1 agrees with the key."""
+    router, seen = Router(str(tmp_path / "solver.db")), []
+
+    def request(provider, model, *args):
+        seen.append(model)
+        if isinstance(verdicts[model], Exception):
+            raise verdicts[model]
+        return {"value": verdicts[model]}, 3, 2
+
+    def verify(result):
+        if result.value != 1:
+            raise ValueError("Quiz solutions do not match the draft keys.")
+
+    monkeypatch.setattr(router, "_request", request)
+    return router, seen, lambda: router.call("quiz_solver", {}, model_config.mode_for("quiz_solver", 100), Result, "s", validate=verify)
+
+
+def test_quiz_solver_chain_goes_up_to_the_large_tier_and_never_to_the_small_one():
+    assert model_config.chain("mid", "quiz_solver") == [("mid", "bedrock"), ("large", "openrouter")]
+    assert model_config.chain("large", "quiz_solver") == [("large", "openrouter")]
+    assert model_config.chain("mid", "readiness_mentor") == [("mid", "bedrock"), ("small", "bedrock")]  # others are unchanged
+
+
+@pytest.mark.parametrize("haiku, sonnet, accepted, models", [
+    (1, 0, True, ["bedrock-mid"]),                                             # Haiku agrees: no tiebreaker
+    (0, 1, True, ["bedrock-mid", "or-large"]),                                 # Haiku disagrees, Sonnet decides
+    (0, 0, False, ["bedrock-mid", "or-large"]),                                # both disagree: rejected after one verdict each
+    (0, httpx.ConnectError("down"), False, ["bedrock-mid", "or-large"]),       # no tiebreaker available: still rejected
+])
+def test_quiz_solver_uses_sonnet_as_the_tiebreaker(tmp_path, priced, monkeypatch, haiku, sonnet, accepted, models):
+    router, seen, solve = solver_router(tmp_path, monkeypatch, {"bedrock-mid": haiku, "or-large": sonnet, "bedrock-small": 1})
+    if accepted:
+        assert solve().value == 1
+    else:
+        with pytest.raises(LLMUnavailable):
+            solve()
+    assert seen == models
+
+
+def test_quiz_solver_is_not_downgraded_to_the_small_tier_over_budget(tmp_path, priced, monkeypatch):
+    router, seen, solve = solver_router(tmp_path, monkeypatch, {"bedrock-mid": 0, "or-large": 0, "bedrock-small": 1})
+    db.log_call(router.database, dict(session_id="s", role="readiness_mentor", provider="bedrock", model="m",
+                                      in_tokens=1, out_tokens=1, eur=1.0, ms=1, status="ok"))
+    with pytest.raises(LLMUnavailable):
+        solve()
+    assert seen == ["bedrock-mid", "or-large"]
+    assert model_config.downgrade("mid", "readiness_mentor") == "small"                                # others still are
+
+
 def test_every_call_is_logged_with_role_model_tokens_and_cost(tmp_path, priced, monkeypatch):
     router = Router(str(tmp_path / "log.db"))
     monkeypatch.setattr(router, "_request", lambda *a: ({"value": 1}, 1000, 500))
