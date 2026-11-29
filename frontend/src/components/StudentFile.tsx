@@ -1,7 +1,7 @@
 // The "Student file": the right-hand board of the Ana screen. It is only ever updated by Ana's ui_actions
 // (prerequisites, graph, finding, roadmap, module) and reuses the readiness components.
 import { useEffect, useState } from "react";
-import type { BoardSnapshot, FindingWithTopic, GraphPayload, RichRoadmap } from "../api/ana-extensions";
+import type { AnaNotes as Notes, BoardSnapshot, FindingWithTopic, GraphPayload, OpenReading, RichRoadmap } from "../api/ana-extensions";
 import type { AnaResponse } from "../api/types";
 import { getCourse, getModule, getStudent } from "../api/client";
 import type { CourseConcept, ModuleResponse } from "../api/course-types";
@@ -9,6 +9,7 @@ import { Learn } from "../screens/Learn";
 import { STATE_LABEL } from "../lib/conceptState";
 import { describeError } from "../lib/errors";
 import { h2, panel } from "../lib/ui";
+import { AnaNotes, OpenReadings } from "./AnaNotes";
 import { Icon } from "./Icon";
 import { Markdown } from "./Markdown";
 import { PrerequisiteCard } from "./PrerequisiteCard";
@@ -23,9 +24,11 @@ export interface Board {
   finding: FindingWithTopic | null;
   roadmap: RichRoadmap | null;
   moduleId: string | null;
+  notes: Notes | null;
+  openReadings: OpenReading[];
 }
 type AnaStage = AnaResponse["stage"];
-export const EMPTY_BOARD: Board = { goal: null, prerequisites: [], graph: null, finding: null, roadmap: null, moduleId: null };
+export const EMPTY_BOARD: Board = { goal: null, prerequisites: [], graph: null, finding: null, roadmap: null, moduleId: null, notes: null, openReadings: [] };
 
 const GAP_BADGE: Record<FindingWithTopic["gap_type"], string> = {
   terminology: "Terminology", concept: "Concept", mixed: "Mixed", uncertain: "Not sure yet",
@@ -159,6 +162,9 @@ export function StudentFile({ board, stage }: Props) {
         <h2 id="file-h" className={h2}>Student file</h2>
         {board.goal && <p className="mt-1 text-muted">Goal: <strong>{board.goal}</strong></p>}
       </div>
+      {/* First on the board, so it is visible on a laptop during the checks. Afterwards the diagnosis replaces it. */}
+      {board.notes && !afterChecks && <AnaNotes notes={board.notes} />}
+      <OpenReadings readings={board.openReadings} />
       {empty && <p className="text-muted">Ana fills in your file as you talk: what to know first, your readiness graph, and what her checks show.</p>}
 
       {board.prerequisites.length > 0 && (

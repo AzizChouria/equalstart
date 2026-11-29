@@ -71,8 +71,40 @@ export interface BoardSnapshot {
   question: ShowQuestionPayload | null;
   /** False while the plan is still being written in the background. */
   plan_ready?: boolean;
+  notes?: AnaNotes | null;
+  open_readings?: OpenReading[];
 }
-export type AnaSessionView = AnaResponse & { board: BoardSnapshot };
+/** Every turn also carries the explanation language: the interface follows it. */
+export type AnaTurn = AnaResponse & { language?: string };
+export type AnaSessionView = AnaTurn & { board: BoardSnapshot };
+
+/** Ana's working hypothesis between two check questions. `next` is the question she asks next, null when none is left. */
+export interface AnaNotes {
+  subject: string;
+  hypothesis: string;
+  confidence: "low" | "medium" | "high";
+  next: string | null;
+  why: string | null;
+}
+
+/** An AI's reading of the student's own explanation. Never graded: it can support or soften a result, not change it. */
+export interface OpenReading {
+  prerequisite_id: string;
+  subject: string;
+  prompt: string;
+  answer: string;
+  understands_concept: "yes" | "partly" | "no" | "unclear" | null;  // null: saved, but the model was not available
+  misconception: string | null;
+  quote: string | null;                                             // always the student's own words
+  effect: "supports" | "softens" | null;
+}
+
+export interface OpenQuestion { prerequisite_id: string; subject: string; prompt: string; language: string }
+
+/** Actions beyond AnaAction. The open answer is sent as chip_selected "open_answer" (or "skip_open"). */
+export type ExtraAction =
+  | { type: "update_notes"; payload: { notes: AnaNotes | null; open_readings: OpenReading[] } }
+  | { type: "ask_open_question"; payload: OpenQuestion };
 
 /** Body for POST {answer.path} of a mentor question (the endpoint rejects unknown fields, so no submission_id). */
 export interface MentorAnswerBody {

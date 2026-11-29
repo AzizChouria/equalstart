@@ -1,27 +1,29 @@
 // Ana, the mentor agent, as the main experience: chat on the left, the "Student file" board on the right.
 // Ana decides WHAT happens (a stage machine on the server); this screen renders her messages and her ui_actions
 // with the existing components. Answers are posted to the endpoints Ana names and graded by code, never here.
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type KeyboardEvent } from "react";
 import type { AnaAction, AnaChip, AnaEvent, AnaRequest, AnaResponse } from "../api/types";
-import type { BoardSnapshot, ChipGroup, ChipsExtra, DiagnosticQuestionPayload, MentorQuestionPayload, ShowQuestionPayload, UploadExtra, UploadSlot } from "../api/ana-extensions";
+import type { AnaTurn, BoardSnapshot, ChipGroup, ChipsExtra, ExtraAction, OpenQuestion, DiagnosticQuestionPayload, MentorQuestionPayload, ShowQuestionPayload, UploadExtra, UploadSlot } from "../api/ana-extensions";
 import { ApiError, getChat, postAnswer, postChat, usingFixtures } from "../api/client";
 import { AnswerInput } from "../components/AnswerInput";
 import { Icon } from "../components/Icon";
-import { Markdown } from "../components/Markdown";
+import { inline, Markdown } from "../components/Markdown";
 import { MentorQuestionForm } from "../components/MentorQuestionForm";
 import { Board, EMPTY_BOARD, StudentFile } from "../components/StudentFile";
 import { TermBridge } from "../components/TermBridge";
-import { describeError } from "../lib/errors";
+import { describeError, SERVER_UNREACHABLE } from "../lib/errors";
+import { LanguageProvider, translator, uiLanguage, useT } from "../lib/i18n";
 import { loadJson, removeByPrefix, saveJson } from "../lib/storage";
 import { usePrefs } from "../lib/prefs";
 import { btnPrimary, btnSecondary, field, panel } from "../lib/ui";
 import { Upload } from "./Upload";
 
-const TROUBLE = "having trouble reaching my model";
+/** How Ana says it in each language (backend/app/ana_text.py, "trouble"). */
+const TROUBLE = ["having trouble reaching my model", "mal à joindre mon modèle", "erreiche mein modell gerade nicht"];
 const SLOW_MS = 2500;
 type AnaMessage = AnaResponse["messages"][number];
 type AnaStage = AnaResponse["stage"];
-type UiAction = AnaAction;
+type UiAction = AnaAction | ExtraAction;
 const BOARD_PREFIX = "equalstart.ana.board.";
 const boardKey = (sid: string) => `${BOARD_PREFIX}${sid}`;
 /** Forget every cached board in this browser ("New student"). */
@@ -35,6 +37,7 @@ function applyToBoard(board: Board, actions: UiAction[]): Board {
     else if (a.type === "update_graph") next = { ...next, graph: a.payload.graph };
     else if (a.type === "show_finding") next = { ...next, finding: a.payload.finding };
     else if (a.type === "show_prescription") next = { ...next, roadmap: a.payload.roadmap };
+    else if (a.type === "update_notes") next = { ...next, notes: a.payload.notes, openReadings: a.payload.open_readings };
     else if (a.type === "start_module") next = { ...next, moduleId: a.payload.module_id };
   }
   return next;
@@ -50,6 +53,8 @@ function boardFromSnapshot(snapshot: BoardSnapshot | undefined, cached: Board): 
     finding: snapshot.finding ?? cached.finding,
     roadmap: snapshot.roadmap ?? cached.roadmap,
     moduleId: snapshot.module_id ?? cached.moduleId,
+    notes: snapshot.notes ?? cached.notes,
+    openReadings: snapshot.open_readings?.length ? snapshot.open_readings : cached.openReadings,
   };
 }
 
@@ -64,9 +69,10 @@ function Avatar({ size = 40 }: { size?: number }) {
 }
 
 function Typing({ busy, slow }: { busy: Exclude<Busy, null>; slow: boolean }) {
+  const t = useT();
   // "planning" is only set once the server said the plan is not ready, so it needs no delay.
-  const progress = busy === "planning" ? { title: "Ana is writing your plan…", note: "It is based on your answers. This can take a few more seconds." }
-    : busy === "building" && slow ? { title: "Ana is preparing your check…", note: "She is writing questions for you. This can take several seconds." }
+  const progress = busy === "planning" ? { title: t("planning"), note: t("planning_note") }
+    : busy === "building" && slow ? { title: t("building"), note: t("building_note") }
     : null;
   return (
     <div role="status" className="flex items-start gap-3">
@@ -85,8 +91,8 @@ function Typing({ busy, slow }: { busy: Exclude<Busy, null>; slow: boolean }) {
             <span aria-hidden="true" className="inline-flex gap-1">
               {[0, 1, 2].map((i) => <span key={i} className="indeterminate-dot h-2 w-2 rounded-full bg-muted" style={{ animationDelay: `${i * 150}ms` }} />)}
             </span>
-            <span className="sr-only">Ana is typing</span>
-            {slow && <span className="ml-3 text-sm text-muted">Still working on it…</span>}
+            <span className="sr-only">{t("typing")}</span>
+            {slow && <span className="ml-3 text-sm text-muted">{t("still_working")}</span>}
           </>
         )}
       </div>
@@ -95,13 +101,14 @@ function Typing({ busy, slow }: { busy: Exclude<Busy, null>; slow: boolean }) {
 }
 
 function Bubble({ message }: { message: AnaMessage }) {
+  const t = useT();
   const ana = message.role === "ana";
   return (
     <li data-ana={ana || undefined} className={`flex items-start gap-3 ${ana ? "" : "flex-row-reverse"}`}>
       {ana && <Avatar size={32} />}
       <div className={`min-w-0 max-w-[85%] rounded-2xl border px-4 py-3 [overflow-wrap:anywhere] ${ana ? "rounded-tl-sm border-line bg-surface" : "rounded-tr-sm border-primary bg-primary-soft"}`}>
-        <span className="sr-only">{ana ? "Ana: " : "You: "}</span>
-        <Markdown text={message.text_md} />
+        <span className="sr-only">{ana ? t("ana") : t("you")}: </span>
+        <div dir="auto"><Markdown text={message.text_md} /></div>
       </div>
     </li>
   );
@@ -110,22 +117,40 @@ function Bubble({ message }: { message: AnaMessage }) {
 function MentorQuestionCard({ payload, recorded, busy, onAnswer }: {
   payload: MentorQuestionPayload; recorded: boolean; busy: boolean; onAnswer: (choice: number | null) => void;
 }) {
+  const t = useT();
   return (
-    <section aria-label={payload.phase === "practice" ? "Lesson and practice" : payload.phase === "reassessment" ? "Fresh question" : "Question"} className={`${panel} !p-4`}>
+    <section aria-label={payload.phase === "practice" ? t("lesson_practice") : payload.phase === "reassessment" ? t("fresh") : t("question")} className={`${panel} !p-4`}>
       {!recorded && payload.lesson && (
         <div className="mb-4 border-b border-line pb-4">
-          <h3 className="font-display text-lg font-bold">Lesson{payload.lesson.topic ? `: ${payload.lesson.topic}` : ""}</h3>
+          <h3 className="font-display text-lg font-bold">{t("lesson")}{payload.lesson.topic ? `: ${payload.lesson.topic}` : ""}</h3>
           {payload.lesson.text_md && <div className="mt-2"><Markdown text={payload.lesson.text_md} /></div>}
           <TermBridge pairs={payload.lesson.term_bridge} />
         </div>
       )}
       {recorded ? (
-        <p role="status" className="flex items-center gap-2 font-semibold"><Icon name="check" size={18} />Answer recorded. Ana will comment next.</p>
+        <p role="status" className="flex items-center gap-2 font-semibold"><Icon name="check" size={18} />{t("recorded")}</p>
       ) : (
         <MentorQuestionForm key={payload.question.id} question={payload.question} busy={busy} onSubmit={onAnswer}
-          heading={payload.phase === "practice" ? "Practice" : payload.phase === "reassessment" ? "Fresh question" : undefined} />
+          heading={payload.phase === "practice" ? t("practice") : payload.phase === "reassessment" ? t("fresh") : undefined} />
       )}
     </section>
+  );
+}
+
+/** One open question per check. It is not graded, and the server never lets it change a graded result. */
+function OpenQuestionCard({ payload, disabled, onSubmit }: { payload: OpenQuestion; disabled: boolean; onSubmit: (text: string) => void }) {
+  const t = useT();
+  const [text, setText] = useState("");
+  return (
+    <form aria-label={t("open_title")} className={`${panel} !p-4`} onSubmit={(e) => { e.preventDefault(); if (text.trim()) onSubmit(text.trim()); }}>
+      {/* Compact on purpose: on a laptop, the question, the field and the button must fit without scrolling. */}
+      <p className="rounded-lg bg-idle-bg px-3 py-2 [overflow-wrap:anywhere]" lang={payload.language}>{inline(payload.prompt)}</p>
+      <label htmlFor="open-answer" className="sr-only">{t("open_label")}</label>
+      <textarea id="open-answer" aria-describedby="open-note" rows={2} maxLength={2000} value={text} disabled={disabled} dir="auto"
+        placeholder={t("open_placeholder")} onChange={(e) => setText(e.target.value)} className={`mt-2 ${field}`} />
+      <button type="submit" disabled={disabled || !text.trim()} className={`mt-1 ${btnPrimary}`}>{t("open_send")}</button>
+      <p id="open-note" className="mt-2 text-sm text-muted">{t("open_note")}</p>
+    </form>
   );
 }
 
@@ -162,33 +187,34 @@ function MaterialsCard({ slots, goal, disabled, uploading, onUploading, onSubmit
   slots: UploadSlot[]; goal: string; disabled: boolean; uploading: boolean;
   onUploading: (uploading: boolean) => void; onSubmit: (pairs: [string, string][]) => void;
 }) {
+  const t = useT();
   const [added, setAdded] = useState<Record<string, { courseId: string; title: string }>>({});
   const [open, setOpen] = useState<string | null>(null);
   const count = Object.keys(added).length;
   return (
-    <section aria-label="Add course PDFs (optional)" className={`${panel} !p-4`}>
-      <h3 className="font-display text-lg font-bold">Course PDFs (optional)</h3>
+    <section aria-label={t("pdfs")} className={`${panel} !p-4`}>
+      <h3 className="font-display text-lg font-bold">{t("pdfs")}</h3>
       <ul className="mt-3 flex flex-col gap-3">
         {slots.map((slot) => {
           const done = added[slot.prerequisite_id];
           return (
             <li key={slot.prerequisite_id} className="rounded-xl border border-line p-3">
               <p className="font-semibold">{slot.prerequisite}</p>
-              {done ? <p className="mt-1 flex items-center gap-2 text-sm"><Icon name="check" size={16} />PDF added: {done.title}</p>
+              {done ? <p className="mt-1 flex items-center gap-2 text-sm"><Icon name="check" size={16} />{t("pdf_added", { title: done.title })}</p>
                 : open === slot.prerequisite_id ? (
                   <div className="mt-2">
                     <Upload compact focus={{ target: goal, prerequisite: slot.prerequisite, reason: slot.reason }} onPending={onUploading}
                       onCourse={(c) => { setAdded((a) => ({ ...a, [slot.prerequisite_id]: { courseId: c.course_id, title: c.title } })); setOpen(null); }} />
-                    <button type="button" disabled={uploading} className="mt-2 min-h-11 font-semibold text-primary underline disabled:opacity-50" onClick={() => setOpen(null)}>Cancel</button>
+                    <button type="button" disabled={uploading} className="mt-2 min-h-11 font-semibold text-primary underline disabled:opacity-50" onClick={() => setOpen(null)}>{t("cancel")}</button>
                   </div>
-                ) : <button type="button" disabled={disabled || uploading} className={`mt-2 ${btnSecondary}`} onClick={() => setOpen(slot.prerequisite_id)}>Add a PDF for {slot.prerequisite}</button>}
+                ) : <button type="button" disabled={disabled || uploading} className={`mt-2 ${btnSecondary}`} onClick={() => setOpen(slot.prerequisite_id)}>{t("add_pdf", { name: slot.prerequisite })}</button>}
             </li>
           );
         })}
       </ul>
       <button type="button" disabled={disabled || uploading || count === 0} className={`mt-4 ${btnPrimary}`}
         onClick={() => onSubmit(Object.entries(added).map(([id, v]) => [id, v.courseId]))}>
-        {count ? `Continue with ${count} PDF${count > 1 ? "s" : ""}` : "Add a PDF to continue"}
+        {count === 0 ? t("continue_none") : count === 1 ? t("continue_one") : t("continue_many", { n: count })}
       </button>
     </section>
   );
@@ -198,6 +224,7 @@ function MaterialsCard({ slots, goal, disabled, uploading, onUploading, onSubmit
 function RatingCard({ groups, submit, disabled, onSubmit }: {
   groups: ChipGroup[]; submit: { chip: string; label: string }; disabled: boolean; onSubmit: (value: string) => void;
 }) {
+  const t = useT();
   const [picked, setPicked] = useState<Record<string, string>>(() =>
     Object.fromEntries(groups.filter((g) => g.selected).map((g) => [g.id, String(g.selected)])));
   const complete = groups.every((g) => picked[g.id]);
@@ -219,7 +246,7 @@ function RatingCard({ groups, submit, disabled, onSubmit }: {
           </fieldset>
         ))}
       </div>
-      <p className="mt-3 text-sm text-muted">1 = not at all, 5 = very confident.</p>
+      <p className="mt-3 text-sm text-muted">{t("legend")}</p>
       <button type="submit" disabled={disabled || !complete} className={`mt-3 ${btnPrimary}`}>{submit.label}</button>
     </form>
   );
@@ -228,7 +255,7 @@ function RatingCard({ groups, submit, disabled, onSubmit }: {
 interface Props {
   sessionId: string;
   /** Turns already received (the opening and the goal), so the chat opens with Ana's first message without a GET. */
-  initial?: AnaResponse[];
+  initial?: AnaTurn[];
   /** The goal the student typed, when its turn failed: it is sent again from inside the chat (with a Retry on failure). */
   goal?: string;
 }
@@ -239,7 +266,13 @@ export function AnaChat({ sessionId, initial, goal }: Props) {
   const [messages, setMessages] = useState<AnaMessage[]>([]);
   const [stage, setStage] = useState<AnaStage>("intake_goal");
   const [pending, setPending] = useState<UiAction[]>([]);
-  const [board, setBoard] = useState<Board>(() => loadJson<Board>(boardKey(sessionId), EMPTY_BOARD));
+  const [board, setBoard] = useState<Board>(() => ({ ...EMPTY_BOARD, ...loadJson<Partial<Board>>(boardKey(sessionId), {}) }));
+  const [language, setLanguage] = useState("en");
+  const t = useMemo(() => translator(language), [language]);
+  const errorText = useRef(describeError);
+  errorText.current = (e) => e instanceof ApiError && e.code === "provider_timeout" ? t("err_timeout")
+    : e instanceof ApiError && e.code === "provider_error" ? t("err_provider")
+    : describeError(e) === SERVER_UNREACHABLE ? t("err_unreachable") : describeError(e);
   const [busy, setBusy] = useState<Busy>(null);
   const [slow, setSlow] = useState(false);
   const [failure, setFailure] = useState<Failure | null>(null);
@@ -303,8 +336,9 @@ export function AnaChat({ sessionId, initial, goal }: Props) {
   }, [busy]);
 
   /** Take one live turn: new messages are appended, pending actions replaced, the board folded. */
-  const applyTurn = useCallback((r: AnaResponse) => {
+  const applyTurn = useCallback((r: AnaTurn) => {
     if (!alive.current) return;
+    if (r.language) setLanguage(r.language);
     setMessages((m) => [...m, ...r.messages]);
     setStage(r.stage);
     setPending(r.ui_actions);
@@ -316,6 +350,7 @@ export function AnaChat({ sessionId, initial, goal }: Props) {
   const reload = useCallback(async () => {
     const r = await getChat(sid.current);
     if (!alive.current) return;
+    if (r.language) setLanguage(r.language);
     setMessages(r.messages);
     setStage(r.stage);
     setPending(r.ui_actions);
@@ -352,9 +387,9 @@ export function AnaChat({ sessionId, initial, goal }: Props) {
     } catch (e) {
       if (!alive.current) return;
       if (e instanceof ApiError && e.code === "submission_conflict") {
-        try { await reload(); } catch (e2) { setFailure({ message: describeError(e2), retry: () => void run(op, kind) }); }
+        try { await reload(); } catch (e2) { setFailure({ message: errorText.current(e2), retry: () => void run(op, kind) }); }
       } else {
-        const message = describeError(e);
+        const message = errorText.current(e);
         setFailure({ message, retry: () => void run(op, kind) });
         announce(message, "assertive");
       }
@@ -369,6 +404,7 @@ export function AnaChat({ sessionId, initial, goal }: Props) {
     const body = { submission_id: crypto.randomUUID(), session_id: sid.current, ...payload } as AnaRequest;
     const event = "event" in payload ? payload.event : null;
     const buildsCheck = stageRef.current === "request_material" && (event?.type === "pdf_uploaded" || ["skip", "skip_all", "materials", "continue"].includes(event && "chip" in event ? event.chip : ""))
+      || (!!event && "chip" in event && ["open_answer", "skip_open"].includes(event.chip))  // then the next check, or the diagnosis
       || event?.type === "answer_graded";
     const asksForPlan = stageRef.current === "diagnosis" && !!event && "chip" in event && event.chip === "continue";
     void run(async () => {
@@ -407,12 +443,13 @@ export function AnaChat({ sessionId, initial, goal }: Props) {
   };
 
   const last = [...messages].reverse().find((m) => m.role === "ana");
-  const modelDown = !!last && last.text_md.toLowerCase().includes(TROUBLE);
-  let chipsAction: (AnaChip[] & ChipsExtra) | undefined; let ask: ShowQuestionPayload | undefined; let upload: (UploadExtra & { prerequisite_id: string; prerequisite: string; reason: string }) | undefined;
+  const modelDown = !!last && TROUBLE.some((phrase) => last.text_md.toLowerCase().includes(phrase));
+  let chipsAction: (AnaChip[] & ChipsExtra) | undefined; let ask: ShowQuestionPayload | undefined; let open: OpenQuestion | undefined; let upload: (UploadExtra & { prerequisite_id: string; prerequisite: string; reason: string }) | undefined;
   let chipsExtra: ChipsExtra = {};
   for (const a of pending) {
     if (a.type === "show_chips") { chipsAction = a.payload.chips as AnaChip[] & ChipsExtra; chipsExtra = a.payload as ChipsExtra; }
     else if (a.type === "show_question") ask = a.payload;
+    else if (a.type === "ask_open_question") open = a.payload;
     else if (a.type === "request_upload") upload = a.payload as typeof upload;
   }
   const chips = chipsAction;
@@ -427,24 +464,25 @@ export function AnaChat({ sessionId, initial, goal }: Props) {
   );
 
   return (
+    <LanguageProvider value={language}>
     <div ref={gridRef} className="grid gap-8 lg:grid-cols-5 lg:items-start">
-      <section aria-labelledby="ana-h" style={{ "--panel-max": panelMax } as CSSProperties}
+      <section aria-labelledby="ana-h" lang={uiLanguage(language)} style={{ "--panel-max": panelMax } as CSSProperties}
         className="flex flex-col rounded-2xl border border-line bg-bg p-4 lg:sticky lg:top-4 lg:col-span-2 lg:max-h-(--panel-max)">
         <header className="flex items-center gap-3 border-b border-line pb-3">
           <Avatar />
-          <h1 id="ana-h" className="font-display text-xl font-bold leading-tight">Ana — your study mentor</h1>
+          <h1 id="ana-h" className="font-display text-xl font-bold leading-tight">Ana — {t("mentor")}</h1>
         </header>
         {usingFixtures && <p className="mt-3 rounded-lg border-2 border-warn-line bg-warn-bg px-3 py-2 text-sm font-semibold text-warn-fg" role="note">Demo fixtures — a recorded conversation, not a live one.</p>}
         {modelDown && (
           <p className="mt-3 flex items-start gap-2 rounded-lg border-2 border-warn-line bg-warn-bg px-3 py-2 font-semibold text-warn-fg" role="status">
-            <Icon name="alert" size={20} className="mt-0.5" />Model unavailable — buttons still work.
+            <Icon name="alert" size={20} className="mt-0.5" />{t("model_down")}
           </p>
         )}
 
         {/* `relative` matters: visually hidden inputs and labels are positioned absolutely. Without it they are laid out
             far down the page, and focusing one (picking a rating) scrolls the whole page there. */}
-        <div ref={scrollRef} role="region" aria-label="Messages" tabIndex={0} className="relative mt-4 min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1">
-          <ol aria-live="polite" aria-relevant="additions" aria-label="Conversation with Ana" className="flex flex-col gap-3">
+        <div ref={scrollRef} role="region" aria-label={t("messages")} tabIndex={0} className="relative mt-4 min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1">
+          <ol aria-live="polite" aria-relevant="additions" aria-label={t("conversation")} className="flex flex-col gap-3">
             {messages.map((m, i) => <Bubble key={i} message={m} />)}
           </ol>
 
@@ -469,12 +507,16 @@ export function AnaChat({ sessionId, initial, goal }: Props) {
                   }, ask.question.question_id)} />
               )
             )}
+            {open && (
+              <OpenQuestionCard key={open.prerequisite_id} payload={open} disabled={locked}
+                onSubmit={(text) => send({ event: { type: "chip_selected", chip: "open_answer", value: text } })} />
+            )}
             {chipsExtra.groups && chipsExtra.submit && (
               <RatingCard key={chipsExtra.groups.map((g) => g.id).join()} groups={chipsExtra.groups} submit={chipsExtra.submit} disabled={locked}
                 onSubmit={(value) => send({ event: { type: "chip_selected", chip: chipsExtra.submit!.chip, value } })} />
             )}
             {chips && chips.length > 0 && (
-              <div role="group" aria-label="Quick replies" className="flex flex-wrap gap-2">
+              <div role="group" aria-label={t("quick_replies")} className="flex flex-wrap gap-2">
                 {chips.map((c) => (
                   <button key={`${c.chip}-${c.value}-${c.prerequisite_id ?? ""}`} type="button" disabled={locked || uploading} className={btnSecondary} onClick={() => sendChip(c)}>{c.label}</button>
                 ))}
@@ -484,25 +526,27 @@ export function AnaChat({ sessionId, initial, goal }: Props) {
             {failure && (
               <div role="alert" className="rounded-xl border-2 border-danger-fg bg-danger-bg px-4 py-3 text-danger-fg">
                 <p className="font-semibold">{failure.message}</p>
-                <button type="button" onClick={failure.retry} className={`mt-2 ${btnPrimary}`}>Retry</button>
+                <button type="button" onClick={failure.retry} className={`mt-2 ${btnPrimary}`}>{t("retry")}</button>
               </div>
             )}
           </div>
           <div ref={endRef} />
         </div>
 
-        <form onSubmit={composer} className="mt-4 border-t border-line pt-3">
-          <label htmlFor="ana-message" className="font-semibold">Message Ana</label>
-          <p id="ana-hint" className="text-sm text-muted">Enter sends, Shift+Enter starts a new line.</p>
+        <form onSubmit={composer} className="relative mt-4 border-t border-line pt-3">
+          <label htmlFor="ana-message" className="font-semibold">{t("message_ana")}</label>
+          {/* Smaller while an open question is asked: its own field and button must fit above this on a laptop. */}
+          <p id="ana-hint" className={open ? "sr-only" : "text-sm text-muted"}>{t("enter_hint")}</p>
           <div className="mt-2 flex items-end gap-2">
-            <textarea id="ana-message" aria-describedby="ana-hint" rows={2} value={draft} disabled={locked} maxLength={2000}
+            <textarea id="ana-message" aria-describedby="ana-hint" rows={open ? 1 : 2} value={draft} disabled={locked} maxLength={2000} dir="auto" placeholder={t("write_here")}
               onChange={(e) => setDraft(e.target.value)} onKeyDown={onKey} className={field} />
-            <button type="submit" disabled={locked || uploading || !draft.trim()} className={btnPrimary}>Send</button>
+            <button type="submit" disabled={locked || uploading || !draft.trim()} className={btnPrimary}>{t("send")}</button>
           </div>
         </form>
       </section>
 
       <div className="lg:col-span-3"><StudentFile board={board} stage={stage} /></div>
     </div>
+    </LanguageProvider>
   );
 }

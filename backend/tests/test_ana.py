@@ -9,10 +9,11 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app import ana as ana_module
-from app.ana import AnaText, RawIntent
+from app.ana import AnaText, Hypothesis, OpenReading, RawIntent
 from app import db as app_db
 from app.llm import InvalidOutput, LLMUnavailable, Router
 from app.main import create_app
+from app.diagnosis import Diagnosis
 from app.prescription import Plan
 from app.schemas import MentorBridgeDraft, MentorPlan
 from test_students import seed_course
@@ -25,6 +26,9 @@ class Model:
         self.intents, self.down, self.sleep, self.calls, self.texts = [], False, 0.0, [], []
         self.cannot_build = set()
         self.plans, self.prescriptions, self.database = [], [], None   # scripted behaviour per prescription call
+        # Scripted P7 calls. Thoughts and readings: overrides (or "down") per call. Diagnoses: behaviours, default "down".
+        self.formal = False
+        self.thoughts, self.readings, self.diagnoses, self.thinking, self.diagnosing = [], [], [], [], []
         self.plan_gate = threading.Event()
         self.plan_gate.set()
 
@@ -49,6 +53,37 @@ class Model:
                 except ValueError as error:
                     raise InvalidOutput(str(error)) from None
                 return plan
+            if role == "diagnosis_summary":
+                tier = mode["models"]["diagnosis_summary"]
+                behaviour = script.diagnoses.pop(0) if script.diagnoses else "down"
+                script.diagnosing.append((tier, messages["facts"]))
+                if behaviour == "down":
+                    raise LLMUnavailable("down")
+                model = {"large": "anthropic/claude-sonnet-5.5", "mid": "eu.anthropic.claude-haiku-5-5"}[tier]
+                app_db.log_call(script.database, dict(session_id=session_id, role=role, provider="x", model=model, in_tokens=1,
+                                                      out_tokens=1, eur=0.001, ms=5, status="ok"))
+                result = script.diagnosis_for(messages["facts"], behaviour)
+                try:
+                    validate(result)
+                except ValueError as error:
+                    raise InvalidOutput(str(error)) from None
+                return result
+            if result_type is Hypothesis:
+                assert role == "ana_chat"
+                script.thinking.append(messages["facts"])
+                override = script.thoughts.pop(0) if script.thoughts else {}
+                if script.down or override == "down":
+                    raise LLMUnavailable("down")
+                remaining = messages["facts"]["remaining"]
+                return Hypothesis(**{"hypothesis": "Je teste si le vocabulaire bloque.", "confidence": "low",
+                                     "next_probe_id": remaining[0]["id"] if remaining else None,
+                                     "why_this_probe": "Je veux voir autre chose." if remaining else None, **override})
+            if result_type is OpenReading:
+                assert role == "ana_chat"
+                override = script.readings.pop(0) if script.readings else {}
+                if script.down or override == "down":
+                    raise LLMUnavailable("down")
+                return OpenReading(**{"understands_concept": "yes", "misconception": None, "quote": messages["explanation"], **override})
             if role == "readiness_mentor" and result_type is not MentorPlan and messages["prerequisite"] in script.cannot_build:
                 raise LLMUnavailable("no draft")
             if role == "readiness_mentor" and result_type is not MentorPlan:  # the mentor builds a check
@@ -81,11 +116,29 @@ class Model:
             if result_type is RawIntent:
                 return RawIntent.model_validate(script.intents.pop(0))
             script.texts.append(messages)
-            value = AnaText(text_md=f"[{messages['facts']['stage']}] Ana here.")
+            value = AnaText(text_md="Avez-vous vos PDF ?" if script.formal else f"[{messages['facts']['stage']}] Ana here.")
             validate(value)
             return value
 
         monkeypatch.setattr(Router, "call", call)
+
+    def diagnosis_for(self, facts, behaviour):
+        """A diagnosis the way a model would write it: it agrees with the grading unless the test says otherwise."""
+        answers = [a for p in facts["prerequisites"] for a in p["answers"]]
+        right = [a["ref"] for a in answers if a["result"] == "right"]
+        wrong = [a["ref"] for p in facts["prerequisites"] if p["findings"] for a in p["answers"] if a["result"] == "not right"]
+        point = lambda ref: {"text": f"Point about {ref}.", "ref": ref}
+        value = dict(gap_type=facts["graded_gap"], what_you_showed=[point(r) for r in right[:2]],
+                     what_is_missing=[point(r) for r in wrong[:2]], diagnosis="Le mot allemand est l'obstacle.",
+                     confidence="high", still_unsure=["Le reste n'a pas été vérifié."], evidence_refs=[*right[:2], *wrong[:2]])
+        value.update({"wrong_gap": {"gap_type": "concept" if facts["graded_gap"] != "concept" else "terminology"},
+                      "wrong_as_right": {"what_you_showed": [point(r) for r in wrong[:1]]},
+                      "right_as_wrong": {"what_is_missing": [point(r) for r in right[:1]]},
+                      "nothing_missing": {"what_is_missing": []},
+                      "unknown_ref": {"what_you_showed": [point("p0.invented")]},
+                      "untidy": {"what_you_showed": [point(right[0]), {"text": "  ", "ref": right[1]}], "still_unsure": [""],
+                                 "what_is_missing": [point(wrong[0])] if wrong else [], "evidence_refs": ["p2.unchecked"]}}.get(behaviour, {}))
+        return Diagnosis(**value)
 
     def plan_for(self, facts, behaviour):
         """A plan the way a model would write it: gaps first, then the unchecked, then the demonstrated."""
@@ -167,14 +220,18 @@ def answer_mentor(client, response, choice):
     return question["id"]
 
 
-def play(client, sid, *checks):
+def play(client, sid, *checks, explain=None):
     """Answer the mentor's questions. Each entry in `checks` maps a question id to a choice (default 1 = right)
-    for one check; None is "I don't know yet". Returns the last response."""
+    for one check; None is "I don't know yet". Open questions are skipped unless `explain` gives the text to send.
+    Returns the last response."""
     response, n = None, 0
     while True:
         response = response or say(client, sid)
         if response["stage"] not in ("check", "language_followup"):
             return response
+        if actions(response, "ask_open_question"):
+            response = chip(client, sid, "open_answer", explain) if explain else chip(client, sid, "skip_open")
+            continue
         question = actions(response, "show_question")[0]["question"]
         if question["id"] == "foundation":
             n += 1
@@ -452,10 +509,9 @@ def test_no_check_for_a_prerequisite_is_said_and_the_other_one_is_named(world):
     model.cannot_build = {"Programming fundamentals"}     # the bridge prerequisite, which has the lowest confidence
     sid, response = bridge_session(client, model, pdf=False)
     assert response["stage"] == "check"
-    facts = model.texts[-1]["facts"]
-    assert facts["check_unavailable"] == ["Programming fundamentals"] and facts["check_instead"] in {"Problem solving", "Discrete mathematics"}
-    draft = model.texts[-1]["draft"]
-    assert "I could not build a check for Programming fundamentals" in draft and facts["check_instead"] in draft
+    assert response["messages"][-1]["text_md"] == (          # in her language; Problem solving is the next least confident
+        "Je n'ai pas pu préparer de questions sur Programming fundamentals, je vérifie donc Problem solving à la place. "
+        "Voici la question 1 sur **Problem solving**. Prends ton temps.")
 
 
 def test_no_correct_or_wrong_during_a_check_and_the_finding_names_the_prerequisite(world):
@@ -463,8 +519,8 @@ def test_no_correct_or_wrong_during_a_check_and_the_finding_names_the_prerequisi
     sid, response = bridge_session(client, model)
     qid = answer_mentor(client, response, 1)
     response = say(client, sid, event={"type": "answer_graded", "question_id": qid})
-    assert model.texts[-1]["draft"].startswith("Answer saved. ")
-    assert "correct" not in model.texts[-1]["facts"] and "check_results" not in model.texts[-1]["facts"]
+    text = response["messages"][-1]["text_md"]
+    assert text.startswith("Réponse enregistrée. ") and not ana_module.VERDICT.search(text)
     response = play(client, sid, {"terminology": 0})
     finding = actions(response, "show_finding")[0]["finding"]
     assert finding["label"] == "Programming fundamentals" and finding["topic"]      # the prerequisite, not the goal
@@ -652,7 +708,7 @@ def graded(client, sid, response, choice):
 
 def start_dose(client, model, answers=({"terminology": 0},)):
     sid, response = to_prescription(client, model, answers=answers)
-    assert actions(response, "show_chips")[0]["chips"] == [{"chip": "continue", "value": "yes", "label": "Start step 1"}]
+    assert actions(response, "show_chips")[0]["chips"] == [{"chip": "continue", "value": "yes", "label": "Commencer l'étape 1"}]
     return sid, chip(client, sid, "continue")
 
 
@@ -671,22 +727,22 @@ def test_first_dose_uses_the_mentor_lesson_with_the_term_bridge_and_a_pass_demon
     response = graded(client, sid, response, 0)                                  # practice wrong: said honestly, then go on
     fresh = actions(response, "show_question")[0]
     assert fresh["phase"] == "reassessment" and "lesson" not in fresh            # the fresh question is answered unaided
-    assert model.texts[-1]["facts"]["practice_result"] == "not right" and not actions(response, "update_graph")
-    assert "finding" not in {k for k, v in model.texts[-1]["facts"].items() if v}  # the finding is not repeated here
+    assert response["messages"][-1]["text_md"] == ("Ta réponse d'entraînement n'est pas encore juste. "
+                                                   "Voici maintenant une nouvelle question sur Programming fundamentals, sans la leçon.")
+    assert not actions(response, "update_graph")
 
     response = graded(client, sid, response, 1)                                  # the fresh question right
     assert response["stage"] == "done"
     node = next(n for n in actions(response, "update_graph")[0]["graph"]["nodes"] if n["id"] == "p1")
     assert node["state"] == "demonstrated" and node["gap"] is None and node["history"] == {"was": "terminology", "detail": []}
     assert (node["answers_right"], node["answers_total"]) == (3, 4)
-    facts, draft = model.texts[-1]["facts"], model.texts[-1]["draft"]
-    assert facts["dose_passed"] is True and facts["dose_answer"] == "B"
-    assert '"B", is right, so Programming fundamentals changes from terminology gap to demonstrated.' in draft
+    assert response["messages"][-1]["text_md"].startswith(
+        "Ta réponse à la nouvelle question, « B », est juste : Programming fundamentals passe de « lacune de terminologie » à « acquis ».")
     board = client.get(f"/api/chat/{sid}").json()["board"]                       # and it survives a reload
     assert next(n for n in board["graph"]["nodes"] if n["id"] == "p1")["history"]["was"] == "terminology"
 
 
-@pytest.mark.parametrize("choice, said", [(0, '"A", is not right'), (None, "You said you don't know yet")])
+@pytest.mark.parametrize("choice, said", [(0, "« A », n'est pas juste"), (None, "Tu as dit que tu ne sais pas encore")])
 def test_first_dose_fail_is_said_honestly_and_changes_nothing_on_the_graph(world, choice, said):
     client, model, _ = world
     sid, response = start_dose(client, model)
@@ -695,10 +751,9 @@ def test_first_dose_fail_is_said_honestly_and_changes_nothing_on_the_graph(world
     assert response["stage"] == "done"
     node = next(n for n in actions(response, "update_graph")[0]["graph"]["nodes"] if n["id"] == "p1")
     assert node["state"] == "needs_practice" and node["gap"] == "terminology" and node["history"] is None
-    draft = model.texts[-1]["draft"]
-    assert model.texts[-1]["facts"]["dose_passed"] is False
-    assert said in draft and "still needs practice" in draft and "Next step: Start with one worked example." in draft
-    assert "demonstrated" not in draft and "Well done" not in draft
+    text = response["messages"][-1]["text_md"]
+    assert said in text and "demande encore de la pratique" in text and "Prochaine étape : Start with one worked example." in text
+    assert "acquis" not in text and "Bravo" not in text
 
 
 def test_first_dose_resumes_the_check_of_plan_item_1_not_the_last_one(world):

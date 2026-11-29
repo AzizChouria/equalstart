@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { MentorQuestionPayload } from "../api/ana-extensions";
 
 type MentorCheckQuestion = MentorQuestionPayload["question"];
+import { useT } from "../lib/i18n";
 import { btnPrimary, btnSecondary } from "../lib/ui";
 
 interface Props {
@@ -15,6 +16,7 @@ interface Props {
 }
 
 export function MentorQuestionForm({ question, heading, busy, onSubmit }: Props) {
+  const t = useT();
   const [choice, setChoice] = useState<number | null>(null);
   return (
     <form className="mt-5" onSubmit={(event) => { event.preventDefault(); if (choice !== null) onSubmit(choice); }}>
@@ -31,8 +33,8 @@ export function MentorQuestionForm({ question, heading, busy, onSubmit }: Props)
         </div>
       </fieldset>
       <div className="mt-4 flex flex-wrap gap-2">
-        <button className={btnPrimary} disabled={busy || choice === null} type="submit">{busy ? "Saving…" : "Submit answer"}</button>
-        <button className={btnSecondary} disabled={busy} type="button" onClick={() => onSubmit(null)}>I don’t know yet</button>
+        <button className={btnPrimary} disabled={busy || choice === null} type="submit">{busy ? t("saving") : t("submit")}</button>
+        <button className={btnSecondary} disabled={busy} type="button" onClick={() => onSubmit(null)}>{t("idk")}</button>
       </div>
     </form>
   );

@@ -2,12 +2,12 @@
 // Everything else in the app calls these functions and never checks the flag itself,
 // except the UI that must *show* the "Demo fixtures" badge (reads `usingFixtures`).
 import type { CourseQuestion, CourseResponse, CourseSubmission, CreateStudent, DiagnosticResult, ModuleAttemptResult, ModuleResponse, NextQuestionResponse, PrioritiesResponse, ProgressResponse, ReassessmentResult, ReflectionRequest, ReflectionResult, StudentResponse } from "./course-types";
-import type { AnaRequest, AnaResponse, ErrorResponse } from "./types";
+import type { AnaRequest, ErrorResponse } from "./types";
 import type { CourseFocus, MentorQuestionId, MentorRun } from "./course-types";
 import { FIXTURE_COURSE } from "./fixtures/course";
 import { fixtureAnswer, fixtureCreateStudent, fixtureGetStudent, fixtureNext, fixturePriorities } from "./fixtures/diagnostic";
 import { fixtureAttempt, fixtureCreateModule, fixtureGetModule, fixtureProgress, fixtureReassess, fixtureReflection } from "./fixtures/learning";
-import type { AnaSessionView, MentorAnswerBody } from "./ana-extensions";
+import type { AnaSessionView, AnaTurn, MentorAnswerBody } from "./ana-extensions";
 import { fixtureChatGet, fixtureChatPost } from "./fixtures/chat";
 import type { Profile } from "../lib/profile";
 
@@ -240,9 +240,9 @@ export async function getProgress(studentId: string): Promise<ProgressResponse> 
 
 // ---- Ana, the mentor agent ----
 /** POST /chat. Every call carries its own submission_id; resend the SAME body (same id) to retry. */
-export async function postChat(body: AnaRequest): Promise<AnaResponse> {
+export async function postChat(body: AnaRequest): Promise<AnaTurn> {
   if (usingFixtures) return fixtureChatPost(body);
-  return request<AnaResponse>("/chat", json(body));
+  return request<AnaTurn>("/chat", json(body));
 }
 
 /** GET /chat/{session_id}: history, stage and the pending actions, after a reload. */

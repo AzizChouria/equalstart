@@ -17,6 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from starlette.concurrency import run_in_threadpool
 
 from . import db, model_config
+from .ana_text import write_in
 from .llm import InvalidOutput, LLMUnavailable, Router, rates
 
 log = logging.getLogger(__name__)
@@ -151,24 +152,24 @@ def to_roadmap(plan: Plan, facts: dict) -> dict:
 
 
 # ---------------------------------------------------------------------------------------------- budget
-def spent(database: str, session_id: str) -> float:
+def spent(database: str, session_id: str, role: str = ROLE) -> float:
     with closing(db.connect(database)) as connection:
         return connection.execute("SELECT coalesce(sum(eur), 0) FROM llm_calls WHERE session_id=? AND role=?",
-                                  (session_id, ROLE)).fetchone()[0]
+                                  (session_id, role)).fetchone()[0]
 
 
-def worst_case_eur(tier: str, messages: dict) -> float:
+def worst_case_eur(tier: str, messages: dict, output: type[BaseModel] = Plan, max_tokens: int = MAX_TOKENS) -> float:
     """Upper estimate for one call: a generous input estimate plus every output token it may use."""
     price_in, price_out = rates(model_config.TIER_PROVIDER[tier], tier)
-    size = len(json.dumps(messages, ensure_ascii=False).encode()) + len(json.dumps(Plan.model_json_schema()))
-    return ((size / 3 + 500) * price_in + MAX_TOKENS * price_out) / 1_000_000
+    size = len(json.dumps(messages, ensure_ascii=False).encode()) + len(json.dumps(output.model_json_schema()))
+    return ((size / 3 + 500) * price_in + max_tokens * price_out) / 1_000_000
 
 
-def model_name(database: str, session_id: str) -> str:
+def model_name(database: str, session_id: str, role: str = ROLE) -> str:
     """The family name of the model that really answered, read from the call log."""
     with closing(db.connect(database)) as connection:
         row = connection.execute("SELECT model FROM llm_calls WHERE session_id=? AND role=? AND status='ok' "
-                                 "ORDER BY id DESC LIMIT 1", (session_id, ROLE)).fetchone()
+                                 "ORDER BY id DESC LIMIT 1", (session_id, role)).fetchone()
     model = row[0] if row else "AI"
     return next((name.capitalize() for name in ("sonnet", "haiku", "opus", "nova") if name in model), model)
 
@@ -189,7 +190,7 @@ async def prescribe(router: Router, database: str, session_id: str, facts: dict,
         if tier is None:
             continue
         for _ in range(attempts):
-            messages = {"task": TASK, "facts": facts, **({"previous_error": error} if error else {})}
+            messages = {"task": TASK + write_in(facts["explanation_language"]), "facts": facts, **({"previous_error": error} if error else {})}
             mode = {**model_config.mode_for(ROLE, MAX_TOKENS), "models": {ROLE: tier}}
             estimate = 0.0
             try:
