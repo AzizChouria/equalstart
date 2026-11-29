@@ -3,12 +3,10 @@
   isolation: isolate;
   padding: clamp(1rem, 3vw, 1.8rem);
   border-radius: 1.5rem;
-  border: 1px solid #375449;
-  color: #f5fbeb;
-  background-color: #142a22;
-  background-image: linear-gradient(120deg, #10251c99, #10251c18), url("../assets/skill-terrain.jpg");
-  background-size: cover;
-  background-position: center;
+  border: 1px solid #a884e696;
+  color: #fbf3ff;
+  background: radial-gradient(ellipse at 92% 5%, #593aa3 0, transparent 64%), #2d1c5b;
+  box-shadow: 0 7px 0 #190d365e;
 }
 
 .skill-map-meter {
@@ -22,7 +20,7 @@
   flex: 1;
   height: .28rem;
   border-radius: 999px;
-  background: #7895866b;
+  background: #aa8cd285;
 }
 
 .skill-map-meter span[data-complete="true"] { background: #f4ba76; animation: mark-progress .5s ease-out both; }
@@ -39,7 +37,7 @@
   position: absolute;
   z-index: -1;
   inset: 1rem auto 1rem 1.2rem;
-  border-left: 1px dashed #b5cc95;
+  border-left: 1px dashed #cfb0fa;
   content: "";
 }
 
@@ -51,27 +49,27 @@
   width: 100%;
   text-align: left;
   padding: .65rem .75rem;
-  border: 1px solid #5f7b6a;
+  border: 1px solid #a181d0;
   border-radius: .9rem;
-  background: #1b372eec;
-  color: #f5fbeb;
+  background: #352360;
+  color: #fbf3ff;
   transition: background-color .18s ease, border-color .18s ease, translate .18s ease;
 }
 
-.skill-stop:enabled:hover { translate: 0 -2px; border-color: #c2dd95; }
+.skill-stop:enabled:hover { translate: 0 -2px; border-color: #eddbff; }
 .skill-stop:enabled:active { translate: 0 1px; }
 .skill-stop:focus-visible { outline-color: #e9ffbe; }
 .skill-stop:disabled { opacity: .76; cursor: wait; }
-.skill-stop[aria-pressed="true"] { border-color: #d8f5a3; background-color: #29493c; }
+.skill-stop[aria-pressed="true"] { border-color: #d8f5a3; background-color: #492e81; }
 .skill-stop-marker {
   display: grid;
   flex: none;
   width: 1.65rem;
   height: 1.65rem;
   place-items: center;
-  color: #c7d9ca;
+  color: #eddbff;
   border-radius: 50%;
-  background: #10271f;
+  background: #231742;
 }
 
 .skill-stop[data-state="needs_practice"] .skill-stop-marker { color: #f9c989; }
@@ -81,22 +79,21 @@
   animation: station-arrival .65s cubic-bezier(.19,.8,.23,1) both;
 }
 
-.skill-stop-status { display: block; color: #c8dace; font-size: .8rem; }
+.skill-stop-status { display: block; color: #eddbff; font-size: .8rem; }
 .skill-destination {
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
   gap: .25rem .6rem;
-  color: #ecf7dd;
-  border-top: 1px solid #5f7b6a;
+  color: #fbf3ff;
+  border-top: 1px solid #a181d0;
   padding-top: .75rem;
   overflow-wrap: anywhere;
 }
-.skill-destination span { color: #c8dace; font-size: .78rem; }
+.skill-destination span { color: #eddbff; font-size: .78rem; }
 
 .journey-enter { animation: journey-enter .32s cubic-bezier(.2,.8,.2,1) both; }
 .journey-result[data-correct="true"] { animation: station-arrival .55s cubic-bezier(.2,.8,.2,1) both; }
-.journey-cover img { animation: uncover .8s cubic-bezier(.2,.8,.2,1) both; }
 
 @keyframes station-arrival {
   from { opacity: .7; transform: scale(.93); box-shadow: 0 0 0 .4rem #aadd7355; }
@@ -104,7 +101,6 @@
 }
 @keyframes mark-progress { from { opacity: .4; transform: scaleX(.3); } to { opacity: 1; transform: scaleX(1); } }
 @keyframes journey-enter { from { opacity: .3; transform: translateY(.45rem); } to { opacity: 1; transform: none; } }
-@keyframes uncover { from { opacity: .4; transform: scale(1.045); } to { opacity: 1; transform: scale(1); } }
 
 @media (min-width: 48rem) {
   .skill-map-wide .skill-route { grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); }
@@ -123,7 +119,7 @@
     left: 100%;
     top: 50%;
     width: 2.65rem;
-    border-top: 1px dashed #c7de9e;
+    border-top: 1px dashed #cfb0fa;
     transform: rotate(41deg);
     transform-origin: left;
     content: "";

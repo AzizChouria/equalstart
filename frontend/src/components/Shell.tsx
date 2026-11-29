@@ -1,8 +1,10 @@
 // App shell with the brand, skip link, and course navigation.
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { usingFixtures } from "../api/client";
+import arenaArtwork from "../assets/quiz-arena.jpg";
 import { StepBar } from "./StepBar";
 import type { StepId } from "../lib/steps";
+import "./mentor-arena.css";
 
 interface Props {
   step?: StepId;
@@ -34,12 +36,18 @@ export function Shell({ step, reachable, onGo, children, learningDone = false }:
   }, [step]);
 
   return (
-    <>
+    <div className={step ? undefined : "mentor-arena"}>
+      {!step && (
+        <div className="arena-atmosphere" aria-hidden="true"
+          style={{ "--arena-artwork": `url("${arenaArtwork}")` } as CSSProperties}>
+          <i /><i /><i />
+        </div>
+      )}
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-fg">
         Skip to main content
       </a>
       <header className={step ? "on-band bg-band text-band-fg [--brand-mark-bg:var(--band-fg)] [--brand-mark-fg:var(--band)]" :
-        "border-b border-line bg-bg text-ink [--brand-mark-bg:var(--band)] [--brand-mark-fg:var(--band-fg)]"}>
+        "arena-header [--brand-mark-bg:#d6f780] [--brand-mark-fg:#241444]"}>
         <div className={`mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 pt-5 sm:px-8 ${step ? "" : "pb-5"}`}>
           <div className="flex items-center gap-3">
             <BrandMark />
@@ -62,6 +70,6 @@ export function Shell({ step, reachable, onGo, children, learningDone = false }:
       <main key={step} id="main" ref={mainRef} tabIndex={-1} className="screen-in mx-auto max-w-7xl px-4 pb-16 pt-8 sm:px-8 sm:pt-12">
         {children}
       </main>
-    </>
+    </div>
   );
 }

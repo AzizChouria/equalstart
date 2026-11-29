@@ -17,6 +17,8 @@ Draft generation specifies every required question stage and accepts a wider ran
 
 The study workspace opens with a free-entry course field and optional syllabus. Learners review each answer before continuing, with an explanation and a marked slide when a saved PDF supports the check. The prerequisite list and dependency graph remain available on desktop and mobile. The app follows system contrast preferences and supports browser zoom.
 
+The mentor uses a quiz arena with animated answer tiles and a short celebration when the grader confirms a correct answer. Checkpoints animate when recorded evidence changes the skill map. The experience respects the learner’s reduced-motion preference.
+
 The playable skill map lets learners choose which prerequisite to explore. Checkpoints animate when evidence changes their state. After practice, learners save a reflection before seeing a fresh question. The map shows checks completed and skills demonstrated as separate counts.
 
 ### Next delivery sequence

@@ -8,7 +8,6 @@ import { SkillMap } from "../components/SkillMap";
 import { STATE_CLASS } from "../lib/conceptState";
 import { btnPrimary, btnSecondary, field, h1, h2 } from "../lib/ui";
 import { Upload } from "./Upload";
-import cover from "../assets/studio-cover.jpg";
 
 const KEY = "equalstart.mentor.run";
 
@@ -184,7 +183,7 @@ export function Mentor() {
   }
 
   if (savedId && !run) return (
-    <div>
+    <div className="arena-sheet p-5 sm:p-8">
       <h1 className={h1}>Readiness mentor</h1>
       {error ? (
         <>
@@ -197,7 +196,7 @@ export function Mentor() {
   );
 
   if (!run && uploadingSyllabus) return (
-    <section>
+    <section className="arena-sheet p-5 sm:p-8">
       <button type="button" className={`mb-5 ${btnSecondary}`} onClick={() => { uploadToken.current++; setUploadingSyllabus(false); }}>Back to target subject</button>
       <Upload syllabus onCourse={(course) => {
         if (uploadToken.current !== uploadIndexToken) return;
@@ -208,55 +207,49 @@ export function Mentor() {
   );
 
   if (!run) return (
-    <section className="mx-auto grid max-w-6xl overflow-hidden rounded-3xl border border-line bg-surface lg:grid-cols-[1fr_.85fr]">
-      <div className="min-w-0 px-6 py-10 sm:px-12 sm:py-14 lg:px-14 lg:py-20">
-        <h1 ref={goalHeading} tabIndex={-1} className="editorial-title max-w-[14ch] text-5xl leading-[1.04] sm:text-6xl">
-          What course are you preparing for?
-        </h1>
-        <p className="mt-5 max-w-md text-lg text-muted">Explore your skill map, take a short check, and practise the skills you’ll need for your course.</p>
-        <form className="mt-9 max-w-lg" onSubmit={submitGoal}>
-          <label htmlFor="target-subject" className="block font-semibold">Course or subject</label>
-          <input id="target-subject" maxLength={120} minLength={2} required autoComplete="off" value={subject}
-            onChange={(event) => setSubject(event.target.value)} disabled={busy} className={"mt-2 " + field} />
-          {isJava && (
-            <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-2">
-              <input type="checkbox" checked={pascalBridge} disabled={busy} onChange={(event) => setPascalBridge(event.target.checked)} />
-              Use the French Pascal to German Java bridge
-            </label>
-          )}
-          <button type="submit" disabled={busy || subject.trim().length < 2} className={"mt-4 w-full sm:w-auto " + btnPrimary}>
-            {busy ? "Building your skill map…" : "Build my plan"} <span aria-hidden="true">↗</span>
-          </button>
-          {busy && (
-            <div className="mt-3" role="status">
-              <p className="text-sm text-muted">Finding the skills you’ll use in this course.</p>
-              <div aria-hidden="true" className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-primary-soft">
-                <div className="indeterminate-bar h-full w-1/4 rounded-full bg-primary" />
-              </div>
+    <section className="arena-hero">
+      <h1 ref={goalHeading} tabIndex={-1} className="arena-title">
+        What course are you preparing for?
+      </h1>
+      <p className="arena-muted mx-auto mt-4 max-w-lg text-base sm:text-lg">Play a short round for each skill and see what to practise before class.</p>
+      <form className="arena-sheet p-5 sm:p-8" onSubmit={submitGoal}>
+        <label htmlFor="target-subject" className="block font-semibold">Course or subject</label>
+        <input id="target-subject" maxLength={120} minLength={2} required autoComplete="off" value={subject}
+          onChange={(event) => setSubject(event.target.value)} disabled={busy} className={"mt-2 " + field} />
+        {isJava && (
+          <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-2">
+            <input type="checkbox" checked={pascalBridge} disabled={busy} onChange={(event) => setPascalBridge(event.target.checked)} />
+            Use the French Pascal to German Java bridge
+          </label>
+        )}
+        <button type="submit" disabled={busy || subject.trim().length < 2} className={"arena-action mt-4 w-full " + btnPrimary}>
+          {busy ? "Building your skill map…" : "Build my plan"} <span aria-hidden="true">↗</span>
+        </button>
+        {busy && (
+          <div className="mt-3" role="status">
+            <p className="text-sm text-muted">Finding the skills you’ll use in this course.</p>
+            <div aria-hidden="true" className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-primary-soft">
+              <div className="indeterminate-bar h-full w-1/4 rounded-full bg-primary" />
             </div>
-          )}
-          {error && <p className="mt-3 text-danger-fg" role="alert">{error}</p>}
-          <div className="mt-7 border-t border-line pt-3">
-            {syllabus && <p className="mt-2 font-semibold break-words">{syllabus.title}</p>}
-            <button type="button" disabled={busy}
-              onClick={() => { uploadToken.current++; setUploadingSyllabus(true); }}
-              className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-primary underline underline-offset-4">
-              <Icon name="file" size={17} />{syllabus ? "Replace syllabus" : "Add a syllabus (optional)"}
-            </button>
-            {syllabus && <button type="button" disabled={busy} className="ml-3 min-h-11 text-sm text-primary underline"
-              onClick={() => setSyllabus(null)}>Remove syllabus</button>}
           </div>
-        </form>
-      </div>
-      <picture className="journey-cover relative hidden min-h-full overflow-hidden bg-band lg:block">
-        <source media="(min-width: 64rem)" srcSet={cover} />
-        <img alt="" className="absolute h-full w-full object-cover object-[50%_60%]" />
-      </picture>
+        )}
+        {error && <p className="mt-3 text-danger-fg" role="alert">{error}</p>}
+        <div className="mt-7 border-t border-line pt-3">
+          {syllabus && <p className="mt-2 font-semibold break-words">{syllabus.title}</p>}
+          <button type="button" disabled={busy}
+            onClick={() => { uploadToken.current++; setUploadingSyllabus(true); }}
+            className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-primary underline underline-offset-4">
+            <Icon name="file" size={17} />{syllabus ? "Replace syllabus" : "Add a syllabus (optional)"}
+          </button>
+          {syllabus && <button type="button" disabled={busy} className="ml-3 min-h-11 text-sm text-primary underline"
+            onClick={() => setSyllabus(null)}>Remove syllabus</button>}
+        </div>
+      </form>
     </section>
   );
 
   if (uploadIndex !== null) return (
-    <section>
+    <section className="arena-sheet p-5 sm:p-8">
       <button type="button" disabled={busy} className="mb-6 min-h-11 font-semibold text-primary underline underline-offset-4"
         onClick={() => { uploadToken.current++; setUploadIndex(null); }}>Back to study plan</button>
       <Upload focus={{ target: run.subject, prerequisite: run.prerequisites[uploadIndex].subject,
@@ -324,22 +317,22 @@ export function Mentor() {
 
   return (
     <section>
-      <header className="mb-6 flex flex-wrap items-end justify-between gap-3 border-b border-line pb-5 sm:mb-8">
+      <header className="mb-6 flex flex-wrap items-end justify-between gap-3 border-b border-white/25 pb-5 sm:mb-8">
         <div className="min-w-0">
-          <p className="mb-2 text-sm font-semibold text-muted">Preparing for</p>
-          <h1 ref={goalHeading} tabIndex={-1} className="editorial-title break-words text-4xl sm:text-6xl">{run.subject}</h1>
-          {run.syllabus_title && <p className="mt-2 break-words text-sm text-muted">{run.syllabus_title}</p>}
+          <p className="arena-muted mb-2 text-sm font-semibold">Preparing for</p>
+          <h1 ref={goalHeading} tabIndex={-1} className="arena-title break-words text-4xl sm:text-6xl">{run.subject}</h1>
+          {run.syllabus_title && <p className="arena-muted mt-2 break-words text-sm">{run.syllabus_title}</p>}
         </div>
         <div className="flex flex-wrap items-center gap-4">
-          {run.review_topic && <a href="#skill-map-title" className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline underline-offset-4 lg:hidden">View skill map</a>}
+          {run.review_topic && <a href="#skill-map-title" className="arena-link inline-block lg:hidden">View skill map</a>}
           <button type="button" disabled={busy} onClick={reset}
-            className="min-h-11 text-sm font-semibold text-primary underline underline-offset-4">Change course</button>
+            className="arena-link">Change course</button>
         </div>
       </header>
 
       {!run.review_topic && map}
       <div className={`mt-5 grid items-start gap-5 ${run.review_topic ? "lg:grid-cols-[21rem_minmax(0,1fr)]" : ""}`}>
-        <div className={`min-w-0 rounded-3xl border border-line bg-surface px-5 py-7 sm:px-9 sm:py-9 ${run.review_topic ? "lg:col-start-2 lg:row-start-1" : ""}`}>
+        <div className={`arena-sheet min-w-0 px-5 py-7 sm:px-9 sm:py-9 ${run.review_topic ? "lg:col-start-2 lg:row-start-1" : ""}`}>
           {busy && !question && <p className="mb-4 text-muted" role="status">Updating your study plan…</p>}
           {error && <p className="mb-4 rounded-lg bg-danger-bg p-3 text-danger-fg" role="alert">{error}</p>}
           {material && (
@@ -357,7 +350,7 @@ export function Mentor() {
           {showCheck && (
             <section aria-labelledby="mentor-check" key={checkTitle} className="journey-enter">
               <p className="mb-2 font-semibold text-primary">{activeSubject}</p>
-              <h2 id="mentor-check" ref={checkHeading} tabIndex={-1} className="editorial-title text-4xl">{checkTitle}</h2>
+              <h2 id="mentor-check" ref={checkHeading} tabIndex={-1} className="arena-title text-3xl sm:text-4xl">{checkTitle}</h2>
               <p className="mt-2 break-words text-muted">{run.review_topic}</p>
               {!activeProgress?.complete && (
                 <ol aria-label="Skill check stages" className="mt-4 flex flex-wrap gap-x-3 gap-y-1 border-b border-line pb-3 text-xs font-semibold">
@@ -369,7 +362,10 @@ export function Mentor() {
               )}
 
               {reviewQuestion && (
-                <div className="mt-5 max-w-2xl rounded-2xl border border-line bg-bg p-4 sm:p-6">
+                <div className="arena-review mt-5 max-w-2xl p-4 sm:p-6" data-result={reviewed?.correct ?? undefined}>
+                  {reviewed?.correct === true && (
+                    <div className="arena-burst" aria-hidden="true"><span /><span /><span /><span /><span /><span /></div>
+                  )}
                   {reviewed ? <AnswerResult answer={reviewed} animate /> : feedbackError ? (
                     <div>
                       <p role="alert" className="text-danger-fg">{feedbackError}</p>
@@ -377,7 +373,7 @@ export function Mentor() {
                     </div>
                   ) : <p role="status" className="text-muted">Loading answer feedback…</p>}
                   {citation && <PageSource title="Supporting passage" courseId={sourceCourse} evidence={citation} />}
-                  <button type="button" disabled={!reviewed && !feedbackError} className={"mt-5 " + btnPrimary} onClick={() => {
+                  <button type="button" disabled={!reviewed && !feedbackError} className={"arena-action mt-5 " + btnPrimary} onClick={() => {
                     setReviewQuestion(null);
                     focusCheck();
                   }}>{question?.id === "reassessment" ? "Continue to reflection" : question ? "Continue" : "See check results"}</button>
@@ -419,7 +415,7 @@ export function Mentor() {
                     <textarea id="mentor-reflection" value={reflection} onChange={(event) => setReflection(event.target.value)}
                       rows={3} maxLength={500} required disabled={busy} className={"mt-3 " + field} />
                     {reflectionError && <p role="alert" className="mt-2 text-danger-fg">{reflectionError}</p>}
-                    <button type="submit" disabled={busy || !reflection.trim()} className={"mt-4 " + btnPrimary}>
+                    <button type="submit" disabled={busy || !reflection.trim()} className={"arena-action mt-4 " + btnPrimary}>
                       {busy ? "Saving reflection…" : "Save and unlock fresh question"}
                     </button>
                   </form>
@@ -427,24 +423,25 @@ export function Mentor() {
               )}
 
               {!reviewQuestion && question && !needsReflection && (
-                <form key={question.id} className="mt-6 max-w-2xl" onSubmit={(event) => {
+                <form key={question.id} className="arena-question mt-6 max-w-2xl" onSubmit={(event) => {
                   event.preventDefault();
                   if (choice !== null) void submitAnswer(choice);
                 }}>
                   <fieldset disabled={busy} className="min-w-0">
                     <legend lang={question.language} className="max-w-full whitespace-pre-wrap break-words text-xl font-semibold">{question.prompt}</legend>
-                    <div className="mt-4 grid gap-2">
+                    <div className="arena-options mt-4" data-short={question.choices.every((label) => label.length < 48)}>
                       {question.choices.map((label, index) => (
-                        <label key={label} className={"flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border px-4 py-2 hover:border-primary " +
-                          (choice === index ? "border-primary bg-primary-soft" : "border-line")}>
-                          <input type="radio" name="mentor-choice" checked={choice === index} onChange={() => setChoice(index)} />
+                        <label key={label} className="arena-option" data-selected={choice === index}>
+                          <input className="sr-only" type="radio" name="mentor-choice" checked={choice === index} onChange={() => setChoice(index)} />
+                          <span className="arena-option-letter" aria-hidden="true">{"ABC"[index]}</span>
                           <span lang={question.language} className="min-w-0 whitespace-pre-wrap break-words">{label}</span>
+                          {choice === index && <span className="arena-option-selected" aria-hidden="true"><Icon name="check" size={15} /></span>}
                         </label>
                       ))}
                     </div>
                   </fieldset>
                   <div className="mt-5 flex flex-wrap items-center gap-4">
-                    <button className={btnPrimary} disabled={busy || choice === null} type="submit">{busy ? "Checking answer…" : "Check answer"}</button>
+                    <button className={"arena-action " + btnPrimary} disabled={busy || choice === null} type="submit">{busy ? "Checking answer…" : "Check answer"}</button>
                     <button className="min-h-11 font-semibold text-primary underline underline-offset-4 disabled:opacity-50"
                       disabled={busy} type="button" onClick={() => void submitAnswer(null)}>I don’t know yet</button>
                   </div>
@@ -483,11 +480,11 @@ export function Mentor() {
                 const progress = run.progress[index];
                 return (
                   <li key={prerequisite.subject} className="min-w-0 py-5">
-                    <h3 ref={waypointHeading} tabIndex={-1} className="editorial-title break-words text-3xl">{prerequisite.subject}</h3>
+                    <h3 ref={waypointHeading} tabIndex={-1} className="arena-title break-words text-3xl">{prerequisite.subject}</h3>
                     <p className="mt-1 max-w-prose text-muted">{prerequisite.reason}</p>
                     <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
                       {(!progress.has_check || (run.materials[index] && progress.can_generate)) && (
-                        <button type="button" className={btnPrimary} disabled={busy} onClick={() => startCheck(index)}>
+                        <button type="button" className={"arena-action " + btnPrimary} disabled={busy} onClick={() => startCheck(index)}>
                           {run.materials[index] ? "Start check from PDF" : "Start check without a PDF"}
                         </button>
                       )}
@@ -514,7 +511,7 @@ export function Mentor() {
 
         {run.review_topic && <aside aria-label="Study plan" className="min-w-0 lg:col-start-1 lg:row-start-1">{map}</aside>}
       </div>
-      <details className="mt-5 rounded-2xl border border-line bg-surface p-4 sm:p-6" open={graphOpen}
+      <details className="arena-sheet mt-5 p-4 sm:p-6" open={graphOpen}
         onToggle={(event) => setGraphOpen(event.currentTarget.open)}>
         <summary className="cursor-pointer font-semibold text-primary">View dependency graph</summary>
         {graphOpen && <MentorGraph run={run} />}

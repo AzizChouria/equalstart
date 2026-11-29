@@ -19,8 +19,8 @@ export function SkillMap({ run, selected, compact, busy, onSelect }: Props) {
   return (
     <section aria-labelledby="skill-map-title" className={`skill-map ${compact ? "" : "skill-map-wide"}`}>
       <div className="relative">
-        <h2 id="skill-map-title" tabIndex={-1} className="editorial-title text-3xl sm:text-4xl">Your skill map</h2>
-        <p className="mt-2 text-sm text-band-muted" role="status">
+        <h2 id="skill-map-title" tabIndex={-1} className="arena-title text-3xl sm:text-4xl">Your skill map</h2>
+        <p className="arena-muted mt-2 text-sm" role="status">
           {completed} of {total} checks complete <span aria-hidden="true">·</span> {demonstrated} {demonstrated === 1 ? "skill" : "skills"} demonstrated
         </p>
         <div aria-hidden="true" className="skill-map-meter">
@@ -28,7 +28,7 @@ export function SkillMap({ run, selected, compact, busy, onSelect }: Props) {
             <span key={subject} data-complete={run.progress[index].complete} data-state={run.progress[index].state} />
           ))}
         </div>
-        <p className="mt-4 text-sm text-band-muted">Choose a skill to explore or check.</p>
+        <p className="arena-muted mt-4 text-sm">Choose a skill to explore or check.</p>
         <ol className="skill-route">
           {run.prerequisites.map(({ subject }, index) => {
             const progress = run.progress[index];
