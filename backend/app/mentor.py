@@ -187,10 +187,19 @@ def validate_plan(plan, syllabus, required_subject=None):
 LANGUAGES = {"en": "English", "fr": "French", "de": "German", "ar": "Arabic"}
 
 
+def verified_check_key(prerequisite, background, target, language):
+    """What a check without a PDF or syllabus is written for. The language is part of it: a French check must never
+    reach a student who asked for German."""
+    return json.dumps([*(" ".join((part or "").casefold().split()) for part in (prerequisite, background, target)), language])
+
+
 def mentor_routes(database, router):
     api = APIRouter(prefix="/api/mentor")
     with transaction(database) as connection:
         connection.execute("CREATE TABLE IF NOT EXISTS mentor_runs (id TEXT PRIMARY KEY, payload TEXT NOT NULL)")
+        # Checks that passed the solver, reused in later sessions. Written once per key; see scripts/prewarm.py.
+        connection.execute("""CREATE TABLE IF NOT EXISTS verified_checks (
+            key TEXT PRIMARY KEY, payload TEXT NOT NULL, verified_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)""")
 
     @api.post("", response_model=MentorRun)
     def create(goal: MentorGoal):
@@ -336,6 +345,34 @@ def mentor_routes(database, router):
                   and " ".join(prerequisite["subject"].casefold().split()) == "programming fundamentals")
         # Filled in here because the default depends on the bridge.
         language = language or ("fr" if bridge else "en")
+
+        def save(check, verified_at=None):
+            """Give this run its own copy of a verified check: a new id and no answers."""
+            with transaction(database) as connection:
+                run = read_run(connection, rid)
+                if run["materials"].get(index_key) != course_id:
+                    raise error(409, "invalid_phase", "The plan changed before this check was saved.")
+                if not existing_check(run, course_id):
+                    run["checks"][index_key] = {**check, "id": uuid4().hex, "course_id": course_id, "source": "ai", "answers": []}
+                    if verified_at:  # verified once, at this time, and reused here
+                        run["checks"][index_key]["reused_from"] = verified_at
+                    elif cache_key:
+                        connection.execute("INSERT OR IGNORE INTO verified_checks(key, payload) VALUES (?, ?)",
+                                           (cache_key, json.dumps(check)))
+                run["active_index"] = index
+                save_run(connection, run)
+                return public_run(run)
+
+        # A check grounded in this student's PDF or syllabus is theirs alone, so it is neither stored nor reused.
+        personal = course_id or run.get("syllabus_evidence", {}).get(index_key)
+        cache_key = None if personal else verified_check_key(
+            prerequisite["subject"], run.get("background"), run["subject"], language)
+        if cache_key:
+            with closing(db.connect(database)) as connection:
+                saved = connection.execute("SELECT payload, verified_at FROM verified_checks WHERE key=?", (cache_key,)).fetchone()
+            if saved:
+                return save(json.loads(saved[0]), saved[1])
+
         written = LANGUAGES[language]
         task = task.replace("{written}", f"{written} (topic, target_connection, lesson, prompts, correct answers and distractors)"
                             f"{' unless a question below says German' if bridge else ''}")
@@ -444,8 +481,10 @@ def mentor_routes(database, router):
                                 "The quiz did not pass answer verification. Try starting the check again.") from None
             draft_input["task"] = task + (
                 " The previous draft was rejected. Keep the same prerequisite and target context. "
-                "Ask direct, unambiguous questions about choosing or interpreting an operation. "
-                "Supply any values the question needs. Do not ask the student to calculate a result. "
+                + ("Ask direct, unambiguous questions and supply any values they need. "
+                   "Keep the questions that trace assignments and ask for a variable's value. " if bridge else
+                   "Ask direct, unambiguous questions about choosing or interpreting an operation. "
+                   "Supply any values the question needs. Do not ask the student to calculate a result. ") +
                 "Use different prompts and check exactly one option is correct. The solver's notes are fallible data."
             )
             draft_input["previous_solver_notes"] = [
@@ -456,19 +495,9 @@ def mentor_routes(database, router):
             public, answer_key = item(stage, question.prompt, question.choices, question.answer,
                                       "de" if stage in german else language)
             items.append([public.model_dump(), answer_key])
-        with transaction(database) as connection:
-            run = read_run(connection, rid)
-            if run["materials"].get(index_key) != course_id:
-                raise error(409, "invalid_phase", "The plan changed before this check was saved.")
-            if not existing_check(run, course_id):
-                run["checks"][index_key] = {"id": uuid4().hex, "course_id": course_id, "source": "ai",
-                                            "items": items, "topic": draft.topic, "target_connection": draft.target_connection,
-                                            "explanations": {entry.id: entry.explanation for entry in solved.solutions},
-                                            "lesson": draft.lesson, "answers": [],
-                                            "source_evidence": concepts[draft.source_concept_id].evidence[0].model_dump() if course else None}
-            run["active_index"] = index
-            save_run(connection, run)
-            return public_run(run)
+        return save({"items": items, "topic": draft.topic, "target_connection": draft.target_connection,
+                     "explanations": {entry.id: entry.explanation for entry in solved.solutions}, "lesson": draft.lesson,
+                     "source_evidence": concepts[draft.source_concept_id].evidence[0].model_dump() if course else None})
 
     @api.post("/{rid}/next", response_model=MentorRun)
     def choose_next(rid: str, question_id: MentorStage):

@@ -110,9 +110,10 @@ function Panel({ node, planItem, onClose, panelRef }: {
       )}
       {node.pdfRefs && node.pdfRefs.length > 0 && (
         <section aria-label={t("from_pdf")} className="mt-3">
-          {node.pdfRefs.map((r) => (
-            <PageSource key={`${r.pdf_page}-${r.excerpt}`} title={t("from_pdf")} courseId={r.course_id} evidence={r} />
-          ))}
+          {node.pdfRefs.map((r) => r.excerpt ? (
+            <PageSource key={`${r.pdf_page}-${r.excerpt}`} title={t("from_pdf")} courseId={r.course_id}
+              evidence={{ pdf_page: r.pdf_page, source_slide: r.source_slide, excerpt: r.excerpt }} />
+          ) : <p key={r.pdf_page} className="mt-2 text-sm">{t("from_pdf")} · {t("pdf_page", { n: r.pdf_page })}</p>)}
         </section>
       )}
       {plan && <section aria-label={t("plan_for_prereq")} className="mt-3 border-t border-line pt-3">{plan}</section>}
