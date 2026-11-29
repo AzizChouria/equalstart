@@ -13,6 +13,7 @@ import { Icon } from "./Icon";
 import { Markdown } from "./Markdown";
 import { PrerequisiteCard } from "./PrerequisiteCard";
 import { ReadinessGraph } from "./ReadinessGraph";
+import { TermBridge } from "./TermBridge";
 
 /** Everything the board shows, accumulated from ui_actions. */
 export interface Board {
@@ -58,6 +59,11 @@ export function FindingCard({ finding, stage, graph }: { finding: FindingWithTop
       </p>
       {subtitle && <p className="mt-1 text-sm text-muted">Skill checked: {subtitle}</p>}
       {detail && <p className="mt-1 text-sm">{detail}</p>}
+      {(graph?.nodes ?? []).filter((n) => n.history).map((n) => (
+        <p key={n.id} className="mt-2 flex items-start gap-1 text-sm font-semibold">
+          <Icon name="check" size={16} className="mt-0.5" />Since then: {n.label} was demonstrated in a fresh question after the lesson.
+        </p>
+      ))}
       {evidence.length > 0 && (
         <>
           <p className="mt-3 text-sm text-muted">What this is based on:</p>
@@ -87,16 +93,7 @@ function PlanItemBody({ item, roadmap }: { item: RichRoadmap["items"][number]; r
       <div className="mt-2 text-sm"><Markdown text={item.why_md} /></div>
       {item.first_step_md && <div className="mt-2 text-sm"><strong>First:</strong> <Markdown text={item.first_step_md} /></div>}
       {item.verify_md && <div className="mt-1 text-sm"><strong>How Ana checks it:</strong> <Markdown text={item.verify_md} /></div>}
-      {item.term_bridge && item.term_bridge.length > 0 && (
-        <table className="mt-2 text-sm">
-          <caption className="text-left font-semibold">Term bridge</caption>
-          <tbody>
-            {item.term_bridge.map((t) => (
-              <tr key={t.de}><th scope="row" lang="de" className="pr-3 text-left font-bold">{t.de}</th><td>↔ {t.explanation}</td></tr>
-            ))}
-          </tbody>
-        </table>
-      )}
+      <TermBridge pairs={item.term_bridge} />
       {item.builds_on.length > 0 && (
         <p className="mt-2 text-sm text-muted">Builds on: {item.builds_on.map((id) => roadmap.items.find((i) => i.concept_id === id)?.label ?? id).join(", ")}</p>
       )}
@@ -191,7 +188,7 @@ export function StudentFile({ board, stage }: Props) {
           nodes={nodes.map((n) => ({
             id: n.id, label: n.label, state: n.state, confidence: n.confidence, gap: n.gap, detail: n.detail,
             answersRight: n.answers_right, answersTotal: n.answers_total, ratingDiffers: n.rating_differs,
-            evidence: n.evidence, pdfRefs: n.pdf_refs,
+            evidence: n.evidence, pdfRefs: n.pdf_refs, history: n.history,
             milestone: n.gap === undefined ? (n.confidence ? `Your confidence: ${n.confidence} of 5` : "No confidence rating yet") : undefined,
           }))} />
       )}

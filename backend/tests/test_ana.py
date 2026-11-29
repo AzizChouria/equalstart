@@ -1,6 +1,8 @@
 """Ana: stage machine, intents, idempotency, restore, provider failure and timeout. The model is stubbed; workers are real."""
 import sqlite3
+import threading
 import time
+from concurrent.futures import wait
 from uuid import uuid4
 
 import pytest
@@ -23,6 +25,8 @@ class Model:
         self.intents, self.down, self.sleep, self.calls, self.texts = [], False, 0.0, [], []
         self.cannot_build = set()
         self.plans, self.prescriptions, self.database = [], [], None   # scripted behaviour per prescription call
+        self.plan_gate = threading.Event()
+        self.plan_gate.set()
 
     def install(self, monkeypatch):
         script = self
@@ -33,6 +37,7 @@ class Model:
                 tier = mode["models"]["prescription"]
                 behaviour = script.plans.pop(0) if script.plans else "valid"
                 script.prescriptions.append((tier, behaviour, messages))
+                script.plan_gate.wait(10)      # tests can hold the plan back
                 if behaviour == "down":
                     raise LLMUnavailable("down")
                 plan = script.plan_for(messages["facts"], behaviour)
@@ -50,10 +55,11 @@ class Model:
                 names = ["foundation", "transfer", "practice", "reassessment"]
                 if result_type is MentorBridgeDraft:
                     names += ["notation", "terminology"]
-                question = lambda n: {"prompt": f"Question about {n} in this check?", "choices": ["A", "B", "C"], "answer": 1}
+                prompts = {"terminology": "Que signifie le mot allemand Zuweisung ?"}
+                question = lambda n: {"prompt": prompts.get(n, f"Question about {n} in this check?"), "choices": ["A", "B", "C"], "answer": 1}
                 draft = result_type(source_concept_id=next(iter(messages["concepts"]), "no_material"),
                                     topic=messages["prerequisite"], target_connection="This matters for the target course.",
-                                    lesson="A short lesson that is long enough to pass validation.",
+                                    lesson="En français, Zuweisung se dit affectation : on range une valeur.",
                                     **{n: question(n) for n in names})
                 validate(draft)
                 return draft
@@ -112,7 +118,10 @@ def world(tmp_path, monkeypatch):
     model.install(monkeypatch)
     client = TestClient(create_app(database))
     seed_course(database)  # course "demo": Zuweisung / Selektion / Iteration, with a supported Java diagnostic
-    return client, model, database
+    yield client, model, database
+    # Background plans must finish while the model is still stubbed: afterwards they could reach a real provider.
+    wait(list(ana_module.PLAN_JOBS.values()), timeout=10)
+    ana_module.PLAN_JOBS.clear()
 
 
 def say(client, session_id=None, *, message=None, event=None, submission_id=None, expect=200):
@@ -511,8 +520,9 @@ def test_prescription_valid_plan_from_the_large_tier(world):
     assert gap["findings"] == ["terminology"] and gap["state"] == "needs_practice" and gap["evidence"]
     assert facts["goal"] == "Java" and facts["explanation_language"] == "fr" and facts["spoken_languages"] == ["Français", "Deutsch"]
     assert all("correct" not in e for e in gap["evidence"][0:1])
-    assert plan["items"][0]["term_bridge"] == []                                  # "Zuweisung" never appeared in these questions
-    assert actions(chip(client, sid, "continue"), "show_prescription") == []      # the plan is written once
+    assert plan["items"][0]["term_bridge"] == [{"de": "Zuweisung", "explanation": "affectation", "gloss": None}]
+    assert actions(say(client, sid), "show_prescription")[0]["roadmap"] == plan    # shown again, not written again
+    assert len(model.prescriptions) == 1
 
 
 def test_prescription_invalid_order_is_retried_with_the_error_then_falls_back_to_mid(world):
@@ -579,7 +589,7 @@ def test_prescription_terms_are_bridged_only_when_they_appeared_in_the_check_que
     plan = Plan(goal="x", items=[{"order": 1, "concept_id": "p0", "label": "x", "builds_on": [], "why_md": "w", "first_step_md": "f",
                                   "verify_md": "v", "term_bridge": [pair("Zuweisung", "affectation"), pair("Zuweisung", "assignment"),
                                                                     pair("Schleife", "boucle")]}])
-    assert to_roadmap(plan, facts)["items"][0]["term_bridge"] == [pair("Zuweisung", "affectation")]
+    assert to_roadmap(plan, facts)["items"][0]["term_bridge"] == [{**pair("Zuweisung", "affectation"), "gloss": None}]
     facts["explanation_language"] = "de"
     assert to_roadmap(plan, facts)["items"][0]["term_bridge"] == []          # nothing to bridge into German
     assert appears("zuweisung", "Das Wort Zuweisung.") and not appears("zu", "Zuweisung")
@@ -612,7 +622,8 @@ def test_graph_nodes_carry_gap_counts_evidence_and_what_the_student_brings(world
     assert graph["bring"] == {"prior_languages": ["Pascal"], "spoken_languages": ["Français", "Deutsch"]}
     node = next(n for n in graph["nodes"] if n["id"] == "p1")
     assert node["gap"] == "terminology" and node["state"] == "needs_practice"
-    assert (node["answers_right"], node["answers_total"]) == (5, 6)
+    assert (node["answers_right"], node["answers_total"]) == (3, 4)               # the check only: practice comes later
+    assert [e["question_id"] for e in node["evidence"]] == ["foundation", "notation", "terminology", "transfer"]
     wrong = next(e for e in node["evidence"] if e["question_id"] == "terminology")
     assert wrong["result"] == "not right" and wrong["prompt"] and wrong["student_answer"] == "A"
     assert all("correct_choice" not in e for e in node["evidence"])               # the answer key stays out of the board
@@ -632,3 +643,145 @@ def test_self_rating_differs_only_when_it_contradicts_the_check():
     nodes = Machine(None, ":memory:", None).graph(state)["nodes"]
     assert [n["rating_differs"] for n in nodes] == [True, True, False, False]
     assert [n["gap"] for n in nodes] == ["concept", None, "terminology", "not_sure"]
+
+
+# ----------------------------------------------------------------------------------------- the first dose (P6)
+def graded(client, sid, response, choice):
+    return say(client, sid, event={"type": "answer_graded", "question_id": answer_mentor(client, response, choice)})
+
+
+def start_dose(client, model, answers=({"terminology": 0},)):
+    sid, response = to_prescription(client, model, answers=answers)
+    assert actions(response, "show_chips")[0]["chips"] == [{"chip": "continue", "value": "yes", "label": "Start step 1"}]
+    return sid, chip(client, sid, "continue")
+
+
+def test_first_dose_uses_the_mentor_lesson_with_the_term_bridge_and_a_pass_demonstrates_the_node(world):
+    client, model, database = world
+    sid, response = start_dose(client, model)
+    assert response["stage"] == "first_dose"
+    practice = actions(response, "show_question")[0]
+    assert practice["phase"] == "practice" and practice["question"]["id"] == "practice"
+    assert "affectation" in practice["lesson"]["text_md"]
+    assert practice["lesson"]["term_bridge"] == [{"de": "Zuweisung", "explanation": "affectation", "gloss": None}]
+    # reload in the middle of the lesson
+    view = TestClient(create_app(database)).get(f"/api/chat/{sid}").json()
+    assert view["stage"] == "first_dose" and view["board"]["question"] == practice
+
+    response = graded(client, sid, response, 0)                                  # practice wrong: said honestly, then go on
+    fresh = actions(response, "show_question")[0]
+    assert fresh["phase"] == "reassessment" and "lesson" not in fresh            # the fresh question is answered unaided
+    assert model.texts[-1]["facts"]["practice_result"] == "not right" and not actions(response, "update_graph")
+    assert "finding" not in {k for k, v in model.texts[-1]["facts"].items() if v}  # the finding is not repeated here
+
+    response = graded(client, sid, response, 1)                                  # the fresh question right
+    assert response["stage"] == "done"
+    node = next(n for n in actions(response, "update_graph")[0]["graph"]["nodes"] if n["id"] == "p1")
+    assert node["state"] == "demonstrated" and node["gap"] is None and node["history"] == {"was": "terminology", "detail": []}
+    assert (node["answers_right"], node["answers_total"]) == (3, 4)
+    facts, draft = model.texts[-1]["facts"], model.texts[-1]["draft"]
+    assert facts["dose_passed"] is True and facts["dose_answer"] == "B"
+    assert '"B", is right, so Programming fundamentals changes from terminology gap to demonstrated.' in draft
+    board = client.get(f"/api/chat/{sid}").json()["board"]                       # and it survives a reload
+    assert next(n for n in board["graph"]["nodes"] if n["id"] == "p1")["history"]["was"] == "terminology"
+
+
+@pytest.mark.parametrize("choice, said", [(0, '"A", is not right'), (None, "You said you don't know yet")])
+def test_first_dose_fail_is_said_honestly_and_changes_nothing_on_the_graph(world, choice, said):
+    client, model, _ = world
+    sid, response = start_dose(client, model)
+    response = graded(client, sid, response, 1)                                  # practice right does not count as a pass
+    response = graded(client, sid, response, choice)
+    assert response["stage"] == "done"
+    node = next(n for n in actions(response, "update_graph")[0]["graph"]["nodes"] if n["id"] == "p1")
+    assert node["state"] == "needs_practice" and node["gap"] == "terminology" and node["history"] is None
+    draft = model.texts[-1]["draft"]
+    assert model.texts[-1]["facts"]["dose_passed"] is False
+    assert said in draft and "still needs practice" in draft and "Next step: Start with one worked example." in draft
+    assert "demonstrated" not in draft and "Well done" not in draft
+
+
+def test_first_dose_resumes_the_check_of_plan_item_1_not_the_last_one(world):
+    client, model, database = world
+    sid, response = start_dose(client, model, answers=({"terminology": 0}, {}))   # p0 was checked last
+    with sqlite3.connect(database) as connection:
+        run = __import__("json").loads(connection.execute("SELECT payload FROM mentor_runs ORDER BY rowid DESC LIMIT 1").fetchone()[0])
+    assert run["active_index"] == 1
+    assert actions(response, "show_question")[0]["answer"]["assessment_id"] == run["checks"]["1"]["id"]
+
+
+def test_no_start_button_without_a_lesson(world):
+    client, model, _ = world
+    sid, response = to_prescription(client, model, answers=({}, {}))              # no gap: item 1 was never checked
+    assert not actions(response, "show_chips")
+    assert model.texts[-1]["facts"]["no_lesson_because"] == "not_checked" and "has not been checked" in model.texts[-1]["draft"]
+
+
+def test_plan_is_prefetched_at_the_diagnosis_and_written_only_once(world):
+    client, model, database = world
+    model.plan_gate.clear()                                                       # the plan takes a while
+    sid, response = bridge_session(client, model)
+    response = play(client, sid, {"terminology": 0})
+    assert response["stage"] == "diagnosis"                                       # the diagnosis does not wait for it
+    say(client, sid)
+    say(client, sid, message="ok")                                                # nor do further turns start another one
+    assert client.get(f"/api/chat/{sid}").json()["board"]["plan_ready"] is False
+    threading.Timer(0.3, model.plan_gate.set).start()
+    response = chip(client, sid, "continue")                                      # waits for the running call
+    plan = roadmap_of(response)
+    assert plan["source"] == "large"
+    say(client, sid)
+    assert len(model.prescriptions) == 1
+    assert client.get(f"/api/chat/{sid}").json()["board"]["plan_ready"] is True
+
+
+def test_a_finished_prefetch_survives_a_restart(world):
+    client, model, database = world
+    sid, response = bridge_session(client, model)
+    play(client, sid, {"terminology": 0})
+    wait(list(ana_module.PLAN_JOBS.values()), timeout=10)
+    ana_module.PLAN_JOBS.clear()                                                  # what a restart loses
+    restarted = TestClient(create_app(database))
+    assert roadmap_of(chip(restarted, sid, "continue"))["source"] == "large"
+    assert len(model.prescriptions) == 1
+
+
+def test_term_bridge_terms_are_short_or_replaced_by_the_headword_or_dropped():
+    from app.prescription import PlanItem, bridge_for, short_term
+    long = "opération qui range une valeur dans une variable"
+    assert short_term("affectation", None) == "affectation"
+    assert short_term("affectation de variable", None) == "affectation de variable"      # three words are fine
+    assert short_term(long, "affectation : " + long) == "affectation"
+    assert short_term(long, "affectation (" + long + ")") == "affectation"
+    assert short_term(long, long) is None and short_term(long, None) is None             # no headword: drop the pair
+    prerequisite = {"findings": ["terminology"], "lesson": "Zuweisung veut dire affectation. Schleife veut dire boucle.",
+                    "evidence": [{"prompt": "Que signifie Zuweisung ?", "correct_choice": long}]}
+    item = lambda *pairs: PlanItem(order=1, concept_id="p0", label="x", why_md="w", builds_on=[], first_step_md="f", verify_md="v",
+                                   term_bridge=[dict(zip(("de", "explanation", "gloss"), p)) for p in pairs])
+    gloss = "affectation : on range une valeur"
+    assert bridge_for(item(("Zuweisung", long, gloss)), prerequisite, "fr") == [{"de": "Zuweisung", "explanation": "affectation", "gloss": gloss}]
+    assert bridge_for(item(("Zuweisung", long, None), ("Schleife", "boucle", None), ("Zuweisung", "assignation", None)),
+                      prerequisite, "fr") == []      # too long / German term not in the questions / term not in the check
+
+
+def test_a_slow_plan_call_is_abandoned_in_time(tmp_path, monkeypatch):
+    from app import prescription
+    for name in ("PRICE_MID", "OPENROUTER_PRICE_LARGE"):
+        monkeypatch.setenv(f"{name}_IN", "1")
+        monkeypatch.setenv(f"{name}_OUT", "1")
+    monkeypatch.setattr(prescription, "TIMEOUT_S", 0.2)
+    release = threading.Event()
+    class Slow:
+        def call(self, *args, **kwargs):
+            release.wait(5)
+            raise LLMUnavailable("late")
+    facts = {"goal": "Java", "explanation_language": "en", "prerequisites": []}
+    async def timed():
+        start = time.perf_counter()
+        roadmap = await prescription.prescribe(Slow(), str(tmp_path / "t.db"), "s", facts, [])
+        return roadmap, time.perf_counter() - start
+    try:
+        roadmap, seconds = __import__("asyncio").run(timed())
+    finally:
+        release.set()
+    assert roadmap["source"] == "default" and seconds < 3

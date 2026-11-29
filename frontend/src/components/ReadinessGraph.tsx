@@ -22,6 +22,8 @@ export interface ReadinessNode {
   ratingDiffers?: boolean;
   evidence?: GraphEvidence[];
   pdfRefs?: PdfRef[];
+  /** What it was before the first lesson changed it. */
+  history?: { was: GraphGap | null; detail: string[] } | null;
 }
 
 interface Props {
@@ -53,11 +55,18 @@ export function GapBadge({ gap, detail }: { gap: GraphGap; detail?: string[] }) 
   );
 }
 
+/** "was: Terminology gap": kept on a node the first lesson moved to demonstrated. */
+const historyText = (n: ReadinessNode) => !n.history?.was ? null
+  : n.history.was === "not_sure" ? "was: Not sure yet"
+  : `was: ${n.history.detail.includes("notation") ? "Notation" : GAP_TEXT[n.history.was]} gap`;
+/** Questions asked in the first lesson, not in the check. */
+const DOSE_PHASE: Record<string, string> = { practice: "Practice after the lesson", reassessment: "Fresh question after the lesson" };
+
 const countText = (n: ReadinessNode) => n.answersTotal ? `${n.answersRight ?? 0} of ${n.answersTotal} answers right` : null;
 
 function nodeLabel(n: ReadinessNode): string {
-  return [n.label, STATE_LABEL[n.state], n.gap ? `${GAP_TEXT[n.gap]} gap` : null, countText(n),
-    n.confidence ? `your confidence ${n.confidence} of 5` : null, n.ratingDiffers ? "self-rating differs from the check" : null]
+  return [n.label, STATE_LABEL[n.state], n.gap === "not_sure" ? GAP_TEXT.not_sure : n.gap ? `${GAP_TEXT[n.gap]} gap` : null, countText(n),
+    historyText(n), n.confidence ? `your confidence ${n.confidence} of 5` : null, n.ratingDiffers ? "self-rating differs from the check" : null]
     .filter(Boolean).join(". ");
 }
 
@@ -78,9 +87,12 @@ function Panel({ node, planItem, onClose, panelRef }: {
         {node.gap && <GapBadge gap={node.gap} detail={node.detail} />}
       </p>
       {node.gap && <p className="mt-2 text-sm">{GAP_EXPLAIN[node.gap]}{node.detail?.includes("notation") ? " The symbols differ between the languages; the idea is the same." : ""}</p>}
-      {!node.gap && node.state === "demonstrated" && <p className="mt-2 text-sm">The answers in this check showed the skill.</p>}
+      {!node.gap && node.state === "demonstrated" && (
+        <p className="mt-2 text-sm">{node.history ? "Your answer to the fresh question after the lesson was right." : "The answers in this check showed the skill."}</p>
+      )}
+      {historyText(node) && <p className="mt-1 text-sm text-muted">{historyText(node)}</p>}
       {node.state === "not_assessed" && !node.gap && <p className="mt-2 text-sm">This prerequisite has not been checked yet.</p>}
-      {countText(node) && <p className="mt-2 text-sm font-semibold">{countText(node)}</p>}
+      {countText(node) && <p className="mt-2 text-sm font-semibold">{countText(node)} in the check</p>}
       {node.confidence && <p className="mt-1 text-sm">Your confidence: {node.confidence} of 5{node.ratingDiffers ? " — this differs from what the check showed." : "."}</p>}
 
       {node.evidence && node.evidence.length > 0 && (
@@ -89,6 +101,7 @@ function Panel({ node, planItem, onClose, panelRef }: {
           <ol className="mt-1 flex flex-col gap-2 text-sm">
             {node.evidence.map((e) => (
               <li key={e.question_id} className="rounded-lg border border-line p-2">
+                {DOSE_PHASE[e.question_id] && <p className="mb-1 text-xs font-bold text-muted">{DOSE_PHASE[e.question_id]}</p>}
                 <p lang={e.language}>{e.prompt}</p>
                 <p className="mt-1"><span className="text-muted">Your answer:</span> <span lang={e.language}>{e.student_answer}</span></p>
                 <p className="mt-0.5 flex items-center gap-1 font-semibold">
@@ -151,6 +164,7 @@ export function ReadinessGraph({ nodes, target, targetMilestone, headingId = "re
     <>
       <span className="block text-sm font-bold leading-tight">{n.label}</span>
       <span className="mt-1 flex items-center gap-1 text-xs font-bold"><Icon name={STATE_ICON[n.state]} size={14} />{STATE_LABEL[n.state]}</span>
+      {historyText(n) && <span className="mt-1 block text-xs">{historyText(n)}</span>}
       {n.gap && <span className="mt-1 block"><GapBadge gap={n.gap} detail={n.detail} /></span>}
       {countText(n) && <span className="mt-1 block text-xs font-semibold">{countText(n)}</span>}
       {n.ratingDiffers && (

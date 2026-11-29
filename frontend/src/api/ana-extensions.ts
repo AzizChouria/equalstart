@@ -10,7 +10,12 @@ export interface UploadSlot { prerequisite_id: string; prerequisite: string; rea
 export interface UploadExtra { slots?: UploadSlot[] }
 
 export type ShowQuestionPayload = Extract<AnaAction, { type: "show_question" }>["payload"];
-export type MentorQuestionPayload = Extract<ShowQuestionPayload, { source: "mentor" }>;
+/** The first dose: the mentor's practice question comes with its lesson, the fresh question (reassessment) without it. */
+export interface DoseExtra {
+  phase?: "practice" | "reassessment";
+  lesson?: { topic: string | null; text_md: string | null; term_bridge: TermPair[] };
+}
+export type MentorQuestionPayload = Extract<ShowQuestionPayload, { source: "mentor" }> & DoseExtra;
 export type DiagnosticQuestionPayload = Extract<ShowQuestionPayload, { source: "diagnostic" }>;
 type BaseGraph = Extract<AnaAction, { type: "update_graph" }>["payload"]["graph"];
 
@@ -31,6 +36,8 @@ export interface GraphNodeExtra {
   answers_total: number;
   evidence: GraphEvidence[];
   pdf_refs: PdfRef[];
+  /** What the node was before the first lesson's fresh question was answered right. */
+  history: { was: GraphGap | null; detail: string[] } | null;
   rating_differs: boolean;     // confidence >= 4 and a gap, or confidence <= 2 and demonstrated
 }
 /** update_graph carries per-node detail and what the student brings (languages), for the three-column readiness graph. */
@@ -47,7 +54,8 @@ export type FindingWithTopic = AnaFinding & { topic?: string };
  * The plan (show_prescription) from the large tier carries more than Hamza's Roadmap: per item what to do first, how Ana
  * verifies it and a short German ↔ explanation-language term bridge, and which producer wrote the plan.
  */
-export interface TermPair { de: string; explanation: string }
+/** Both sides are short terms (at most 3 words); `gloss` is an optional explanation. */
+export interface TermPair { de: string; explanation: string; gloss?: string | null }
 export interface PlanItemExtra { first_step_md?: string; verify_md?: string; term_bridge?: TermPair[] }
 export interface RoadmapExtra { source?: "large" | "mid" | "default"; source_label?: string }
 export type RichRoadmap = Omit<Roadmap, "items"> & RoadmapExtra & { items: (Roadmap["items"][number] & PlanItemExtra)[] };
@@ -61,6 +69,8 @@ export interface BoardSnapshot {
   roadmap: RichRoadmap | null;
   module_id: string | null;
   question: ShowQuestionPayload | null;
+  /** False while the plan is still being written in the background. */
+  plan_ready?: boolean;
 }
 export type AnaSessionView = AnaResponse & { board: BoardSnapshot };
 

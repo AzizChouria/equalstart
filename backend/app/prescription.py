@@ -28,13 +28,16 @@ TOTAL_S = float(os.getenv("PRESCRIPTION_TOTAL_S", "75"))       # all calls toget
 DEFAULT_LABEL = "Default order"
 
 Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=600)]
-Term = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)]
+# Generous on purpose: a term that is too long is shortened or dropped in to_roadmap, it does not reject the whole plan.
+Term = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]
+MAX_TERM_WORDS = 3
 
 
 class TermPair(BaseModel):
     model_config = ConfigDict(extra="forbid")
     de: Term
     explanation: Term
+    gloss: Term | None = None  # "headword: short explanation"
 
 
 class PlanItem(BaseModel):
@@ -73,8 +76,10 @@ TASK = (
     "verify_md: how Ana will verify it, with fresh questions that are graded automatically (one sentence). "
     "term_bridge: ONLY for a prerequisite whose findings include terminology or notation, and only when the explanation "
     "language is not German. Up to 3 pairs: `de` is a German term and `explanation` is the same term in the explanation "
-    "language. Copy both exactly, without articles, from the `prompt` or `correct_choice` texts in that prerequisite's "
-    "evidence. If the pair does not appear there, leave it out. Otherwise use an empty list. "
+    "language. Each side is a TERM of at most 3 words without an article, never a definition or a sentence. Copy `de` "
+    "exactly from a `prompt` or `correct_choice` in that prerequisite's evidence. Copy `explanation` exactly from there or "
+    "from that prerequisite's `lesson`. If a term does not appear there, leave the pair out. `gloss` is null or a short "
+    "explanation that starts with the explanation-language term and a colon. Otherwise use an empty list. "
     "Write everything in facts.explanation_language (a language code), informally (French: tu, German: du), keep the "
     "prerequisite names unchanged, and put German terms in **bold**. "
     "If `previous_error` is present, your previous plan was rejected for that reason: fix it."
@@ -105,21 +110,41 @@ def appears(term: str, text: str) -> bool:
     return re.search(rf"(?<!\w){re.escape(term.casefold())}(?!\w)", text.casefold()) is not None
 
 
+def short_term(term: str, gloss: str | None) -> str | None:
+    """The term if it is short enough, else the gloss's headword ("headword: explanation"), else None (drop the pair)."""
+    headword = re.split(r"\s*[:(–—]", gloss, maxsplit=1)[0] if gloss and re.search(r"[:(–—]", gloss) else ""
+    for candidate in (term, headword):
+        candidate = candidate.strip(" \"'«»„“”*.")
+        if candidate and len(candidate.split()) <= MAX_TERM_WORDS:
+            return candidate
+    return None
+
+
+def bridge_for(item: PlanItem, prerequisite: dict, explanation_language: str) -> list[dict]:
+    """Short term pairs only. The German term must be in the check questions; its counterpart there or in the lesson."""
+    if explanation_language == "de" or not {"terminology", "notation"} & set(prerequisite["findings"]):
+        return []
+    # Only the question texts and the correct choice count as "appeared in the check": a distractor is not a translation.
+    questions = "\n".join(f"{e['prompt']}\n{e.get('correct_choice') or ''}" for e in prerequisite["evidence"])
+    lesson = f"{questions}\n{prerequisite.get('lesson') or ''}"
+    pairs = []
+    for pair in item.term_bridge:
+        de, explanation = short_term(pair.de, None), short_term(pair.explanation, pair.gloss)
+        if de and explanation and appears(de, questions) and appears(explanation, lesson):
+            pairs.append({"de": de, "explanation": explanation, "gloss": pair.gloss})
+    if len(pairs) != len(item.term_bridge):
+        log.warning("Dropped %d term pair(s): too long or not in the check", len(item.term_bridge) - len(pairs))
+    return pairs
+
+
 def to_roadmap(plan: Plan, facts: dict) -> dict:
     """The plan as Ana's roadmap. Goal and labels come from stored state, and unseen terms are dropped."""
     by_id = {p["id"]: p for p in facts["prerequisites"]}
     items = []
     for item in sorted(plan.items, key=lambda item: item.order):
         prerequisite = by_id[item.concept_id]
-        # Only the question texts and the correct choice count as "appeared in the check": a distractor is not a translation.
-        seen = "\n".join(f"{e['prompt']}\n{e.get('correct_choice') or ''}" for e in prerequisite["evidence"])
-        allowed = (facts["explanation_language"] != "de"
-                   and {"terminology", "notation"} & set(prerequisite["findings"]))
-        bridge = [t.model_dump() for t in item.term_bridge
-                  if allowed and appears(t.de, seen) and appears(t.explanation, seen)]
-        if len(bridge) != len(item.term_bridge):
-            log.warning("Dropped %d term pair(s) that were not in the check questions", len(item.term_bridge) - len(bridge))
-        items.append({**item.model_dump(), "label": prerequisite["subject"], "term_bridge": bridge})
+        items.append({**item.model_dump(), "label": prerequisite["subject"],
+                      "term_bridge": bridge_for(item, prerequisite, facts["explanation_language"])})
     return {"goal": facts["goal"], "items": items}
 
 

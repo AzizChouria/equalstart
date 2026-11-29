@@ -10,6 +10,7 @@ import { Icon } from "../components/Icon";
 import { Markdown } from "../components/Markdown";
 import { MentorQuestionForm } from "../components/MentorQuestionForm";
 import { Board, EMPTY_BOARD, StudentFile } from "../components/StudentFile";
+import { TermBridge } from "../components/TermBridge";
 import { describeError } from "../lib/errors";
 import { loadJson, saveJson } from "../lib/storage";
 import { usePrefs } from "../lib/prefs";
@@ -49,7 +50,7 @@ function boardFromSnapshot(snapshot: BoardSnapshot | undefined, cached: Board): 
   };
 }
 
-type Busy = null | "typing" | "building";
+type Busy = null | "typing" | "building" | "planning";
 interface Failure { message: string; retry: () => void }
 
 function Avatar({ size = 40 }: { size?: number }) {
@@ -60,18 +61,21 @@ function Avatar({ size = 40 }: { size?: number }) {
 }
 
 function Typing({ busy, slow }: { busy: Exclude<Busy, null>; slow: boolean }) {
-  const building = busy === "building" && slow;
+  // "planning" is only set once the server said the plan is not ready, so it needs no delay.
+  const progress = busy === "planning" ? { title: "Ana is writing your plan…", note: "It is based on your answers. This can take a few more seconds." }
+    : busy === "building" && slow ? { title: "Ana is preparing your check…", note: "She is writing questions for you. This can take several seconds." }
+    : null;
   return (
     <div role="status" className="flex items-start gap-3">
       <Avatar size={32} />
       <div className="max-w-full rounded-2xl rounded-tl-sm border border-line bg-surface px-4 py-3">
-        {building ? (
+        {progress ? (
           <div className="w-64 max-w-full">
-            <p className="font-semibold">Ana is preparing your check…</p>
+            <p className="font-semibold">{progress.title}</p>
             <div className="mt-2 h-2 overflow-hidden rounded-full border border-line bg-idle-bg" aria-hidden="true">
               <div className="indeterminate-bar h-full w-1/4 rounded-full bg-primary" />
             </div>
-            <p className="mt-2 text-sm text-muted">She is writing questions for you. This can take several seconds.</p>
+            <p className="mt-2 text-sm text-muted">{progress.note}</p>
           </div>
         ) : (
           <>
@@ -104,11 +108,19 @@ function MentorQuestionCard({ payload, recorded, busy, onAnswer }: {
   payload: MentorQuestionPayload; recorded: boolean; busy: boolean; onAnswer: (choice: number | null) => void;
 }) {
   return (
-    <section aria-label="Question" className={`${panel} !p-4`}>
+    <section aria-label={payload.phase === "practice" ? "Lesson and practice" : payload.phase === "reassessment" ? "Fresh question" : "Question"} className={`${panel} !p-4`}>
+      {!recorded && payload.lesson && (
+        <div className="mb-4 border-b border-line pb-4">
+          <h3 className="font-display text-lg font-bold">Lesson{payload.lesson.topic ? `: ${payload.lesson.topic}` : ""}</h3>
+          {payload.lesson.text_md && <div className="mt-2"><Markdown text={payload.lesson.text_md} /></div>}
+          <TermBridge pairs={payload.lesson.term_bridge} />
+        </div>
+      )}
       {recorded ? (
         <p role="status" className="flex items-center gap-2 font-semibold"><Icon name="check" size={18} />Answer recorded. Ana will comment next.</p>
       ) : (
-        <MentorQuestionForm key={payload.question.id} question={payload.question} busy={busy} onSubmit={onAnswer} />
+        <MentorQuestionForm key={payload.question.id} question={payload.question} busy={busy} onSubmit={onAnswer}
+          heading={payload.phase === "practice" ? "Practice" : payload.phase === "reassessment" ? "Fresh question" : undefined} />
       )}
     </section>
   );
@@ -307,7 +319,13 @@ export function AnaChat({ sessionId, initial, goal }: Props) {
     const event = "event" in payload ? payload.event : null;
     const buildsCheck = stageRef.current === "request_material" && (event?.type === "pdf_uploaded" || ["skip", "skip_all", "materials", "continue"].includes(event && "chip" in event ? event.chip : ""))
       || event?.type === "answer_graded";
-    void run(async () => applyTurn(await postChat(body)), kind ?? (buildsCheck ? "building" : "typing"));
+    const asksForPlan = stageRef.current === "diagnosis" && !!event && "chip" in event && event.chip === "continue";
+    void run(async () => {
+      let waiting = true;
+      // The plan is written in the background since the diagnosis: only say so if it is not ready yet.
+      if (asksForPlan) void getChat(sid.current).then((view) => { if (waiting && view.board?.plan_ready === false) setBusy("planning"); }, () => {});
+      try { applyTurn(await postChat(body)); } finally { waiting = false; }
+    }, kind ?? (buildsCheck ? "building" : "typing"));
   }, [applyTurn, run]);
 
   useEffect(() => {
@@ -323,7 +341,7 @@ export function AnaChat({ sessionId, initial, goal }: Props) {
       await postAnswer(path, answerBody);
       setRecorded(questionId);
       applyTurn(await postChat(chat));
-    }, "building");
+    }, stageRef.current === "first_dose" ? "typing" : "building");
   };
 
   const composer = (e: FormEvent) => {
