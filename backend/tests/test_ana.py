@@ -36,6 +36,10 @@ class Model:
                                     **{n: question(n) for n in names})
                 validate(draft)
                 return draft
+            if role == "quiz_solver":  # the independent solver: every drafted answer is index 1, i.e. "B"
+                solutions = result_type(solutions=[{"id": q["id"], "choice": "B"} for q in messages["questions"]])
+                validate(solutions)
+                return solutions
             if role == "readiness_mentor":
                 plan = MentorPlan(prerequisites=[{"subject": name, "reason": "A provider-supplied prerequisite reason.",
                                                   "search_terms": ["variables"]}
