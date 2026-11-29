@@ -20,7 +20,9 @@ EqualStart AI separates **terminology and notation gaps** from **conceptual gaps
 
 ## What Ana Does
 
-The main experience is **Ana**, a deterministic study-mentor orchestrator (`backend/app/ana.py`) paired with a two-column workspace (`frontend/src/screens/AnaChat.tsx`):
+The live app starts in **Readiness Studio**. Enter a course, optionally upload material, and finish the prerequisite checks. If a skill still needs practice, **Continue with Ana** opens short follow-up questions and a concise revision plan. Ana can suggest German vocabulary when the upcoming course is in German.
+
+The recorded Ana-first demo uses a two-column workspace (`frontend/src/screens/AnaChat.tsx`):
 
 - **Left pane — Chat with Ana:** Guided conversation with quick-reply chips, multi-prerequisite confidence rating and PDF upload cards, inline readiness checks, a first lesson + practice + fresh verification question, and free-text support in the student's chosen explanation language (`en`, `de`, `fr`, `ar`).
 - **Right pane — Live "Student file" board (`frontend/src/components/StudentFile.tsx`):** Updates from Ana's structured `ui_actions` as the session progresses—showing target prerequisites (`What to know first`), the three-column interactive readiness graph (`Your readiness graph`), evidence-backed diagnostic findings (`What the checks show`), the ordered study plan (`Your plan`), and the learning module.
@@ -83,7 +85,7 @@ Code owns control flow, grading, state, validation, and persistence. LLMs are on
 | `course_analyzer` | `mid` | AWS Bedrock (`eu-central-1`) · `eu.anthropic.claude-haiku-5-5` | €0.10 | Extracts course concepts, DE/EN/FR terminology, prerequisite edges, and passage IDs from indexed PDF pages (`AnalysisDraft` / `FocusedAnalysisDraft`). |
 | `examiner` | `mid` | AWS Bedrock (`eu-central-1`) · `eu.anthropic.claude-haiku-5-5` | €0.10 | Classifies student reflection text (`accurate` / `check_rule` / `unclear`) to tailor the non-grading reflection acknowledgment in `backend/app/learning.py`. |
 | `prescription` | `large` | OpenRouter · `anthropic/claude-sonnet-5.5` | €0.06 (hard cap with `worst_case_eur` pre-check) | Synthesizes the personalized study plan (`Plan`: `why_md`, `first_step_md`, `verify_md`, `term_bridge`, `builds_on`) from stored session facts. |
-| `diagnosis_summary` | `large` | OpenRouter · `anthropic/claude-sonnet-5.5` | €0.03 (`DEFAULT_BUDGET_EUR`) | Reserved/planned role in `ROLE_TIER` and `AgentRole` (not invoked in active routes). |
+| `diagnosis_summary` | `large` | OpenRouter · `anthropic/claude-sonnet-5.5` | €0.04 (hard cap) | Writes the diagnosis text in the student's language (`diagnosis.py`). Every point cites a graded answer, and code appends the student's stored answer and rejects text that contradicts the grading. Fallback: Sonnet → `mid` (Haiku) → the fixed text. |
 | *(Fallback tier)* | `small` | AWS Bedrock (`eu-central-1`) · `eu.amazon.nova-lite-v1:0` | — | Last live fallback tier in `FALLBACK_TIER` (`large → mid → small`). Never falls back to mocks in normal mode. |
 
 *(Legacy pack/Max roles `reader`, `diagnostician`, `max`, `guard`, and `brief` read their tiers from `modes/*.json` and route through the same `Router`.)*
@@ -111,10 +113,12 @@ Code owns control flow, grading, state, validation, and persistence. LLMs are on
   - **`mid` (Claude Haiku 5.5, Bedrock EU profile):** `€0.1004` / 1M input tokens · `€0.5020` / 1M output tokens
   - **`large` (Claude Sonnet 5.5, OpenRouter):** `€1.8253` / 1M input tokens · `€9.1266` / 1M output tokens
 - **Per-Call Cost Ledger & Budgets:** Every call is logged to SQLite (`llm_calls`) with role, provider, model, token counts, EUR cost, latency (`ms`), and status (`ok`, `invalid_output`, `provider_error`), queryable at `GET /api/cost`. Sessions exceeding their role budget downgrade one tier (`large → mid → small`), and `prescription.py` pre-checks `worst_case_eur` against its €0.06 hard cap before dispatching a call.
-- **Measured Run (Path A — French speaker, learned Pascal, goal Java):**
-  - Reached the terminology/notation finding in **4 of 5 live runs**
-  - **~14 s** to the first readiness question · **~45 s** total session time (with background prescription prefetching at `diagnosis`)
-  - **~€0.02** total LLM cost for a complete run including the `large`-tier Sonnet prescription
+- **Measured on `main` (29 Nov 2026, Path A: French speaker, learned Pascal, goal Java; first check prewarmed):**
+  - **~0.1 s** from "Tout passer" to the first question: the Programming fundamentals check is verified once (`backend/scripts/prewarm.py`) and then reused. Without a stored check, building and verifying it takes several seconds.
+  - **~36 s** from the first message to the diagnosis in a scripted run (no thinking time); the second prerequisite's check is built and verified live (5–11 s).
+  - **€0.039, €0.040 and €0.056** in three complete live runs (diagnosis, Sonnet plan, first dose, fresh question), from `llm_calls`. Roughly €0.04 per run, €0.04–0.06 observed.
+  - **15 of 16** live Path A runs since the verifier change (#18) reached the terminology finding. Runs that reuse the prewarmed check are not counted: they replay one stored check.
+  - **235** backend tests pass (`uv run pytest -q`).
 
 ---
 

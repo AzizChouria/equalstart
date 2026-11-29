@@ -3,15 +3,6 @@
 Run this after the final merge, on the laptop you will use for the pitch, at 1366×768. Use a fresh browser session for each path.
 Tick a box only for something you saw on that build. Write down the commit, time and tester at the top of your notes.
 
-## Blocker: the Path B recording marks a correct answer wrong
-
-`frontend/src/api/fixtures/chat_path_b.json` asks this fresh question: `int lager = 12; lager = lager - 4; lager = lager + lager;`
-Is the stock enough for an order of 15? **"16; die Bestellung kann erfüllt werden." is correct**, but the recording marks it wrong.
-The original run is not in the project databases, so we don't know the cause.
-
-- [ ] Do not show the end of this recording (the fresh question and its result).
-- [ ] Record Path B again from a real run. Do not edit the recorded result. Work out every answer by hand first.
-
 ## 1. Setup
 
 - [ ] `git status` is clean and the commit is the final merge.
@@ -30,7 +21,7 @@ The original run is not in the project databases, so we don't know the cause.
 - [ ] **Pascal** → **Français** → Ana says she added the Pascal bridge. The board now lists Programming fundamentals first.
 - [ ] Explanation language **Français** → Ana's messages and buttons are in French and use *tu*. Prerequisite names stay as they are.
 - [ ] Ratings: **Path A** Programming fundamentals 1, the others 4. **Path B** Programming fundamentals 4, the others 5. Save.
-- [ ] **Tout passer** → the first question appears almost at once (0.05 s on the server in our test) and is the prewarmed one. A PDF for Programming fundamentals turns reuse off.
+- [ ] **Tout passer** → the first question appears almost at once (about 0.1 s in our test on `main`) and is the prewarmed one. A PDF for Programming fundamentals turns reuse off.
 
 ## 3. Path A, live: terminology gap
 
@@ -40,7 +31,7 @@ Ana may change the order of the questions, so answer by type, not by position. W
 - [ ] Ana announces the switch to German once, before the first German question.
 - [ ] After each answer, Ana says only that it is saved. Neither Ana nor her notes say whether it was right.
 - [ ] Open question: answer it once and skip it once. Both work.
-- [ ] Second check: building it can take several seconds (6.6 s in our test). Say so rather than clicking again. Choose "I don't know yet" once. It is never counted as a gap.
+- [ ] Second check: building it can take several seconds (5–11 s in our tests). Say so rather than clicking again. Choose "I don't know yet" once. It is never counted as a gap.
 - [ ] If a check can't be built, Ana says so and no result is made up.
 - [ ] Diagnosis: **terminology**, with 3 of 4 answers right for Programming fundamentals. Each point shows the student's real answer.
 - [ ] In the graph, opening the Programming fundamentals node shows each question, answer and result.
@@ -71,27 +62,28 @@ Ana may change the order of the questions, so answer by type, not by position. W
 
 ## 7. Recorded fallback (`VITE_FIXTURES=1 npm run dev`)
 
-Answer by choosing the text below. The recording plays its saved turns in order **whatever you choose**, so a different choice makes the result on screen wrong.
+Answer by choosing the text below. The recording plays its saved turns in order **whatever you choose**, so a different choice makes the result on screen wrong. The full list of clicks is in `docs/demo-script.md` §2.
 
 | Step | Path A (`?fixture=a`) | Path B (`?fixture=b`) |
 |---|---|---|
-| Pascal trace | `10` | `4` (wrong) |
-| Java notation | `score = 7;` | `4` |
-| German term | Das Vergleichen zweier Werte auf Gleichheit (wrong) | Das Speichern eines Wertes in einer Variablen, also das Setzen des Variableninhalts. |
-| Java trace | Am Ende ist punkte gleich 11. | 20; der Bonus wird nicht vergeben. (wrong) |
-| Second check, question 1 | I don't know yet | I don't know yet |
-| Second check, question 2 | Il vaut mieux garder l'attribut private… | Refuser le retrait dans la méthode… |
-| Practice | `6` | s vaut 5 ; l'instruction remplace… |
-| Fresh question | `a = 10, b = 5` | **Stop here. See the blocker above.** |
+| Ratings | Programming fundamentals 1, others 4 | Programming fundamentals 4, others 5 |
+| Foundation (Pascal trace) | `7` | `note` (wrong) |
+| Notation | `int nb = 9;` | `cpt = 6;` |
+| German term | Die Wiederholung eines Blocks, solange eine Bedingung gilt (wrong) | Das Speichern eines Wertes in einer Variable |
+| Java trace | punkte hat den Wert 12; jede Zeile speichert einen neuen Wert, … | `10` (wrong) |
+| Open answer | any text | any text |
+| Second check, question 1 | Je ne sais pas encore | Je ne sais pas encore |
+| Second check, question 2 | `oui` | `Oui` |
+| Practice | total vaut 11 ; le « = » affecte à total le résultat de total + 6. | `8` |
+| Fresh question | a hat den Wert 4; die letzte Zeile ist eine Zuweisung, … (right) | rest speichert weiterhin 9, … (**wrong**) |
 
 - [ ] The "Demo fixtures" badge and the note about a recorded conversation stay visible, including at 1366×768 and with A++ text.
 - [ ] Path A plays from start to finish. Path B plays up to the fresh question.
 - [ ] The presenter says it is a recording. These questions differ from the prewarmed live check.
-- [ ] `docs/demo-script.md` quotes questions from an older recording. Use the table above.
 
 ## 8. Accessibility
 
-Check both Ana and the classic flow.
+Check both Ana and the classic flow, on the **production build** (`vite preview`): the dev server puts focus on `<main>` at load, so the first Tab skips "Skip to main content".
 
 - [ ] **Keyboard only:** you can finish Path A. Focus is always visible and in a logical order, and nothing traps it. The first Tab reaches "Skip to main content".
 - [ ] **Graph:** Enter opens a prerequisite's details. They can be closed with the keyboard, and focus returns somewhere sensible.

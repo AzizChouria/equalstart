@@ -43,7 +43,7 @@ Credit: "Slides: Informatik 1, WS 2020/21, Prof. Helmut Seidl, TUM — 6-page ex
 - **Model tiers & routing (`backend/app/model_config.py`):**
   - `ROLE_TIER` in `backend/app/model_config.py` is the single source of truth for active roles:
     - `mid` (AWS Bedrock `eu-central-1`, `eu.anthropic.claude-haiku-5-5`): `ana_chat`, `readiness_mentor`, `quiz_solver`, `course_analyzer`, `examiner`.
-    - `large` (OpenRouter, `anthropic/claude-sonnet-5.5` — the **only** tier that uses OpenRouter): `prescription`, `diagnosis_summary` (planned).
+    - `large` (OpenRouter, `anthropic/claude-sonnet-5.5` — the **only** tier that uses OpenRouter): `prescription`, `diagnosis_summary`.
     - `small` (AWS Bedrock `eu-central-1`, `eu.amazon.nova-lite-v1:0`): last live fallback tier.
   - Fallback chain: `large → mid → small` (or `Sonnet → retry → Haiku → Default order` in `prescription.py`), **never** to mocks in normal mode.
 - **Never present fixtures as real analysis.** Fixtures live in `frontend/src/api/fixtures/` with the header `// FIXTURE — not real analysis`. The fixture/real switch lives ONLY in `frontend/src/api/client.ts` (`VITE_FIXTURES=1`), and while fixtures are active the app shell shows a visible `"Demo fixtures"` badge. In fixture mode, `?fixture=a` (or default) replays the recorded Path A run (`chat_path_a.json`) and `?fixture=b` replays the recorded Path B run (`chat_path_b.json`).
