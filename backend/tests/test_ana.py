@@ -352,10 +352,11 @@ def test_ana_is_logged_under_the_ana_chat_role_and_tier(world):
     assert ("ana_chat", "AnaText") in model.calls
 
 
-@pytest.mark.xfail(strict=True, reason="Needs 'ana_chat' in schemas.AgentRole (owned by Hamza): GET /api/cost validates roles against it")
 def test_cost_endpoint_accepts_the_ana_chat_role(world):
     client, model, database = world
     from app import db
     db.log_call(database, dict(session_id="x", role="ana_chat", provider="bedrock", model="m",
                                in_tokens=1, out_tokens=1, eur=0.0, ms=1, status="ok"))  # what the router logs for Ana
-    assert client.get("/api/cost").status_code == 200
+    response = client.get("/api/cost")
+    assert response.status_code == 200
+    assert "ana_chat" in str(response.json())
