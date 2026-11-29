@@ -1,7 +1,7 @@
 // FIXTURE — not real analysis
 // Recorded Ana conversations (real runs, captured from the UI), replayed in order. Used only with VITE_FIXTURES=1.
 //   Path A: a terminology gap (Pascal → Java).   Path B: a concept gap.   Pick with ?fixture=b (default: a).
-// It ignores what the student sends: each POST /chat returns the next recorded turn.
+// Apart from opening a new session, it ignores what the student sends: each POST /chat returns the next recorded turn.
 import { ApiError } from "../client";
 import type { AnaSessionView } from "../ana-extensions";
 import type { AnaRequest, AnaResponse } from "../types";
@@ -14,7 +14,8 @@ const which = () => recording;
 let next = 0;
 let shown: AnaResponse[] = [];
 
-export async function fixtureChatPost(_body: AnaRequest): Promise<AnaResponse> {
+export async function fixtureChatPost(body: AnaRequest): Promise<AnaResponse> {
+  if (!body.session_id) { next = 0; shown = []; }  // a new session (e.g. "New student") starts the recording again
   await new Promise((r) => setTimeout(r, 500));
   const turns = which().turns as unknown as AnaResponse[];
   if (next >= turns.length) throw new ApiError(409, { error: "invalid_phase", message: "The recorded demo conversation has ended." });
