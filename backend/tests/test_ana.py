@@ -14,6 +14,7 @@ from app import db as app_db
 from app.llm import InvalidOutput, LLMUnavailable, Router
 from app.main import create_app
 from app.diagnosis import Diagnosis
+from app.differential import Reply, Sentences
 from app.prescription import Plan
 from app.schemas import MentorBridgeDraft, MentorPlan
 from test_students import seed_course
@@ -29,6 +30,7 @@ class Model:
         # Scripted P7 calls. Thoughts and readings: overrides (or "down") per call. Diagnoses: behaviours, default "down".
         self.formal = False
         self.thoughts, self.readings, self.diagnoses, self.thinking, self.diagnosing = [], [], [], [], []
+        self.sentences, self.replies, self.wording, self.reflections = [], [], [], []  # differential.py: default "down"
         self.plan_gate = threading.Event()
         self.plan_gate.set()
 
@@ -78,6 +80,14 @@ class Model:
                 return Hypothesis(**{"hypothesis": "Je teste si le vocabulaire bloque.", "confidence": "low",
                                      "next_probe_id": remaining[0]["id"] if remaining else None,
                                      "why_this_probe": "Je veux voir autre chose." if remaining else None, **override})
+            if result_type in (Sentences, Reply):
+                assert role == "ana_chat"
+                scripted, log = (script.sentences, script.wording) if result_type is Sentences else (script.replies, script.reflections)
+                log.append(messages)
+                value = scripted.pop(0) if scripted else "down"
+                if script.down or value == "down":
+                    raise LLMUnavailable("down")
+                return Sentences(sentences=value) if result_type is Sentences else Reply(text=value)
             if result_type is OpenReading:
                 assert role == "ana_chat"
                 override = script.readings.pop(0) if script.readings else {}
@@ -131,10 +141,23 @@ class Model:
         point = lambda ref: {"text": f"Point about {ref}.", "ref": ref}
         value = dict(gap_type=facts["graded_gap"], what_you_showed=[point(r) for r in right[:2]],
                      what_is_missing=[point(r) for r in wrong[:2]], diagnosis="Le mot allemand est l'obstacle.",
+                     ruled_out=[{"hypothesis": h["id"], "text": f"Ruled out {i}.", "ref": h["because"][0]}
+                                for i, h in enumerate(facts["differential"]) if h["status"] == "ruled_out"],
+                     remaining=[h["id"] for h in facts["differential"] if h["status"] == "likely"],
+                     main_evidence=facts["main_evidence"],
                      confidence="high", still_unsure=["Le reste n'a pas été vérifié."], evidence_refs=[*right[:2], *wrong[:2]])
         value.update({"wrong_gap": {"gap_type": "concept" if facts["graded_gap"] != "concept" else "terminology"},
                       "wrong_as_right": {"what_you_showed": [point(r) for r in wrong[:1]]},
                       "right_as_wrong": {"what_is_missing": [point(r) for r in right[:1]]},
+                      "wrong_remaining": {"remaining": [h["id"] for h in facts["differential"]]},
+                      "wrong_ruled_out": {"ruled_out": [{"hypothesis": h["id"], "text": "No.", "ref": h["because"][0]}
+                                                        for h in facts["differential"] if h["because"]]},
+                      "wrong_reason": {"ruled_out": [{"hypothesis": h["id"], "text": "No.", "ref": "p1.terminology"}
+                                                     for h in facts["differential"] if h["status"] == "ruled_out"]},
+                      "wrong_evidence": {"main_evidence": right[:2]},
+                      "guesses_part": {"what_is_missing": [{"text": "Ton résultat pour b n'était pas juste.", "ref": r} for r in wrong[:1]]},
+                      "mastery": {"diagnosis": "Tu maîtrises l'idée, il reste le mot."},
+                      "forgets_one": {"ruled_out": []},
                       "nothing_missing": {"what_is_missing": []},
                       "unknown_ref": {"what_you_showed": [point("p0.invented")]},
                       "untidy": {"what_you_showed": [point(right[0]), {"text": "  ", "ref": right[1]}], "still_unsure": [""],
@@ -726,9 +749,12 @@ def test_first_dose_uses_the_mentor_lesson_with_the_term_bridge_and_a_pass_demon
     assert view["stage"] == "first_dose" and view["board"]["question"] == practice
 
     response = graded(client, sid, response, 0)                                  # practice wrong: said honestly, then go on
+    assert response["messages"][-1]["text_md"] == ("Ta réponse d'entraînement n'est pas encore juste. Avant une nouvelle question\u00a0: "
+        "qu'est-ce qui t'a surpris dans **Zuweisung** par rapport à ce que tu connaissais de Pascal\u00a0? (non noté)")
+    response = say(client, sid, message="Que = suffit en Java.")                  # the reflection, then the fresh question
     fresh = actions(response, "show_question")[0]
     assert fresh["phase"] == "reassessment" and "lesson" not in fresh            # the fresh question is answered unaided
-    assert response["messages"][-1]["text_md"] == ("Ta réponse d'entraînement n'est pas encore juste. "
+    assert response["messages"][-1]["text_md"] == ("Merci, j'ai enregistré ta réflexion. "
                                                    "Voici maintenant une nouvelle question sur Programming fundamentals, sans la leçon.")
     assert not actions(response, "update_graph")
 
@@ -747,7 +773,8 @@ def test_first_dose_uses_the_mentor_lesson_with_the_term_bridge_and_a_pass_demon
 def test_first_dose_fail_is_said_honestly_and_changes_nothing_on_the_graph(world, choice, said):
     client, model, _ = world
     sid, response = start_dose(client, model)
-    response = graded(client, sid, response, 1)                                  # practice right does not count as a pass
+    graded(client, sid, response, 1)                                             # practice right does not count as a pass
+    response = say(client, sid, message="Rien de spécial.")
     response = graded(client, sid, response, choice)
     assert response["stage"] == "done"
     node = next(n for n in actions(response, "update_graph")[0]["graph"]["nodes"] if n["id"] == "p1")

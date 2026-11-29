@@ -35,7 +35,7 @@ def test_ana_can_pick_any_waiting_question_and_grading_stays_the_same(world):
     model.thoughts = [{"next_probe_id": "transfer", "why_this_probe": "Je veux te voir suivre un programme."}]
     response = graded(client, sid, response, 1)
     assert question(response)["id"] == "transfer"                                    # not notation, the default
-    assert notes(response) == {"subject": "Programming fundamentals", "hypothesis": "Je teste si le vocabulaire bloque.",
+    assert {k: v for k, v in notes(response).items() if k != "differential"} == {"subject": "Programming fundamentals", "hypothesis": "Je teste si le vocabulaire bloque.",
                                "confidence": "low", "next": "transfer", "why": "Je veux te voir suivre un programme."}
     assert "Je veux te voir suivre un programme." in text(response)                    # she says what she tests next, and why
     after = stored_run(database)["checks"]["1"]["items"]
@@ -238,7 +238,8 @@ def test_the_diagnosis_cites_the_real_answers_and_is_written_once(world):
     assert len(model.diagnosing) == 1
 
 
-@pytest.mark.parametrize("behaviour", ["wrong_gap", "wrong_as_right", "right_as_wrong", "nothing_missing"])
+@pytest.mark.parametrize("behaviour", ["wrong_gap", "wrong_as_right", "right_as_wrong", "nothing_missing",
+                                       "wrong_remaining", "wrong_ruled_out", "wrong_reason", "wrong_evidence"])
 def test_when_the_diagnosis_contradicts_the_grading_the_code_wins(world, behaviour):
     client, model, _ = world
     sid, _ = bridge_session(client, model)
@@ -255,6 +256,7 @@ def test_the_diagnosis_falls_back_to_haiku_and_then_to_the_fixed_text(world):
     client, model, _ = world
     for behaviours, tiers in ((["unknown_ref", "valid"], ["large", "large"]),           # invalid: one retry with the reason
                               (["unknown_ref", "unknown_ref", "valid"], ["large", "large", "mid"]),
+                              (["forgets_one", "valid"], ["large", "large"]),           # an explanation is missing
                               (["down", "valid"], ["large", "mid"]),                    # provider down: straight to Haiku
                               (["down", "unknown_ref"], ["large", "mid"])):
         model.diagnosing.clear()
@@ -276,7 +278,7 @@ def test_small_gaps_in_the_diagnosis_output_are_repaired(world):
     assert len(model.diagnosing) == 1 and "**Ce qui manque**" in text(response) and "•  (" not in text(response)
     with sqlite3.connect(database) as connection:
         state = json.loads(connection.execute("SELECT payload FROM ana_sessions WHERE id=?", (sid,)).fetchone()[0])
-    assert state["diagnosis"]["evidence_refs"] == ["p0.foundation", "p1.terminology"]
+    assert state["diagnosis"]["evidence_refs"] == ["p0.foundation", "p1.terminology", "p1.foundation", "p1.notation"]
 
 
 def test_ana_does_not_add_questions_of_her_own():

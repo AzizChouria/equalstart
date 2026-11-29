@@ -35,12 +35,12 @@ from fastapi import APIRouter, FastAPI, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 from starlette.concurrency import run_in_threadpool
 
-from . import db, diagnosis, diagnostics
+from . import db, diagnosis, diagnostics, differential
 from .ana_text import TEXT, say, write_in
 from .llm import LLMUnavailable, Router
 from .mentor import check_resolved, next_question, read_run
 from .model_config import mode_for
-from .prescription import DEFAULT_LABEL, appears, prescribe
+from .prescription import DEFAULT_LABEL, prescribe
 from .students import get_course as read_course, get_student as read_student, transaction
 
 log = logging.getLogger(__name__)
@@ -117,7 +117,7 @@ SYSTEM_RULES = (
     "(never translate them) and name the subject of a check; when facts.check_instead is set say which subject you check instead; "
     "never repeat a sentence or a fact already said in `recent`, and at the prescription stage do not mention the finding again. When facts.finding is terminology, concept or "
     "mixed, state it plainly as what the answers show (do not say you are unsure), mention nothing else about the answers, and end with the next step (they can look at their plan now), never with a remark that you cannot say more or are unsure. "
-    "In the first lesson (facts.dose_question, facts.practice_result, facts.dose_passed) the check is over, so report exactly "
+    "In the first lesson (facts.dose_question, facts.dose_passed) the check is over, so report exactly "
     "the result in the facts. When facts.dose_passed is true, say in ONE sentence what changed and quote facts.dose_answer; "
     "claim nothing beyond that one answer. When it is false, say plainly that it is not right yet and still needs practice, "
     "give the draft's next step, and never congratulate or call it a success. In the stages first_dose and done, only "
@@ -269,6 +269,7 @@ def new_state() -> dict:
         "dose": None,  # the first dose: {index, was, detail, current, passed (None until the fresh question is graded)}
         "notes": None, "notes_log": [],     # Ana's working hypothesis: {subject, hypothesis, confidence, next, why}
         "open": None, "open_answers": {},   # the open question being asked; the answers read so far, by prerequisite id
+        "differentials": {},                # the differential diagnosis of each check, by prerequisite id (differential.py)
         "german_note": False,               # the "in German on purpose" note has been said
         "diagnosis": None,                  # the checked diagnosis text; written once
         "history": [], "ui": [], "pending": None,
@@ -291,8 +292,7 @@ def neutral(text: str | None, secrets: list[str], language: str) -> bool:
     """Safe to show during a check: one short sentence about what Ana is testing, with no verdict on an answer and no
     correct answer (asked or still to come). ":=" is code, not a second clause. Languages this cannot check (Arabic) never show the model's text."""
     text, form = (text or "").strip(), TENTATIVE.get(language)
-    return bool(text and form and form.match(text) and len(text) <= 240 and not re.search(r"[.!?]\s+\S|;|:(?!=)", text)
-                and not VERDICT.search(text) and not any(appears(secret, text) for secret in secrets))
+    return bool(form and form.match(text) and differential.clean(text, secrets) and not VERDICT.search(text))
 
 
 def chips(*items) -> UiAction:
@@ -524,7 +524,7 @@ class Machine:
             raise fail(409, "invalid_phase", "That answer has not been graded yet.")
         state["check"]["evidence"] = run["evidence"]
         facts.update(graded_question=question_id)  # correctness is never said during a check
-        run = await self.think(state, run, facts)
+        run, _ = await asyncio.gather(self.think(state, run, facts), self.update_differential(state))
         actions = self.ask_check_question(state, run, facts) or self.ask_open_question(state, facts)
         return [self.notes_action(state), *actions]
 
@@ -586,6 +586,21 @@ class Machine:
         state["notes_log"].append({**state["notes"], "after": check["answers"][-1]["question_id"], "chosen_by_ana": chosen is not None})
         return run
 
+    async def update_differential(self, state):
+        """Statuses come from the graded answers (differential.py). Only the wording of a change can come from the model."""
+        check, index, language = self.stored_check(state), state["check"]["index"], language_of(state)
+        course = None
+        if str(index) in state["materials"]:
+            with closing(db.connect(self.database)) as connection:
+                course = read_course(connection, state["materials"][str(index)])
+        subject = state["prerequisites"][index]["subject"]
+        changed = differential.update(state["differentials"], pid(index), subject, check, language, check_resolved(check), course)
+        await differential.explain(lambda *call: self.ask_model(state, *call), changed, check, subject, language)
+
+    def shown_notes(self, state):
+        checking = state["stage"] in ("check", "language_followup")
+        return state["notes"] and {**state["notes"], "differential": differential.public(state["differentials"], checking)}
+
     def open_readings(self, state) -> list[dict]:
         # Whether a reading fits the graded answers would give those away, so it waits until every check is over.
         checking = state["stage"] in ("check", "language_followup")
@@ -595,7 +610,7 @@ class Machine:
                 for key, entry in state["open_answers"].items()]
 
     def notes_action(self, state):
-        return UiAction(type="update_notes", payload={"notes": state["notes"], "open_readings": self.open_readings(state)})
+        return UiAction(type="update_notes", payload={"notes": self.shown_notes(state), "open_readings": self.open_readings(state)})
 
     def ask_open_question(self, state, facts):
         """One open question per check, once its graded questions are locked in. Not graded, and it can be skipped."""
@@ -661,7 +676,7 @@ class Machine:
                 "prerequisites": [{"id": pid(i), "subject": p["subject"], "reason": p["reason"]} for i, p in enumerate(state["prerequisites"])],
                 "graph": graph, "finding": state["finding"], "roadmap": state["roadmap"],
                 "module_id": state["module_id"], "question": question, "plan_ready": self.plan_ready(state),
-                "notes": state["notes"], "open_readings": self.open_readings(state)}
+                "notes": self.shown_notes(state), "open_readings": self.open_readings(state)}
 
     async def after_check(self, state, run, facts):
         """Turn the mentor's findings for this check into Ana's gap types. "I don't know yet" is never evidence of a gap."""
@@ -728,7 +743,8 @@ class Machine:
         question = (await self.w.call("POST", f"/api/students/{state['student_id']}/diagnostic/next"))["question"]
         if question is not None:
             return self.ask_followup_question(state, question, facts)
-        return await self.enter_diagnosis(state, facts)
+        actions = await self.enter_diagnosis(state, facts)
+        return [self.notes_action(state), *actions]
 
     def check_evidence(self, state) -> dict[int, dict]:
         """Per checked prerequisite: the questions, what the student answered, the result, and the PDF pages it rests on.
@@ -840,7 +856,8 @@ class Machine:
         for i, p in enumerate(state["prerequisites"]):
             reading = readings.get(pid(i))
             prerequisites.append({
-                "id": pid(i), "subject": p["subject"], "state": nodes[pid(i)]["state"],
+                "id": pid(i), "subject": p["subject"],  # checked without a clear result is not the same as not checked
+                "state": "checked, not enough evidence yet" if i in results and nodes[pid(i)]["state"] == "not_assessed" else nodes[pid(i)]["state"],
                 "confidence_before": state["background"]["confidence"].get(pid(i)),
                 "findings": list(dict.fromkeys(real_gaps(results[i]) + results[i]["detail"])) if i in results else [],
                 "answers": [{"ref": f"{pid(i)}.{e['question_id']}", "tests": e["question_id"], "language": e["language"],
@@ -853,7 +870,7 @@ class Machine:
         return {"goal": state["goal"], "explanation_language": language_of(state),
                 "prior_programming_languages": state["background"]["prior_languages"] or [],
                 "graded_gap": state["finding"]["gap_type"] if state["finding"] else "not_sure" if unsure else "none",
-                "prerequisites": prerequisites}
+                "prerequisites": prerequisites, **differential.diagnosis_facts(state["differentials"])}
 
     async def explain_diagnosis(self, state, facts):
         """Written once. The finding itself is already decided; this only explains it."""
@@ -1014,8 +1031,9 @@ class Machine:
         unsure = self.choices(state).get(question_id) is None
         result = "unsure" if unsure else "right" if graded["correct"] else "not right"
         if run["question"] is not None:
-            facts["practice_result"] = result
-            return self.ask_dose_question(state, run, facts)
+            dose["current"] = "reflection"  # the fresh question waits for it
+            facts["say"] = f"{say(language_of(state), f'practice_{result}')} {self.reflection_question(state)}"
+            return []
         dose["passed"] = graded["correct"]
         items = state["roadmap"]["items"]
         facts.update(dose_subject=state["prerequisites"][dose["index"]]["subject"], dose_passed=dose["passed"],
@@ -1025,6 +1043,22 @@ class Machine:
                      else items[0].get("first_step_md") or run["progress"][str(dose["index"])]["next_action"])
         await self.enter_done(state, facts)
         return [UiAction(type="update_graph", payload={"graph": self.graph(state)})]
+
+    def reflection_question(self, state):
+        index = state["dose"]["index"]
+        return differential.reflection_question(state["differentials"].get(pid(index)), state["prerequisites"][index]["subject"],
+                                                language_of(state))
+
+    async def on_reflection(self, state, text, facts):
+        """Saved with the mentor's check and never graded. Then comes the fresh question."""
+        await self.w.call("POST", f"/api/mentor/{state['mentor_id']}/reflection",
+                          {"assessment_id": state["check"]["id"], "text": text[:500]})  # the endpoint's limit
+        reply = await differential.reflection_reply(lambda *call: self.ask_model(state, *call), text, self.stored_check(state),
+                                                    language_of(state), VERDICT)
+        run = await self.w.call("GET", f"/api/mentor/{state['mentor_id']}")
+        actions = self.ask_dose_question(state, run, facts)
+        facts["say"] = f"{reply} {say(language_of(state), 'dose_fresh', subject=facts['dose_subject'])}"
+        return actions
 
     async def enter_first_dose(self, state, facts):
         index = self.dose_index(state)
@@ -1098,6 +1132,8 @@ class Machine:
             return await self.on_answer(state, data["question_id"], facts)
         if kind == "open_answer":
             return await self.on_open_answer(state, data["text"], facts)
+        if kind == "reflection":
+            return await self.on_reflection(state, data["text"], facts)
         return await self.restage(state, facts)  # plain chat: say something about where we are, change nothing
 
     async def restage(self, state, facts):
@@ -1122,6 +1158,8 @@ class Machine:
             return await self.enter_diagnosis(state, facts)
         if stage == "prescription":
             return await self.enter_prescription(state, facts)
+        if stage == "first_dose" and (state["dose"] or {}).get("current") == "reflection":
+            facts["say"] = self.reflection_question(state)
         facts["finished"] = stage == "done"
         return [UiAction(**a) for a in state["ui"]]
 
@@ -1216,8 +1254,6 @@ def draft_text(state: dict, facts: dict, language: str = "en") -> str:
         text += f" {t('no_lesson_' + facts['no_lesson_because'], subject=facts['no_lesson'])}"
     if stage == "first_dose" and facts.get("dose_question") == "practice":
         text = t("dose_practice", subject=facts["dose_subject"])
-    if stage == "first_dose" and facts.get("dose_question") == "reassessment":
-        text = f"{t('practice_' + facts['practice_result'])} {t('dose_fresh', subject=facts['dose_subject'])}"
     if stage == "done" and "dose_passed" in facts:
         if facts["dose_passed"]:
             text = t("dose_passed", answer=facts["dose_answer"], subject=facts["dose_subject"], was=t(f"gap_{facts['dose_was']}"))
@@ -1400,6 +1436,10 @@ def ana_routes(database: str, router: Router, app: FastAPI) -> APIRouter:
                         kind, data = "open_answer", {"text": body.message.strip()}  # typed instead of using the card
                         if not data["text"]:
                             raise fail(400, "bad_request", "Write a few words, or skip the question.")
+                    elif state["stage"] == "first_dose" and (state["dose"] or {}).get("current") == "reflection":
+                        kind, data = "reflection", {"text": body.message.strip()}
+                        if not data["text"]:
+                            raise fail(400, "bad_request", "Write a few words first.")
                     else:
                         kind = "chat"
                 if degraded or clarify:

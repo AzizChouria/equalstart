@@ -10,6 +10,7 @@ import { STATE_LABEL } from "../lib/conceptState";
 import { describeError } from "../lib/errors";
 import { h2, panel } from "../lib/ui";
 import { AnaNotes, OpenReadings } from "./AnaNotes";
+import { DecidingEvidence, DifferentialCard } from "./DifferentialCard";
 import { Icon } from "./Icon";
 import { Markdown } from "./Markdown";
 import { PrerequisiteCard } from "./PrerequisiteCard";
@@ -164,6 +165,8 @@ export function StudentFile({ board, stage }: Props) {
       </div>
       {/* First on the board, so it is visible on a laptop during the checks. Afterwards the diagnosis replaces it. */}
       {board.notes && !afterChecks && <AnaNotes notes={board.notes} />}
+      <DifferentialCard notes={board.notes} />
+      <DecidingEvidence notes={board.notes} />
       <OpenReadings readings={board.openReadings} />
       {empty && <p className="text-muted">Ana fills in your file as you talk: what to know first, your readiness graph, and what her checks show.</p>}
 
