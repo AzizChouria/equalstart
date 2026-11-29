@@ -1,0 +1,835 @@
+{
+ "_label": "FIXTURE — not real analysis: a recorded Path A conversation, replayed in order",
+ "turns": [
+  {
+   "session_id": "ana_c14df34718ab440ba15143a1c9de8d48",
+   "stage": "intake_goal",
+   "messages": [
+    {
+     "role": "ana",
+     "text_md": "Welcome! I'm Ana, and I'll help you plan your study. What would you like to learn?"
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "show_chips",
+     "payload": {
+      "chips": [
+       {
+        "chip": "goal",
+        "value": "Java",
+        "label": "Java"
+       },
+       {
+        "chip": "goal",
+        "value": "Machine learning",
+        "label": "Machine learning"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "session_id": "ana_c14df34718ab440ba15143a1c9de8d48",
+   "stage": "show_prerequisites",
+   "messages": [
+    {
+     "role": "ana",
+     "text_md": "Here are the prerequisites that usually help before Java: programming fundamentals, discrete mathematics, and basic algorithms and data representation. Does this look right to you?"
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "show_prerequisites",
+     "payload": {
+      "goal": "Java",
+      "prerequisites": [
+       {
+        "id": "p0",
+        "subject": "Programming fundamentals",
+        "reason": "Java programs are built from variables, conditionals, loops, and functions, so learners need to read and write step-by-step instructions before any Java-specific syntax makes sense."
+       },
+       {
+        "id": "p1",
+        "subject": "Discrete mathematics",
+        "reason": "Logical reasoning, Boolean expressions, sets, and counting appear early in Java for conditions, data structures, and tracing program behaviour."
+       },
+       {
+        "id": "p2",
+        "subject": "Basic algorithms and data representation",
+        "reason": "Learners need to understand how values, arrays, and simple searching or sorting are stored and processed, which underpins collections and object-oriented code in Java."
+       }
+      ]
+     }
+    },
+    {
+     "type": "show_chips",
+     "payload": {
+      "chips": [
+       {
+        "chip": "continue",
+        "value": "yes",
+        "label": "Looks right"
+       },
+       {
+        "chip": "change_goal",
+        "value": "yes",
+        "label": "Change subject"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "session_id": "ana_c14df34718ab440ba15143a1c9de8d48",
+   "stage": "intake_background",
+   "messages": [
+    {
+     "role": "ana",
+     "text_md": "Thanks for looking over those prerequisites. Next, I'd like to know a bit about your background. Which programming languages do you already know?"
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "show_chips",
+     "payload": {
+      "chips": [
+       {
+        "chip": "prior_languages",
+        "value": "Pascal",
+        "label": "Pascal"
+       },
+       {
+        "chip": "prior_languages",
+        "value": "Python",
+        "label": "Python"
+       },
+       {
+        "chip": "prior_languages",
+        "value": "C",
+        "label": "C"
+       },
+       {
+        "chip": "prior_languages",
+        "value": "none",
+        "label": "None yet"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "session_id": "ana_c14df34718ab440ba15143a1c9de8d48",
+   "stage": "intake_background",
+   "messages": [
+    {
+     "role": "ana",
+     "text_md": "Thanks for sharing your programming background so far. Next, I'd like to know which languages you speak. Which languages do you speak?"
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "show_chips",
+     "payload": {
+      "chips": [
+       {
+        "chip": "spoken_languages",
+        "value": "Deutsch",
+        "label": "Deutsch"
+       },
+       {
+        "chip": "spoken_languages",
+        "value": "English",
+        "label": "English"
+       },
+       {
+        "chip": "spoken_languages",
+        "value": "Français",
+        "label": "Français"
+       },
+       {
+        "chip": "spoken_languages",
+        "value": "العربية",
+        "label": "العربية"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "session_id": "ana_c14df34718ab440ba15143a1c9de8d48",
+   "stage": "intake_background",
+   "messages": [
+    {
+     "role": "ana",
+     "text_md": "I've added a bridge from Pascal to Java to your plan. Since you already know Pascal, that should help as a starting point. In which language would you like me to explain things?"
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "show_prerequisites",
+     "payload": {
+      "goal": "Java",
+      "prerequisites": [
+       {
+        "id": "p0",
+        "subject": "Programming fundamentals",
+        "reason": "Java programs are built from variables, assignment, conditionals, and loops, and tracing how a variable's value changes line by line is the core skill needed to read and debug Java code from the first week."
+       },
+       {
+        "id": "p1",
+        "subject": "Discrete mathematics",
+        "reason": "Reasoning about boolean conditions, sets, and logical truth values is needed to predict what Java conditionals and loop tests will do, and it supports precise thinking about program correctness."
+       },
+       {
+        "id": "p2",
+        "subject": "Algorithms and data structures",
+        "reason": "Arrays, lists, and object references are the data structures Java programs manipulate first, and understanding them helps learners follow how data moves through a program."
+       }
+      ]
+     }
+    },
+    {
+     "type": "show_chips",
+     "payload": {
+      "chips": [
+       {
+        "chip": "explanation_language",
+        "value": "de",
+        "label": "Deutsch"
+       },
+       {
+        "chip": "explanation_language",
+        "value": "en",
+        "label": "English"
+       },
+       {
+        "chip": "explanation_language",
+        "value": "fr",
+        "label": "Français"
+       },
+       {
+        "chip": "explanation_language",
+        "value": "ar",
+        "label": "العربية"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "session_id": "ana_c14df34718ab440ba15143a1c9de8d48",
+   "stage": "intake_background",
+   "messages": [
+    {
+     "role": "ana",
+     "text_md": "Dans quelle mesure te sens-tu à l'aise avec **Programming fundamentals** (les bases de la programmation), de 1 (pas du tout) à 5 (très à l'aise) ?"
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "show_chips",
+     "payload": {
+      "chips": [
+       {
+        "chip": "confidence",
+        "value": "1",
+        "label": "1",
+        "prerequisite_id": "p0"
+       },
+       {
+        "chip": "confidence",
+        "value": "2",
+        "label": "2",
+        "prerequisite_id": "p0"
+       },
+       {
+        "chip": "confidence",
+        "value": "3",
+        "label": "3",
+        "prerequisite_id": "p0"
+       },
+       {
+        "chip": "confidence",
+        "value": "4",
+        "label": "4",
+        "prerequisite_id": "p0"
+       },
+       {
+        "chip": "confidence",
+        "value": "5",
+        "label": "5",
+        "prerequisite_id": "p0"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "session_id": "ana_c14df34718ab440ba15143a1c9de8d48",
+   "stage": "intake_background",
+   "messages": [
+    {
+     "role": "ana",
+     "text_md": "Dans quelle mesure te sens-tu à l'aise avec **Discrete mathematics** (les mathématiques discrètes), de 1 (pas du tout) à 5 (très à l'aise) ?"
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "show_chips",
+     "payload": {
+      "chips": [
+       {
+        "chip": "confidence",
+        "value": "1",
+        "label": "1",
+        "prerequisite_id": "p1"
+       },
+       {
+        "chip": "confidence",
+        "value": "2",
+        "label": "2",
+        "prerequisite_id": "p1"
+       },
+       {
+        "chip": "confidence",
+        "value": "3",
+        "label": "3",
+        "prerequisite_id": "p1"
+       },
+       {
+        "chip": "confidence",
+        "value": "4",
+        "label": "4",
+        "prerequisite_id": "p1"
+       },
+       {
+        "chip": "confidence",
+        "value": "5",
+        "label": "5",
+        "prerequisite_id": "p1"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "session_id": "ana_c14df34718ab440ba15143a1c9de8d48",
+   "stage": "intake_background",
+   "messages": [
+    {
+     "role": "ana",
+     "text_md": "Dans quelle mesure te sens-tu à l'aise avec **Algorithms and data structures** (les algorithmes et les structures de données), de 1 (pas du tout) à 5 (très à l'aise) ?"
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "show_chips",
+     "payload": {
+      "chips": [
+       {
+        "chip": "confidence",
+        "value": "1",
+        "label": "1",
+        "prerequisite_id": "p2"
+       },
+       {
+        "chip": "confidence",
+        "value": "2",
+        "label": "2",
+        "prerequisite_id": "p2"
+       },
+       {
+        "chip": "confidence",
+        "value": "3",
+        "label": "3",
+        "prerequisite_id": "p2"
+       },
+       {
+        "chip": "confidence",
+        "value": "4",
+        "label": "4",
+        "prerequisite_id": "p2"
+       },
+       {
+        "chip": "confidence",
+        "value": "5",
+        "label": "5",
+        "prerequisite_id": "p2"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "session_id": "ana_c14df34718ab440ba15143a1c9de8d48",
+   "stage": "request_material",
+   "messages": [
+    {
+     "role": "ana",
+     "text_md": "As-tu un PDF du cours **Programming fundamentals** (les bases de la programmation) ? C'est facultatif, tu peux passer cette étape si tu n'en as pas."
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "request_upload",
+     "payload": {
+      "prerequisite_id": "p0",
+      "prerequisite": "Programming fundamentals",
+      "reason": "Java programs are built from variables, assignment, conditionals, and loops, and tracing how a variable's value changes line by line is the core skill needed to read and debug Java code from the first week.",
+      "optional": true
+     }
+    },
+    {
+     "type": "show_chips",
+     "payload": {
+      "chips": [
+       {
+        "chip": "skip",
+        "value": "yes",
+        "label": "Skip this one",
+        "prerequisite_id": "p0"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "session_id": "ana_c14df34718ab440ba15143a1c9de8d48",
+   "stage": "request_material",
+   "messages": [
+    {
+     "role": "ana",
+     "text_md": "As-tu un PDF du cours **Discrete mathematics** (les mathématiques discrètes) ? C'est facultatif, tu peux passer cette étape si tu n'en as pas."
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "request_upload",
+     "payload": {
+      "prerequisite_id": "p1",
+      "prerequisite": "Discrete mathematics",
+      "reason": "Reasoning about boolean conditions, sets, and logical truth values is needed to predict what Java conditionals and loop tests will do, and it supports precise thinking about program correctness.",
+      "optional": true
+     }
+    },
+    {
+     "type": "show_chips",
+     "payload": {
+      "chips": [
+       {
+        "chip": "skip",
+        "value": "yes",
+        "label": "Skip this one",
+        "prerequisite_id": "p1"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "session_id": "ana_c14df34718ab440ba15143a1c9de8d48",
+   "stage": "request_material",
+   "messages": [
+    {
+     "role": "ana",
+     "text_md": "As-tu un PDF du cours **Algorithms and data structures** (les algorithmes et les structures de données) ? C'est facultatif, tu peux passer cette étape si tu n'en as pas."
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "request_upload",
+     "payload": {
+      "prerequisite_id": "p2",
+      "prerequisite": "Algorithms and data structures",
+      "reason": "Arrays, lists, and object references are the data structures Java programs manipulate first, and understanding them helps learners follow how data moves through a program.",
+      "optional": true
+     }
+    },
+    {
+     "type": "show_chips",
+     "payload": {
+      "chips": [
+       {
+        "chip": "skip",
+        "value": "yes",
+        "label": "Skip this one",
+        "prerequisite_id": "p2"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "session_id": "ana_c14df34718ab440ba15143a1c9de8d48",
+   "stage": "check",
+   "messages": [
+    {
+     "role": "ana",
+     "text_md": "Voici la question 1. Prends ton temps."
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "show_question",
+     "payload": {
+      "source": "mentor",
+      "question": {
+       "id": "foundation",
+       "prompt": "Quelle est la syntaxe correcte pour assigner la valeur 10 à une variable nommée 'y' en Pascal?",
+       "choices": [
+        "y := 10;",
+        "y = 10;",
+        "y == 10;"
+       ],
+       "language": "fr"
+      },
+      "answer": {
+       "method": "POST",
+       "path": "/api/mentor/mentor_3cfc0441fd894393b2ae8d58e4a3e1d5/answer",
+       "assessment_source": "ai",
+       "assessment_id": "08472c5cbfc34c20a86f589fd58f4f7b",
+       "choice_null_means": "I don't know yet"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "session_id": "ana_c14df34718ab440ba15143a1c9de8d48",
+   "stage": "language_followup",
+   "messages": [
+    {
+     "role": "ana",
+     "text_md": "Voici la question 2. Elle porte sur la formulation et la notation, pas sur tes capacités."
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "show_question",
+     "payload": {
+      "source": "mentor",
+      "question": {
+       "id": "notation",
+       "prompt": "Quelle est la syntaxe correcte pour assigner la valeur 40 à une variable nommée 'v' en Java?",
+       "choices": [
+        "int v = 40;",
+        "v = 40;",
+        "v == 40;"
+       ],
+       "language": "fr"
+      },
+      "answer": {
+       "method": "POST",
+       "path": "/api/mentor/mentor_3cfc0441fd894393b2ae8d58e4a3e1d5/answer",
+       "assessment_source": "ai",
+       "assessment_id": "08472c5cbfc34c20a86f589fd58f4f7b",
+       "choice_null_means": "I don't know yet"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "session_id": "ana_c14df34718ab440ba15143a1c9de8d48",
+   "stage": "language_followup",
+   "messages": [
+    {
+     "role": "ana",
+     "text_md": "Voici la question 3. Elle porte sur la formulation et la notation, pas sur tes capacités. Peux-tu me dire ce que tu comprends de l'énoncé ?"
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "show_question",
+     "payload": {
+      "source": "mentor",
+      "question": {
+       "id": "terminology",
+       "prompt": "Quelle est la traduction française du mot allemand 'Zuweisung'?",
+       "choices": [
+        "Attribution",
+        "Égalité",
+        "Comparaison"
+       ],
+       "language": "fr"
+      },
+      "answer": {
+       "method": "POST",
+       "path": "/api/mentor/mentor_3cfc0441fd894393b2ae8d58e4a3e1d5/answer",
+       "assessment_source": "ai",
+       "assessment_id": "08472c5cbfc34c20a86f589fd58f4f7b",
+       "choice_null_means": "I don't know yet"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "session_id": "ana_c14df34718ab440ba15143a1c9de8d48",
+   "stage": "check",
+   "messages": [
+    {
+     "role": "ana",
+     "text_md": "Voici la question 4. Prends ton temps."
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "show_question",
+     "payload": {
+      "source": "mentor",
+      "question": {
+       "id": "transfer",
+       "prompt": "Quelle est la syntaxe correcte pour assigner la valeur 20 à une variable nommée 'z' en Java?",
+       "choices": [
+        "int z = 20;",
+        "z = 20;",
+        "z == 20;"
+       ],
+       "language": "de"
+      },
+      "answer": {
+       "method": "POST",
+       "path": "/api/mentor/mentor_3cfc0441fd894393b2ae8d58e4a3e1d5/answer",
+       "assessment_source": "ai",
+       "assessment_id": "08472c5cbfc34c20a86f589fd58f4f7b",
+       "choice_null_means": "I don't know yet"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "session_id": "ana_c14df34718ab440ba15143a1c9de8d48",
+   "stage": "check",
+   "messages": [
+    {
+     "role": "ana",
+     "text_md": "C'est juste, bravo. Voici la question 5, prends ton temps."
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "show_question",
+     "payload": {
+      "source": "mentor",
+      "question": {
+       "id": "practice",
+       "prompt": "Quelle est la signification du mot allemand 'Zuweisung' en programmation?",
+       "choices": [
+        "Attribution",
+        "Égalité",
+        "Comparaison"
+       ],
+       "language": "fr"
+      },
+      "answer": {
+       "method": "POST",
+       "path": "/api/mentor/mentor_3cfc0441fd894393b2ae8d58e4a3e1d5/answer",
+       "assessment_source": "ai",
+       "assessment_id": "08472c5cbfc34c20a86f589fd58f4f7b",
+       "choice_null_means": "I don't know yet"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "session_id": "ana_c14df34718ab440ba15143a1c9de8d48",
+   "stage": "check",
+   "messages": [
+    {
+     "role": "ana",
+     "text_md": "C'est juste, bravo. Voici la question 6, prends ton temps."
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "show_question",
+     "payload": {
+      "source": "mentor",
+      "question": {
+       "id": "reassessment",
+       "prompt": "Quelle est la syntaxe correcte pour assigner la valeur 30 à une variable nommée 'w' en Java?",
+       "choices": [
+        "int w = 30;",
+        "w = 30;",
+        "w == 30;"
+       ],
+       "language": "de"
+      },
+      "answer": {
+       "method": "POST",
+       "path": "/api/mentor/mentor_3cfc0441fd894393b2ae8d58e4a3e1d5/answer",
+       "assessment_source": "ai",
+       "assessment_id": "08472c5cbfc34c20a86f589fd58f4f7b",
+       "choice_null_means": "I don't know yet"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "session_id": "ana_c14df34718ab440ba15143a1c9de8d48",
+   "stage": "diagnosis",
+   "messages": [
+    {
+     "role": "ana",
+     "text_md": "Je n'ai pas pu préparer de vérification pour les mathématiques discrètes pour l'instant. Tes réponses montrent un écart de **terminologie**. Tu peux maintenant regarder ton plan."
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "update_graph",
+     "payload": {
+      "graph": {
+       "nodes": [
+        {
+         "id": "p0",
+         "label": "Programming fundamentals",
+         "state": "needs_practice",
+         "confidence": 1
+        },
+        {
+         "id": "p1",
+         "label": "Discrete mathematics",
+         "state": "not_assessed",
+         "confidence": 4
+        },
+        {
+         "id": "p2",
+         "label": "Algorithms and data structures",
+         "state": "not_assessed",
+         "confidence": 4
+        }
+       ],
+       "target": "Java"
+      }
+     }
+    },
+    {
+     "type": "show_finding",
+     "payload": {
+      "finding": {
+       "gap_type": "terminology",
+       "label": "Variable Assignment in Programming",
+       "source": "mentor",
+       "evidence": [
+        {
+         "question_id": "foundation",
+         "correct": true,
+         "observation": "Foundation question: right"
+        },
+        {
+         "question_id": "notation",
+         "correct": true,
+         "observation": "Notation question: right"
+        },
+        {
+         "question_id": "terminology",
+         "correct": false,
+         "observation": "Terminology question: not right"
+        },
+        {
+         "question_id": "transfer",
+         "correct": true,
+         "observation": "Transfer question: right"
+        },
+        {
+         "question_id": "practice",
+         "correct": true,
+         "observation": "Practice question: right"
+        },
+        {
+         "question_id": "reassessment",
+         "correct": true,
+         "observation": "Reassessment question: right"
+        }
+       ],
+       "detail": []
+      }
+     }
+    },
+    {
+     "type": "show_chips",
+     "payload": {
+      "chips": [
+       {
+        "chip": "continue",
+        "value": "yes",
+        "label": "See my plan"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "session_id": "ana_c14df34718ab440ba15143a1c9de8d48",
+   "stage": "prescription",
+   "messages": [
+    {
+     "role": "ana",
+     "text_md": "Tes réponses montrent un écart de **terminologie**, pas de compréhension des idées elles-mêmes. Voici ton plan, dans l'ordre qui a du sens : **Programmation fondamentale**, puis **Mathématiques discrètes**, puis **Algorithmes et structures de données**. Tu peux maintenant regarder ton plan."
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "show_prescription",
+     "payload": {
+      "roadmap": {
+       "goal": "Java",
+       "items": [
+        {
+         "order": 1,
+         "concept_id": "p0",
+         "label": "Programming fundamentals",
+         "why_md": "Java programs are built from variables, assignment, conditionals, and loops, and tracing how a variable's value changes line by line is the core skill needed to read and debug Java code from the first week.",
+         "builds_on": []
+        },
+        {
+         "order": 2,
+         "concept_id": "p1",
+         "label": "Discrete mathematics",
+         "why_md": "Reasoning about boolean conditions, sets, and logical truth values is needed to predict what Java conditionals and loop tests will do, and it supports precise thinking about program correctness.",
+         "builds_on": []
+        },
+        {
+         "order": 3,
+         "concept_id": "p2",
+         "label": "Algorithms and data structures",
+         "why_md": "Arrays, lists, and object references are the data structures Java programs manipulate first, and understanding them helps learners follow how data moves through a program.",
+         "builds_on": []
+        }
+       ]
+      }
+     }
+    },
+    {
+     "type": "show_chips",
+     "payload": {
+      "chips": [
+       {
+        "chip": "continue",
+        "value": "yes",
+        "label": "Start my first lesson"
+       }
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

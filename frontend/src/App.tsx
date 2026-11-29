@@ -1,7 +1,9 @@
 // Course-first app: Onboarding → Upload → Analysis → Diagnostic → Priorities → Learn → Progress.
 // The current step lives in the URL hash (Back/Forward work), and ids are kept in sessionStorage so a reload resumes.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getCourse, getModule, getStudent } from "./api/client";
+import type { AnaResponse } from "./api/ana";
+import { getCourse, getModule, getStudent, postChat } from "./api/client";
+import { describeError } from "./lib/errors";
 import type { CourseResponse, ModuleResponse, StudentResponse } from "./api/course-types";
 import { Shell } from "./components/Shell";
 import type { Profile } from "./lib/profile";
@@ -16,6 +18,7 @@ import { Priorities } from "./screens/Priorities";
 import { Progress } from "./screens/Progress";
 import { Upload } from "./screens/Upload";
 import { Mentor } from "./screens/Mentor";
+import { AnaChat } from "./screens/AnaChat";
 
 const hashStep = (): StepId | null => {
   const m = /^#\/([a-z]+)$/.exec(window.location.hash);
@@ -52,7 +55,7 @@ export default function App() {
       window.removeEventListener("popstate", onLocation);
     };
   }, []);
-  return mentor ? <Shell><Mentor /></Shell> : <CourseJourney />;
+  return mentor ? <Shell><AnaHome /></Shell> : <CourseJourney />;
 }
 
 function CourseJourney() {
@@ -217,4 +220,29 @@ function CourseJourney() {
       )}
     </Shell>
   );
+}
+
+/**
+ * Ana is the main experience. The goal page stays: submitting it opens a chat with Ana (session id in the URL, ?s=…).
+ * With ?s= present (a reload, a shared link) the conversation is restored from the server.
+ */
+function AnaHome() {
+  const [session, setSession] = useState<{ id: string; initial?: AnaResponse[] } | null>(() => {
+    const id = new URLSearchParams(window.location.search).get("s");
+    return id ? { id } : null;
+  });
+  async function startChat(subject: string) {
+    try {
+      const opening = await postChat({ submission_id: crypto.randomUUID() });
+      const goal = await postChat({
+        submission_id: crypto.randomUUID(), session_id: opening.session_id,
+        event: { type: "chip_selected", chip: "goal", value: subject },
+      });
+      window.history.pushState(null, "", `?s=${encodeURIComponent(opening.session_id)}`);
+      setSession({ id: opening.session_id, initial: [opening, goal] });
+    } catch (e) {
+      throw new Error(describeError(e));
+    }
+  }
+  return session ? <AnaChat key={session.id} sessionId={session.id} initial={session.initial} /> : <Mentor onGoal={startChat} />;
 }

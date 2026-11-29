@@ -37,9 +37,10 @@ function ResultBox({ correct, children }: { correct: boolean | null; children: R
 interface Props {
   module: ModuleResponse | null;
   concept: CourseConcept | undefined;
-  onPriorities: () => void;
-  onProgress: () => void;
-  onNewRun: () => void;
+  /** The three navigation callbacks are optional: inside Ana's chat there is no other step to go to. */
+  onPriorities?: () => void;
+  onProgress?: () => void;
+  onNewRun?: () => void;
   onModuleChange: (module: ModuleResponse) => void;
 }
 
@@ -111,7 +112,7 @@ export function Learn({ module: mod, concept, onPriorities, onProgress, onNewRun
       <section aria-labelledby={`${uid}-h`}>
         <h1 id={`${uid}-h`} className={h1}>Learn</h1>
         <p className="mt-2 max-w-prose text-muted">Pick a concept from your priorities to start its learning module.</p>
-        <button type="button" onClick={onPriorities} className={`mt-6 ${btnSecondary}`}>Back to priorities</button>
+        {onPriorities && <button type="button" onClick={onPriorities} className={`mt-6 ${btnSecondary}`}>Back to priorities</button>}
       </section>
     );
   }
@@ -223,7 +224,7 @@ export function Learn({ module: mod, concept, onPriorities, onProgress, onNewRun
       <h1 id={`${uid}-h`} className={`${h1} break-words`}>Learn: {name}</h1>
       {german && <p className="text-muted" lang="de">{german}</p>}
       <p className="mt-3 max-w-3xl rounded-lg border border-line bg-primary-soft px-4 py-3 font-semibold" role="status">{stage[mod.phase]}</p>
-      {!complete && <button type="button" onClick={onProgress} disabled={pending || reflecting || reassessing} className={`mt-3 ${btnSecondary}`}>View progress so far</button>}
+      {!complete && onProgress && <button type="button" onClick={onProgress} disabled={pending || reflecting || reassessing} className={`mt-3 ${btnSecondary}`}>View progress so far</button>}
       {usingFixtures && (
         <p className="mt-3 max-w-3xl rounded-lg border-2 border-warn-line bg-warn-bg px-3 py-2 text-sm font-semibold text-warn-fg" role="note">
           Demo fixture — canned explanation, exercises and hints, not a real assessment.
@@ -346,8 +347,8 @@ export function Learn({ module: mod, concept, onPriorities, onProgress, onNewRun
             )}
             {reResult && <div className="mt-2"><Markdown text={reResult.feedback_md} /></div>}
             <div className="mt-4 flex flex-wrap gap-3">
-              <button type="button" onClick={onProgress} className={btnPrimary}>See your progress</button>
-              <button type="button" onClick={onNewRun} className={btnSecondary}>Try another learner</button>
+              {onProgress && <button type="button" onClick={onProgress} className={btnPrimary}>See your progress</button>}
+              {onNewRun && <button type="button" onClick={onNewRun} className={btnSecondary}>Try another learner</button>}
             </div>
           </div>
         )}

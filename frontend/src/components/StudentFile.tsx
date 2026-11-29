@@ -1,0 +1,158 @@
+// The "Student file": the right-hand board of the Ana screen. It is only ever updated by Ana's ui_actions
+// (prerequisites, graph, finding, roadmap, module) and reuses the readiness components.
+import { useEffect, useState } from "react";
+import type { AnaFinding, AnaStage, GraphNode, Prerequisite, Roadmap } from "../api/ana";
+import { getCourse, getModule, getStudent } from "../api/client";
+import type { CourseConcept, ModuleResponse } from "../api/course-types";
+import { Learn } from "../screens/Learn";
+import { STATE_LABEL } from "../lib/conceptState";
+import { describeError } from "../lib/errors";
+import { h2, panel } from "../lib/ui";
+import { Icon } from "./Icon";
+import { Markdown } from "./Markdown";
+import { PrerequisiteCard } from "./PrerequisiteCard";
+import { ReadinessGraph } from "./ReadinessGraph";
+
+/** Everything the board shows, accumulated from ui_actions. */
+export interface Board {
+  goal: string | null;
+  prerequisites: Prerequisite[];
+  graph: { nodes: GraphNode[]; target: string | null } | null;
+  finding: AnaFinding | null;
+  roadmap: Roadmap | null;
+  moduleId: string | null;
+}
+export const EMPTY_BOARD: Board = { goal: null, prerequisites: [], graph: null, finding: null, roadmap: null, moduleId: null };
+
+const GAP_BADGE: Record<AnaFinding["gap_type"], string> = {
+  terminology: "Terminology", concept: "Concept", mixed: "Mixed", uncertain: "Not sure yet",
+};
+
+/** Small finding card: gap type as a text badge, the detail, and the evidence it rests on. */
+export function FindingCard({ finding, stage, graph }: { finding: AnaFinding | null; stage: AnaStage; graph: Board["graph"] }) {
+  let badge: string; let title: string; let detail: string | null = null; let evidence: AnaFinding["evidence"] = [];
+  if (finding) {
+    const notation = finding.detail?.includes("notation");
+    badge = GAP_BADGE[finding.gap_type] + (notation ? " · notation" : "");
+    title = finding.label;
+    detail = notation ? "The symbols differ between the languages; the idea is the same." : null;
+    evidence = finding.evidence;
+  } else {
+    const nodes = graph?.nodes ?? [];
+    const noGap = nodes.some((n) => n.state === "demonstrated") && !nodes.some((n) => n.state === "needs_practice");
+    badge = noGap ? "No gap found" : "Not sure yet";
+    title = noGap ? "The checks so far show no gap" : "There is not enough evidence yet";
+    if (stage === "diagnosis" || stage === "prescription") detail = noGap ? null : "Ana will not name a gap from thin evidence.";
+  }
+  return (
+    <section aria-labelledby="finding-h" className="rounded-xl border-2 border-primary bg-primary-soft p-4">
+      <h2 id="finding-h" className={`${h2} !text-lg`}>What the checks show</h2>
+      <p className="mt-2 flex flex-wrap items-center gap-2 font-semibold">
+        <span className="inline-flex items-center gap-1 rounded-full border-2 border-primary bg-surface px-3 py-0.5 text-sm font-bold text-primary">
+          <Icon name="info" size={14} />{badge}
+        </span>
+        <span>{title}</span>
+      </p>
+      {detail && <p className="mt-1 text-sm">{detail}</p>}
+      {evidence.length > 0 && (
+        <>
+          <p className="mt-3 text-sm text-muted">What this is based on:</p>
+          <ul className="mt-1 list-disc pl-5 text-sm">
+            {evidence.map((e, i) => (
+              <li key={e.response_id ?? e.question_id ?? i}>
+                {e.observation}
+                {e.pdf_page != null && <> · {e.source_slide ? `slide ${e.source_slide}` : `page ${e.pdf_page}`}{e.excerpt && <>: “{e.excerpt}”</>}</>}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
+  );
+}
+
+function RoadmapList({ roadmap }: { roadmap: Roadmap }) {
+  return (
+    <section aria-labelledby="roadmap-h">
+      <h2 id="roadmap-h" className={h2}>Your plan{roadmap.goal ? ` for ${roadmap.goal}` : ""}</h2>
+      <ol className="mt-3 flex flex-col gap-3">
+        {roadmap.items.map((item) => (
+          <li key={item.concept_id} className={`${panel} !p-4`}>
+            <h3 className="font-display font-bold"><span className="mr-2 rounded-full bg-band px-2 py-0.5 text-sm text-band-fg">{item.order}</span>{item.label}</h3>
+            <div className="mt-2 text-sm"><Markdown text={item.why_md} /></div>
+            {item.builds_on.length > 0 && <p className="mt-2 text-sm text-muted">Builds on: {item.builds_on.join(", ")}</p>}
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+/** The existing learning module, loaded from the module id Ana sent. */
+function ModulePanel({ moduleId }: { moduleId: string }) {
+  const [state, setState] = useState<{ module: ModuleResponse; concept: CourseConcept | undefined } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      try {
+        const module = await getModule(moduleId);
+        const student = await getStudent(module.student_id, { courseId: "", profile: { background: "", programmingLanguages: [], spokenLanguages: [], explanationLang: "en" } });
+        const course = await getCourse(student.course_id);
+        if (live) setState({ module, concept: course.concepts.find((c) => c.id === module.concept_id) });
+      } catch (e) { if (live) setError(describeError(e)); }
+    })();
+    return () => { live = false; };
+  }, [moduleId]);
+  if (error) return <p className="rounded-xl border border-danger-fg bg-danger-bg px-4 py-3 font-semibold text-danger-fg" role="alert">{error}</p>;
+  if (!state) return <p className="text-muted" role="status">Opening your first lesson…</p>;
+  return (
+    <Learn key={moduleId} module={state.module} concept={state.concept}
+      onModuleChange={(updated) => setState((s) => s && s.module.module_id === updated.module_id ? { ...s, module: updated } : s)} />
+  );
+}
+
+interface Props { board: Board; stage: AnaStage }
+
+export function StudentFile({ board, stage }: Props) {
+  const nodes = board.graph?.nodes ?? [];
+  const stateOf = (id: string) => nodes.find((n) => n.id === id);
+  const empty = board.prerequisites.length === 0 && !board.graph && !board.finding && !board.roadmap && !board.moduleId;
+  const afterChecks = ["diagnosis", "prescription", "first_dose", "done"].includes(stage);
+  return (
+    <section aria-labelledby="file-h" className="flex flex-col gap-8">
+      <div>
+        <h2 id="file-h" className={h2}>Student file</h2>
+        {board.goal && <p className="mt-1 text-muted">Goal: <strong>{board.goal}</strong></p>}
+      </div>
+      {empty && <p className="text-muted">Ana fills in your file as you talk: what to know first, your readiness graph, and what her checks show.</p>}
+
+      {board.prerequisites.length > 0 && (
+        <section aria-labelledby="prereq-h">
+          <h2 id="prereq-h" className={h2}>What to know first</h2>
+          <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+            {board.prerequisites.map((p) => {
+              const node = stateOf(p.id);
+              return (
+                <PrerequisiteCard key={p.id} subject={p.subject} reason={p.reason}
+                  status={node ? STATE_LABEL[node.state] : "Not assessed"}
+                  note={node?.confidence ? `Your confidence: ${node.confidence} of 5` : undefined} />
+              );
+            })}
+          </ul>
+        </section>
+      )}
+
+      {board.graph && board.graph.target && (
+        <ReadinessGraph target={board.graph.target} headingId="ana-graph"
+          targetMilestone={`${nodes.filter((n) => n.state !== "not_assessed").length} of ${nodes.length} checked`}
+          nodes={nodes.map((n) => ({ id: n.id, label: n.label, state: n.state,
+            milestone: n.confidence ? `Your confidence: ${n.confidence} of 5` : "No confidence rating yet" }))} />
+      )}
+
+      {(board.finding || (board.graph && afterChecks)) && <FindingCard finding={board.finding} stage={stage} graph={board.graph} />}
+      {board.roadmap && <RoadmapList roadmap={board.roadmap} />}
+      {board.moduleId && <ModulePanel moduleId={board.moduleId} />}
+    </section>
+  );
+}

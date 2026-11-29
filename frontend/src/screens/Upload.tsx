@@ -10,9 +10,10 @@ import { Icon } from "../components/Icon";
 
 const mb = (n: number) => `${(n / 1024 / 1024).toFixed(1)} MB`;
 
-interface Props { onCourse: (c: CourseResponse) => void; focus?: CourseFocus; syllabus?: boolean }
+/** `compact`: the single-column version used inside Ana's chat. */
+interface Props { onCourse: (c: CourseResponse) => void; focus?: CourseFocus; syllabus?: boolean; compact?: boolean }
 
-export function Upload({ onCourse, focus, syllabus = false }: Props) {
+export function Upload({ onCourse, focus, syllabus = false, compact = false }: Props) {
   const prerequisite = focus?.prerequisite;
   const byteLimit = focus ? MAX_MENTOR_PDF_BYTES : MAX_PDF_BYTES;
   const uid = useId();
@@ -81,19 +82,19 @@ export function Upload({ onCourse, focus, syllabus = false }: Props) {
   const busy = pending !== null;
 
   return (
-    <section aria-labelledby={`${uid}-h`} className="grid gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-start">
+    <section aria-labelledby={`${uid}-h`} className={compact ? "grid gap-4" : "grid gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-start"}>
       <div>
-        <h1 id={`${uid}-h`} className={h1}>{syllabus ? "Add target syllabus" : prerequisite ? `${prerequisite} material` : "Bring your course"}</h1>
-        <p className={lead}>
+        {compact ? <h3 id={`${uid}-h`} className="font-display text-lg font-bold">{prerequisite} material (optional)</h3> : <h1 id={`${uid}-h`} className={h1}>{syllabus ? "Add target syllabus" : prerequisite ? `${prerequisite} material` : "Bring your course"}</h1>}
+        {!compact && <p className={lead}>
           {syllabus ? "Add the syllabus for the course you want to take to help the mentor focus your plan."
             : prerequisite
             ? `Upload your course PDF. EqualStart will find pages about ${prerequisite} that help you prepare for ${focus.target}.`
             : "Upload the slides your lecturer actually uses. We read them to show their concepts and supporting slide excerpts."}
-        </p>
-        {(prerequisite || syllabus) && (
+        </p>}
+        {!compact && (prerequisite || syllabus) && (
           <p className="mt-4 text-muted">This upload is optional. You can go back and continue without a PDF.</p>
         )}
-        {!prerequisite && !syllabus && <ol className="mt-8 flex flex-col gap-5">
+        {!compact && !prerequisite && !syllabus && <ol className="mt-8 flex flex-col gap-5">
           {[
             ["Read", "We find 4–6 concepts in the PDF and keep the slide each one comes from."],
             ["Check", "A few short questions show what you already know — and whether wording or the idea is in the way."],
