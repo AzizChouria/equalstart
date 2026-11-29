@@ -1,7 +1,7 @@
 // Course-first app: Onboarding → Upload → Analysis → Diagnostic → Priorities → Learn → Progress.
 // The current step lives in the URL hash (Back/Forward work), and ids are kept in sessionStorage so a reload resumes.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getCourse, getModule, getStudent, postChat } from "./api/client";
+import { getCourse, getModule, getStudent, postChat, usingFixtures } from "./api/client";
 import type { AnaTurn } from "./api/ana-extensions";
 import { describeError } from "./lib/errors";
 import type { CourseResponse, ModuleResponse, StudentResponse } from "./api/course-types";
@@ -18,7 +18,6 @@ import { Priorities } from "./screens/Priorities";
 import { Progress } from "./screens/Progress";
 import { Upload } from "./screens/Upload";
 import { Mentor } from "./screens/Mentor";
-import { NewStudent } from "./components/NewStudent";
 import { AnaChat, clearBoards } from "./screens/AnaChat";
 
 const hashStep = (): StepId | null => {
@@ -224,8 +223,7 @@ function CourseJourney() {
 }
 
 /**
- * Ana is the main experience. The goal page stays: submitting it opens a chat with Ana (session id in the URL, ?s=…).
- * With ?s= present (a reload, a shared link) the conversation is restored from the server.
+ * Studio owns the readiness checks. Ana opens from a completed Studio plan, or restores a saved chat via ?s=.
  */
 function AnaHome() {
   const [session, setSession] = useState<{ id: string; initial?: AnaTurn[]; goal?: string } | null>(() => {
@@ -234,6 +232,7 @@ function AnaHome() {
   });
   const { announce } = usePrefs();
   const starting = useRef(false);
+  const reviewRequest = useRef<{ runId: string; submissionId: string } | null>(null);
   const [resets, setResets] = useState(0);
 
   // After "New student", continue on the goal page's first field.
@@ -258,6 +257,36 @@ function AnaHome() {
     try { await openChat(subject, syllabusCourseId); } finally { starting.current = false; }
   }
 
+  async function reviewStudio(runId: string) {
+    if (starting.current) return;
+    const key = `equalstart.studio.ana.${runId}`;
+    const saved = sessionStorage.getItem(key);
+    if (saved) {
+      showReview(saved);
+      return;
+    }
+    starting.current = true;
+    if (reviewRequest.current?.runId !== runId) {
+      reviewRequest.current = { runId, submissionId: crypto.randomUUID() };
+    }
+    try {
+      const opening = await postChat({ studio_run_id: runId, submission_id: reviewRequest.current.submissionId });
+      sessionStorage.setItem(key, opening.session_id);
+      showReview(opening.session_id, opening);
+    } catch (e) {
+      throw new Error(describeError(e));
+    } finally {
+      starting.current = false;
+    }
+  }
+
+  function showReview(id: string, initial?: AnaTurn) {
+    const params = new URLSearchParams(window.location.search);
+    params.set("s", id);
+    window.history.replaceState(null, "", `?${params}`);
+    setSession({ id, initial: initial ? [initial] : undefined });
+  }
+
   async function openChat(subject: string, syllabusCourseId?: string) {
     let opening: AnaTurn;
     try {
@@ -280,8 +309,9 @@ function AnaHome() {
     window.history.pushState(null, "", `?${params}`);
   }
   return (
-    <Shell action={session ? <NewStudent onConfirm={newStudent} /> : undefined}>
-      {session ? <AnaChat key={session.id} sessionId={session.id} initial={session.initial} goal={session.goal} /> : <Mentor onGoal={startChat} />}
+    <Shell action={session ? <button type="button" className="arena-link px-3" onClick={newStudent}>Back to study plan</button> : undefined}>
+      {session ? <AnaChat key={session.id} sessionId={session.id} initial={session.initial} goal={session.goal} />
+        : <Mentor onReview={reviewStudio} onFixtureGoal={usingFixtures ? startChat : undefined} />}
     </Shell>
   );
 }

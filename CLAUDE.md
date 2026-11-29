@@ -10,7 +10,8 @@ hackaTUM 2026. Two-person team (**Aziz Chouria** + **Hamza**). Targets: **Reply 
 
 ## Main Experience (Ana + Student File) & Classic Course Journey
 
-1. **Ana — Chat Mentor (default root `/`):**
+1. **Readiness Studio (default root `/`) and Ana review:**
+   - Studio handles the course goal, optional PDF, skill map, and readiness checks. **Continue with Ana** opens a review after all checks are complete and at least one skill still needs practice.
    - **Left pane (`AnaChat.tsx`):** Chat with Ana, driven by a deterministic 10-stage machine in `backend/app/ana.py`:
      `intake_goal → show_prerequisites → intake_background → request_material → check → language_followup → diagnosis → prescription → first_dose → done`.
    - **Right pane (`StudentFile.tsx`):** Live "Student file" board updated solely by Ana's `ui_actions` (`show_prerequisites`, `update_graph`, `show_finding`, `show_prescription`, `start_module`) and restored on reload from `GET /api/chat/{session_id}` (`board: BoardSnapshot`).

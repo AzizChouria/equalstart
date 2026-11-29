@@ -77,6 +77,9 @@ TASK = (
     "verify_md (one sentence): how it will be verified, with a fresh question that is graded automatically and asks the "
     "student to APPLY the skill. It does not test vocabulary, so never promise a question about a word or its meaning, "
     "and never promise a specific question, number of questions or topic. "
+    "For a Studio review (facts.studio_review), name the specific skill_checked and use learner_explanation only "
+    "as the learner's own account of what they found hard. Give a concrete practice method and describe how the "
+    "learner can check their own work on a fresh problem. Do not promise another automatically graded question. "
     "term_bridge: ONLY for a prerequisite whose findings include terminology or notation, and only when the explanation "
     "language is not German. Up to 3 pairs: `de` is a German term and `explanation` is the same term in the explanation "
     "language. Each side is a TERM of at most 3 words without an article, never a definition or a sentence. Copy `de` "
@@ -179,6 +182,8 @@ async def prescribe(router: Router, database: str, session_id: str, facts: dict,
     """The roadmap plus `source` ("large" | "mid" | "default") and `source_label`. Never raises for model problems."""
     known = [p["id"] for p in facts["prerequisites"]]
     gaps = {p["id"] for p in facts["prerequisites"] if p["findings"]}
+    if facts.get("studio_review"):
+        gaps.update(known)  # every Studio subject sent to the planner needs practice
     primary = model_config.tier_for(ROLE)
     fallback = model_config.FALLBACK_TIER.get(primary)
     budget = model_config.BUDGET_EUR[ROLE]

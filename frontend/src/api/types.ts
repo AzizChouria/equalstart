@@ -210,6 +210,7 @@ export type AnaEvent =
 export type AnaRequest = { submission_id: string; session_id?: string | null } & (
   | { message?: string | null; event?: null }
   | { event: AnaEvent; message?: null }
+  | { studio_run_id: string; event?: null; message?: null }
 );
 
 export interface Roadmap { goal: string; items: (Priority & { label: string })[] }
@@ -310,7 +311,7 @@ export type FindingWithTopic = AnaFinding & { topic?: string };
  */
 /** Both sides are short terms (at most 3 words); `gloss` is an optional explanation. */
 export interface TermPair { de: string; explanation: string; gloss?: string | null }
-export interface PlanItemExtra { first_step_md?: string; verify_md?: string; term_bridge?: TermPair[] }
+export interface PlanItemExtra { first_step_md?: string; verify_md?: string; term_bridge?: TermPair[]; skill_checked?: string }
 export interface RoadmapExtra { source?: "large" | "mid" | "default"; source_label?: string }
 export type RichRoadmap = Omit<Roadmap, "items"> & RoadmapExtra & { items: (Roadmap["items"][number] & PlanItemExtra)[] };
 

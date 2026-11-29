@@ -107,6 +107,7 @@ function PlanItemBody({ item, roadmap }: { item: RichRoadmap["items"][number]; r
   const t = useT();
   return (
     <>
+      {item.skill_checked && <p className="mt-2 text-sm font-semibold text-primary">{t("skill_checked", { topic: item.skill_checked })}</p>}
       <div className="mt-2 text-sm"><Markdown text={item.why_md} /></div>
       {item.first_step_md && <div className="mt-2 text-sm"><strong>{t("plan_first")}</strong> <Markdown text={item.first_step_md} /></div>}
       {item.verify_md && <div className="mt-1 text-sm"><strong>{t("plan_verify")}</strong> <Markdown text={item.verify_md} /></div>}

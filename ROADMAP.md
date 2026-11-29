@@ -6,7 +6,7 @@ This section supersedes the pack/Max execution plan below. Earlier statuses rema
 
 ### Goal-first readiness mentor
 
-The Studio goal form opens Ana with a free-text subject and an optional syllabus. Ana asks for spoken and explanation languages and accepts prior experience in the same text reply. The prerequisite cards give way to the readiness graph when results are available.
+The Studio keeps the free-text subject, optional syllabus, skill map and checks. Once all checks are complete, Ana can review the subjects that still need practice. One optional follow-up per subject informs a study plan grounded in the completed results.
 
 The learner chooses a target subject. The mentor suggests three or four prerequisite areas and explains why each matters. A learner can attach earlier course material to a prerequisite and run two distinct checks. The first samples retained knowledge. The second samples how the student applies it in the target course. The graph keeps remaining skills unassessed and identifies which sampled skills need practice. A short lesson and a fresh transfer question help the learner check progress.
 

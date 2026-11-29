@@ -40,16 +40,13 @@
   min-height: 3.85rem;
   width: 100%;
   text-align: left;
-  padding: .75rem .85rem;
+  padding: .65rem .75rem;
   border: 1px solid #a181d0;
   border-radius: .9rem;
   background: #352360;
   color: #fbf3ff;
   transition: background-color .18s ease, border-color .18s ease, translate .18s ease;
 }
-
-/* A prerequisite card: not a button, so its content starts at the top left. */
-.skill-stop.skill-card { flex-direction: column; align-items: stretch; gap: 0; padding: 1rem; }
 
 .skill-stop:enabled:hover { translate: 0 -2px; border-color: #eddbff; }
 .skill-stop:enabled:active { translate: 0 1px; }
@@ -71,18 +68,34 @@
 .skill-stop[data-state="demonstrated"] .skill-stop-marker {
   background: #d8f5a3;
   color: #183424;
+  animation: station-arrival .65s cubic-bezier(.19,.8,.23,1) both;
 }
 
-.skill-stop-status { display: block; color: #eddbff; font-size: .82rem; }
-.skill-stop-note { display: block; color: #d8c6f7; font-size: .78rem; }
-.skill-stop-reason { color: #f3e8ff; line-height: 1.45; }
+.skill-stop-status { display: block; color: #eddbff; font-size: .8rem; }
+.skill-destination {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: .25rem .6rem;
+  color: #fbf3ff;
+  border-top: 1px solid #a181d0;
+  padding-top: .75rem;
+  overflow-wrap: anywhere;
+}
+.skill-destination span { color: #eddbff; font-size: .78rem; }
 
+.journey-enter { animation: journey-enter .32s cubic-bezier(.2,.8,.2,1) both; }
+.journey-result[data-correct="true"] { animation: station-arrival .55s cubic-bezier(.2,.8,.2,1) both; }
 
+@keyframes station-arrival {
+  from { opacity: .7; transform: scale(.93); box-shadow: 0 0 0 .4rem #aadd7355; }
+  to { opacity: 1; transform: scale(1); box-shadow: 0 0 0 0 transparent; }
+}
 @keyframes mark-progress { from { opacity: .4; transform: scaleX(.3); } to { opacity: 1; transform: scaleX(1); } }
 @keyframes journey-enter { from { opacity: .3; transform: translateY(.45rem); } to { opacity: 1; transform: none; } }
 
 @media (min-width: 48rem) {
-  .skill-map-wide .skill-route { grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); }
+  .skill-map-wide .skill-route { grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); }
   .skill-map-wide .skill-stop { height: 100%; }
 }
 
@@ -92,28 +105,4 @@
   .skill-map-wide .skill-route li:nth-child(2) { animation-delay: .06s; }
   .skill-map-wide .skill-route li:nth-child(3) { animation-delay: .12s; }
   .skill-map-wide .skill-route li:nth-child(4) { animation-delay: .18s; }
-}
-
-@media (prefers-contrast: more) {
-  .skill-map {
-    background: #ffffff;
-    color: #000000;
-    border: 2px solid #000000;
-    box-shadow: none;
-  }
-  .skill-map .arena-muted,
-  .skill-stop-status,
-  .skill-stop-note,
-  .skill-stop-reason {
-    color: #000000;
-  }
-  .skill-stop { background: #ffffff; color: #000000; border: 2px solid #000000; }
-  .skill-stop-marker { background: #000000; color: #ffffff; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .skill-map-meter span[data-complete="true"],
-  .skill-map-wide .skill-route li {
-    animation: none !important;
-  }
 }

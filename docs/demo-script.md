@@ -10,7 +10,9 @@ This guide contains:
 
 ## 1. Ana Chat Demo — Intake Steps (Shared by Path A & Path B)
 
-Open `http://localhost:5173/` (default root opens **Ana — your study mentor** with the chat on the left and the **Student file** board on the right).
+Open `http://localhost:5173/` for the live Studio journey. Enter your subject, optionally add a syllabus, then finish the prerequisite checks. If a skill needs practice, select **Continue with Ana**. Answer or skip one follow-up per subject, then select **See my plan**.
+
+The walkthrough below describes the recorded Ana-first demonstration. Use the labeled fixture build to replay it.
 
 | Step | Stage | Exact User Click / Input | What Ana Says | What Updates on the Right-Hand "Student file" Board |
 |---|---|---|---|---|

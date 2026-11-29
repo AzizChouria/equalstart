@@ -196,6 +196,8 @@ Plans, material references and answers are persisted in SQLite.
 | POST | /api/chat | AnaRequest | AnaTurn |
 | GET | /api/chat/{session_id} | — | AnaSessionView |
 
+A new `POST /api/chat` request may specify `studio_run_id` instead of a message or event. The referenced Studio run must have completed every prerequisite check and have at least one subject marked `needs_practice`. Ana asks one optional reasoning question per such subject and builds a study plan for those subjects. Each review item includes the original `skill_checked` alongside the practice step and self-check. Imported grades and completed checks remain authoritative. Retry the opening request with the same `submission_id`.
+
 Ana is a deterministic 10-stage state machine in `backend/app/ana.py` that orchestrates the existing mentor, course, student, diagnostic, and learning endpoints in-process over ASGI (`httpx.ASGITransport`):
 
 ```text

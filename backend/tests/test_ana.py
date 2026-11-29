@@ -230,6 +230,37 @@ def actions(response, kind):
     return [a["payload"] for a in response["ui_actions"] if a["type"] == kind]
 
 
+def test_studio_review_starts_after_checks_and_targets_each_remaining_gap(world):
+    client, model, _ = world
+    run = client.post("/api/mentor", json={"subject": "Java"}).raise_for_status().json()
+    url = "/api/mentor/" + run["id"]
+    opening = {"studio_run_id": run["id"], "submission_id": str(uuid4())}
+    assert client.post("/api/chat", json=opening).status_code == 409
+
+    for index in range(3):
+        check = client.post(url + "/check", json={"prerequisite_index": index}).raise_for_status().json()
+        while question := check["question"]:
+            choice = 1 if index == 1 else 0
+            check = client.post(url + "/answer", json={"question_id": question["id"], "choice": choice,
+                "assessment_id": check["assessment_id"], "assessment_source": check["assessment_source"]}).raise_for_status().json()
+    assert all(p["complete"] for p in check["progress"].values())
+    response = client.post("/api/chat", json=opening).raise_for_status().json()
+    assert client.post("/api/chat", json=opening).json() == response
+    sid = response["session_id"]
+    assert [p["prerequisite_id"] for p in actions(response, "ask_open_question")] == ["p0"]
+    assert actions(response, "update_graph")[0]["graph"]["nodes"][1]["state"] == "demonstrated"
+    response = chip(client, sid, "open_answer", "I am unsure which value to use first.")
+    assert [p["prerequisite_id"] for p in actions(response, "ask_open_question")] == ["p2"]
+    assert client.get(f"/api/chat/{sid}").json()["ui_actions"] == response["ui_actions"]
+    response = chip(client, sid, "skip_open")
+    assert response["stage"] == "diagnosis"
+    assert actions(response, "update_notes")[0]["open_readings"][0]["answer"] == "I am unsure which value to use first."
+    roadmap = actions(chip(client, sid, "continue"), "show_prescription")[0]["roadmap"]
+    assert {item["concept_id"] for item in roadmap["items"]} == {"p0", "p2"}
+    assert all(item["skill_checked"] and item["first_step_md"] and item["verify_md"] for item in roadmap["items"])
+    assert client.get(url).json() == check
+
+
 def to_request_material(client, model):
     sid = say(client)["session_id"]
     model.intents.append({"intent": "set_goal", "subject": "Java"})

@@ -38,7 +38,7 @@ from starlette.concurrency import run_in_threadpool
 from . import db, diagnosis, diagnostics, differential
 from .ana_text import TEXT, say, write_in
 from .llm import LLMUnavailable, Router
-from .mentor import check_resolved, next_question, read_run, save_run
+from .mentor import check_resolved, findings_for, next_question, progress_for, read_run, save_run
 from .model_config import mode_for
 from .prescription import DEFAULT_LABEL, prescribe
 from .students import get_course as read_course, get_student as read_student, transaction
@@ -143,6 +143,7 @@ class AnaRequest(BaseModel):
     session_id: str | None = Field(default=None, max_length=80)
     message: str | None = Field(default=None, max_length=2000)
     event: AnaEvent | None = None
+    studio_run_id: str | None = Field(default=None, min_length=1, max_length=80)
 
     @field_validator("submission_id")
     @classmethod
@@ -152,6 +153,8 @@ class AnaRequest(BaseModel):
 
     @model_validator(mode="after")
     def one_input(self):
+        if self.studio_run_id and (self.session_id is not None or self.message is not None or self.event is not None):
+            raise ValueError("Start a Studio review in a new chat.")
         if self.message is not None and self.event is not None:
             raise ValueError("Send either a message or an event, not both.")
         return self
@@ -269,6 +272,7 @@ def new_state() -> dict:
         "dose": None,  # the first dose: {index, was, detail, current, passed (None until the fresh question is graded)}
         "notes": None, "notes_log": [],     # Ana's working hypothesis: {subject, hypothesis, confidence, next, why}
         "open": None, "open_answers": {},   # the open question being asked; the answers read so far, by prerequisite id
+        "studio_queue": None,
         "differentials": {},                # the differential diagnosis of each check, by prerequisite id (differential.py)
         "german_note": False,               # the "in German on purpose" note has been said
         "diagnosis": None,                  # the checked diagnosis text; written once
@@ -361,6 +365,41 @@ class Machine:
         state["stage"] = "intake_goal"
         facts["asking"] = "goal"
         return []
+
+    def start_studio_review(self, state, rid, facts):
+        with closing(db.connect(self.database)) as connection:
+            run = read_run(connection, rid)
+        progress = [progress_for(run, i) for i in range(len(run["prerequisites"]))]
+        weak = [i for i, item in enumerate(progress) if item["state"] == "needs_practice"]
+        if not progress or not all(item["complete"] for item in progress) or not weak:
+            raise fail(409, "invalid_phase", "Finish your Studio checks before opening a review of skills that need practice.")
+        state.update(goal=run["subject"], mentor_id=rid, prerequisites=run["prerequisites"],
+                     materials=run["materials"], studio_queue=weak, bridge=run.get("background") == "fr_pascal")
+        if state["bridge"]:
+            state["background"].update(explanation_language="fr", prior_languages=["Pascal"], spoken_languages=["Français"])
+        for index, item in enumerate(progress):
+            check = run["checks"][str(index)]
+            result = self.check_result(state, index, check["topic"], findings_for(check), check["answers"])
+            result["studio_state"] = item["state"]
+            result["next_action"] = item["next_action"]
+            if item["state"] == "demonstrated":
+                result.update(gaps=[], detail=[])
+            state["results"].append(result)
+        return [UiAction(type="update_graph", payload={"graph": self.graph(state)}),
+                *self.ask_studio_question(state, facts, first=True)]
+
+    def ask_studio_question(self, state, facts, first=False):
+        index = state["studio_queue"].pop(0)
+        result = next(result for result in state["results"] if result["index"] == index)
+        subject, language = result["subject"], language_of(state)
+        key = ("studio_term" if "terminology" in result["raw"] else
+               "studio_notation" if "notation" in result["raw"] else "studio_probe")
+        prompt = say(language, key, topic=result["topic"])
+        state["stage"], state["open"] = "check", {"index": index, "prompt": prompt}
+        facts["say"] = say(language, "studio_intro" if first else "studio_next")
+        return [UiAction(type="ask_open_question", payload={
+                    "prerequisite_id": pid(index), "subject": subject, "prompt": prompt, "language": language}),
+                chips(("skip_open", "yes", say(language, "chip_skip_open")))]
 
     async def set_goal(self, state, subject, facts, syllabus_course_id=None):
         run = await self.w.call("POST", "/api/mentor", {"subject": subject, "syllabus_course_id": syllabus_course_id})
@@ -641,6 +680,11 @@ class Machine:
                 "misconception": reading.misconception if reading else None,
                 "quote": quote if quote and plain(quote) in plain(text) else None}        # only the student's own words
             facts["open_saved"] = True
+        if state["studio_queue"] is not None:
+            if state["studio_queue"]:
+                return self.ask_studio_question(state, facts)
+            actions = await self.enter_diagnosis(state, facts)
+            return [self.notes_action(state), *actions]
         run = await self.w.call("GET", f"/api/mentor/{state['mentor_id']}")
         actions = await self.after_check(state, run, facts)
         return [self.notes_action(state), *actions]
@@ -677,11 +721,10 @@ class Machine:
                 "module_id": state["module_id"], "question": question, "plan_ready": self.plan_ready(state),
                 "notes": self.shown_notes(state), "open_readings": self.open_readings(state)}
 
-    async def after_check(self, state, run, facts):
-        """Turn the mentor's findings for this check into Ana's gap types. "I don't know yet" is never evidence of a gap."""
-        choices = self.choices(state)
+    def check_result(self, state, index, topic, findings, answers):
+        choices = {answer["question_id"]: answer.get("choice") for answer in answers}
         gaps, detail = [], []
-        for finding in run["findings"]:
+        for finding in findings:
             if finding == "inconclusive" or choices.get(FINDING_BASIS[finding]) is None and FINDING_BASIS[finding] in choices:
                 gaps.append("not_sure")
             elif finding in ("concept", "application"):
@@ -690,10 +733,16 @@ class Machine:
                 gaps.append("terminology")
                 if finding == "notation":
                     detail.append("notation")
-        state["results"].append({"index": state["check"]["index"], "topic": run["review_topic"], "raw": run["findings"],
-                                 "subject": state["prerequisites"][state["check"]["index"]]["subject"],
-                                 "gaps": gaps, "detail": detail, "evidence": run["evidence"],
-                                 "answered_unsure": [q for q, c in choices.items() if c is None]})
+        return {"index": index, "topic": topic, "raw": findings, "subject": state["prerequisites"][index]["subject"],
+                "gaps": gaps, "detail": detail,
+                "evidence": [{k: answer[k] for k in ("question_id", "correct")} for answer in answers],
+                "answered_unsure": [q for q, c in choices.items() if c is None]}
+
+    async def after_check(self, state, run, facts):
+        """Turn the mentor's findings for this check into Ana's gap types."""
+        choices = self.choices(state)
+        answers = [{**entry, "choice": choices.get(entry["question_id"])} for entry in run["evidence"]]
+        state["results"].append(self.check_result(state, state["check"]["index"], run["review_topic"], run["findings"], answers))
         language = state["check"]["questions"]
         probed = any(q in language for q in ("notation", "terminology"))
         failed_german = [e for e in run["evidence"] if language.get(e["question_id"]) == "de" and not e["correct"]]
@@ -789,6 +838,8 @@ class Machine:
                 node_state = "demonstrated"
             elif result:
                 gap = "not_sure"
+            if result and result.get("studio_state"):
+                node_state = result["studio_state"]
             evidence = [{k: v for k, v in e.items() if k != "correct_choice"} for e in details.get(i, {}).get("evidence", [])]
             # the student's own rating and the check disagree (a rating given before the lesson says nothing about after it)
             differs = bool(confidence and ((confidence >= 4 and gap in ("terminology", "concept", "mixed"))
@@ -865,7 +916,8 @@ class Machine:
                 "answers": [{"ref": f"{pid(i)}.{e['question_id']}", "tests": e["question_id"], "language": e["language"],
                              "prompt": e["prompt"], "result": e["result"],
                              "student_answer": say(language_of(state), "idk") if e["result"] == "unsure" else e["student_answer"]}
-                            for e in details.get(i, {"evidence": []})["evidence"] if e["question_id"] not in DOSE_QUESTIONS],
+                            for e in details.get(i, {"evidence": []})["evidence"]
+                            if state["studio_queue"] is not None or e["question_id"] not in DOSE_QUESTIONS],
                 "open_reading": {"ref": f"{pid(i)}.open", **{k: reading[k] for k in ("answer", "understands_concept", "misconception", "effect")}}
                 if reading and reading["understands_concept"] else None})
         unsure = any("not_sure" in r["gaps"] for r in state["results"])
@@ -898,6 +950,13 @@ class Machine:
         One short "why" line each, from stored results: the card descriptions are not repeated."""
         confidence = state["background"]["confidence"]
         by_index = {r["index"]: r for r in state["results"]}
+        if state["studio_queue"] is not None:
+            language = language_of(state)
+            return [{"order": order, "concept_id": pid(r["index"]), "label": r["subject"],
+                     "why_md": r["next_action"], "builds_on": [],
+                     "first_step_md": say(language, "studio_first_step", topic=r["topic"]),
+                     "verify_md": say(language, "studio_verify", topic=r["topic"])}
+                    for order, r in enumerate((r for r in state["results"] if r["studio_state"] == "needs_practice"), 1)]
 
         def rank(i):
             r = by_index.get(i)
@@ -926,6 +985,8 @@ class Machine:
         prerequisites = []
         for i, p in enumerate(state["prerequisites"]):
             result, detail = results.get(i), details.get(i, {"evidence": [], "pdf_refs": [], "lesson": None})
+            if state["studio_queue"] is not None and (not result or result["studio_state"] != "needs_practice"):
+                continue
             findings = []
             if result:
                 gaps = real_gaps(result)
@@ -937,17 +998,26 @@ class Machine:
                 "confidence": bg["confidence"].get(pid(i)), "findings": findings,
                 "skill_checked": result["topic"] if result else None,
                 "evidence": [{k: v for k, v in e.items() if k != "question_id"} | {"question": e["question_id"]} for e in detail["evidence"]],
-                "lesson": detail["lesson"], "pdf_refs": refs})
+                "lesson": detail["lesson"], "pdf_refs": refs,
+                **({"learner_explanation": state["open_answers"].get(pid(i), {}).get("answer")}
+                   if state["studio_queue"] is not None else {})})
         return {"goal": state["goal"], "explanation_language": bg["explanation_language"] or "en",
                 "prior_languages": bg["prior_languages"] or [], "spoken_languages": bg["spoken_languages"] or [],
-                "prerequisites": prerequisites}
+                "prerequisites": prerequisites, **({"studio_review": True} if state["studio_queue"] is not None else {})}
 
     async def enter_prescription(self, state, facts):
         state["stage"] = "prescription"
         if state["roadmap"] is None:  # written once: reloads and chat messages reuse the stored plan
             state["roadmap"] = await self.make_roadmap(state)
+            if state["studio_queue"] is not None:
+                topics = {pid(r["index"]): r["topic"] for r in state["results"]}
+                state["roadmap"]["items"] = [{**item, "skill_checked": topics[item["concept_id"]]}
+                                             for item in state["roadmap"]["items"]]
         facts.update(roadmap=[i["label"] for i in state["roadmap"]["items"]], finding_stated=state["finding"] is not None)
         actions = [UiAction(type="show_prescription", payload={"roadmap": state["roadmap"]})]
+        if state["studio_queue"] is not None:
+            facts["say"] = say(language_of(state), "studio_plan")
+            return actions
         if self.dose_index(state) is not None or state["student_id"]:
             actions.append(chips(("continue", "yes", say(language_of(state), "chip_start"))))
         else:  # never a button that leads nowhere: say why there is no lesson
@@ -1150,6 +1220,9 @@ class Machine:
         if stage == "request_material":
             return await self.enter_request_material(state, facts)
         if stage in ("check", "language_followup"):
+            if state["studio_queue"] is not None:
+                facts["say"] = say(language_of(state), "studio_intro" if not state["open_answers"] else "studio_next")
+                return [UiAction(**a) for a in state["ui"]]
             if state["check"]["index"] is not None:
                 facts.update(check_subject=state["prerequisites"][state["check"]["index"]]["subject"],
                              question_number=max(1, len(state["check"]["questions"])))
@@ -1390,6 +1463,8 @@ def ana_routes(database: str, router: Router, app: FastAPI) -> APIRouter:
             raise fail(400, "bad_request", f"Invalid request: {problem}") from None
         payload = {"session_id": body.session_id, "message": body.message,
                    "event": body.event.model_dump() if body.event else None}
+        if body.studio_run_id:
+            payload["studio_run_id"] = body.studio_run_id
         payload_hash = digest(payload)
         first = stored_request(body.submission_id)
         if first and first[0] != payload_hash:
@@ -1456,7 +1531,9 @@ def ana_routes(database: str, router: Router, app: FastAPI) -> APIRouter:
                             raise fail(400, "bad_request", "Write a few words first.")
                     else:
                         kind = "chat"
-                if degraded or clarify:
+                if body.studio_run_id:
+                    ui_actions = machine.start_studio_review(state, body.studio_run_id, facts)
+                elif degraded or clarify:
                     ui_actions = await machine.restage(state, facts)
                 else:
                     ui_actions = await machine.apply(state, kind, data, facts)
