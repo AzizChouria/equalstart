@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { ApiError, answerMentorQuestion, attachMentorMaterial, buildMentorCheck, createMentorRun, getCourse, getMentorRun, selectMentorCheck } from "../api/client";
 import type { CourseResponse, MentorFinding, MentorQuestionId, MentorRun } from "../api/course-types";
+import arenaArtwork from "../assets/quiz-arena.jpg";
+import { Icon } from "../components/Icon";
 import { MentorQuestionForm } from "../components/MentorQuestionForm";
 import { PrerequisiteCard } from "../components/PrerequisiteCard";
 import { ReadinessGraph } from "../components/ReadinessGraph";
@@ -41,7 +43,7 @@ function MentorGraph({ run }: { run: MentorRun }) {
   );
 }
 
-/** `onGoal`: Ana's chat takes over once the goal is entered (the goal page itself is unchanged). */
+/** `onGoal`: Ana's chat takes over once the goal is entered (the goal page itself uses the Readiness Studio arena intro). */
 export function Mentor({ onGoal }: { onGoal?: (subject: string) => Promise<void> } = {}) {
   const [subject, setSubject] = useState("");
   const [run, setRun] = useState<MentorRun | null>(null);
@@ -125,7 +127,7 @@ export function Mentor({ onGoal }: { onGoal?: (subject: string) => Promise<void>
   }
 
   if (savedId && !run) return (
-    <div>
+    <div className="arena-sheet p-5 sm:p-8">
       <h1 className={h1}>Readiness mentor</h1>
       {error ? (
         <>
@@ -138,7 +140,7 @@ export function Mentor({ onGoal }: { onGoal?: (subject: string) => Promise<void>
   );
 
   if (!run && uploadingSyllabus) return (
-    <section>
+    <section className="arena-sheet p-5 sm:p-8">
       <button type="button" className={`mb-5 ${btnSecondary}`} onClick={() => { uploadToken.current++; setUploadingSyllabus(false); }}>Back to target subject</button>
       <Upload syllabus onCourse={(course) => {
         if (uploadToken.current !== uploadIndexToken) return;
@@ -149,35 +151,57 @@ export function Mentor({ onGoal }: { onGoal?: (subject: string) => Promise<void>
   );
 
   if (!run) return (
-    <section className="mx-auto max-w-2xl">
-      <h1 className={h1}>What do you want to learn?</h1>
-      <p className={lead}>Tell your mentor the course or subject you want to start. See which foundations matter and where to check your readiness.</p>
-      <form className={`mt-7 ${panel}`} onSubmit={submitGoal}>
-        <label htmlFor="target-subject" className="font-semibold">Target subject</label>
-        <input id="target-subject" maxLength={120} minLength={2} required autoComplete="off" value={subject}
-          onChange={(e) => setSubject(e.target.value)} disabled={busy} className={`mt-2 ${field}`} placeholder="e.g. Machine learning" />
-        <div className="my-4 flex flex-wrap gap-2">
-          {["Machine learning", "Java"].map((example) => (
-            <button key={example} type="button" className={btnSecondary} disabled={busy} onClick={() => setSubject(example)}>{example}</button>
-          ))}
-        </div>
-        {isJava && !onGoal && (
-          <label className="mb-4 flex min-h-11 cursor-pointer items-center gap-2">
-            <input type="checkbox" checked={pascalBridge} disabled={busy} onChange={(event) => setPascalBridge(event.target.checked)} />
-            Use the French Pascal to German Java bridge
-          </label>
-        )}
-        {!onGoal && <div className="mb-4">
-          {syllabus && <p className="mb-2 text-muted">Target syllabus · {syllabus.title}</p>}
-          <button type="button" className={btnSecondary} disabled={busy}
-            onClick={() => { uploadToken.current++; setUploadingSyllabus(true); }}>{syllabus ? "Replace target syllabus" : "Add target syllabus (optional)"}</button>
-          {syllabus && <button type="button" className="ml-3 min-h-11 text-primary underline" disabled={busy} onClick={() => setSyllabus(null)}>Remove syllabus</button>}
-        </div>}
-        <button type="submit" disabled={busy || subject.trim().length < 2} className={btnPrimary}>{busy ? "Finding prerequisites…" : "Find my prerequisites"}</button>
-        {error && <p className="mt-3 text-danger-fg" role="alert">{error}</p>}
-      </form>
-      <a href="#/onboarding" className="mt-5 inline-block font-semibold text-primary underline">Open the original Java demo with fixed questions</a>
-    </section>
+    <div className="mentor-arena">
+      <div className="arena-atmosphere" aria-hidden="true"
+        style={{ "--arena-artwork": `url("${arenaArtwork}")` } as CSSProperties}>
+        <i /><i /><i />
+      </div>
+      <section className="arena-hero">
+        <h1 className="arena-title">What do you want to learn?</h1>
+        <p className="arena-muted mx-auto mt-4 max-w-lg text-base sm:text-lg">
+          Tell your mentor the course or subject you want to start. See which foundations matter and where to check your readiness.
+        </p>
+        <form className="arena-sheet p-5 sm:p-8" onSubmit={submitGoal}>
+          <label htmlFor="target-subject" className="block font-semibold">Target subject</label>
+          <input id="target-subject" maxLength={120} minLength={2} required autoComplete="off" value={subject}
+            onChange={(e) => setSubject(e.target.value)} disabled={busy} className={`mt-2 ${field}`} placeholder="e.g. Machine learning" />
+          <div className="my-4 flex flex-wrap gap-2">
+            {["Machine learning", "Java"].map((example) => (
+              <button key={example} type="button" className={btnSecondary} disabled={busy} onClick={() => setSubject(example)}>{example}</button>
+            ))}
+          </div>
+          {isJava && !onGoal && (
+            <label className="mb-4 flex min-h-11 cursor-pointer items-center gap-2">
+              <input type="checkbox" checked={pascalBridge} disabled={busy} onChange={(event) => setPascalBridge(event.target.checked)} />
+              Use the French Pascal to German Java bridge
+            </label>
+          )}
+          {!onGoal && (
+            <div className="mb-4 border-t border-line pt-3">
+              {syllabus && <p className="mb-2 font-semibold break-words text-muted">Target syllabus · {syllabus.title}</p>}
+              <button type="button" disabled={busy}
+                onClick={() => { uploadToken.current++; setUploadingSyllabus(true); }}
+                className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-primary underline underline-offset-4">
+                <Icon name="file" size={17} />{syllabus ? "Replace target syllabus" : "Add target syllabus (optional)"}
+              </button>
+              {syllabus && <button type="button" className="ml-3 min-h-11 text-sm text-primary underline" disabled={busy} onClick={() => setSyllabus(null)}>Remove syllabus</button>}
+            </div>
+          )}
+          <button type="submit" disabled={busy || subject.trim().length < 2} className={`arena-action w-full ${btnPrimary}`}>
+            {busy ? "Finding prerequisites…" : "Find my prerequisites"} <span aria-hidden="true">↗</span>
+          </button>
+          {busy && (
+            <div aria-hidden="true" className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-primary-soft">
+              <div className="indeterminate-bar h-full w-1/4 rounded-full bg-primary" />
+            </div>
+          )}
+          {error && <p className="mt-3 text-danger-fg" role="alert">{error}</p>}
+        </form>
+        <p className="mt-6">
+          <a href="#/onboarding" className="arena-link inline-flex items-center">Open the original Java demo with fixed questions</a>
+        </p>
+      </section>
+    </div>
   );
 
   if (uploadIndex !== null) return (
@@ -213,37 +237,39 @@ export function Mentor({ onGoal }: { onGoal?: (subject: string) => Promise<void>
         </div>
         <button type="button" disabled={busy} onClick={reset} className={btnSecondary}>Change target subject</button>
       </div>
-      <h2 className={`mt-7 ${h2}`}>What to know first</h2>
-      <p className="mt-2 text-muted">You can check any prerequisite, even if you’ve never taken a course in it. Add a PDF if you have one.</p>
-      <ul className="mt-3 grid gap-3 sm:grid-cols-2">
-        {run.prerequisites.map((p, index) => {
-          const progress = run.progress[index];
-          return <PrerequisiteCard key={p.subject} subject={p.subject} reason={p.reason} status={STATE_LABEL[progress.state]} note={progress.next_action}>
-            <div className="flex flex-wrap items-center gap-2">
-              {(!progress.has_check || (run.materials[index] && progress.can_generate)) && (
-                <button type="button" className={btnPrimary} disabled={busy} onClick={() => startCheck(index)}>
-                  {run.materials[index] ? "Start check from PDF" : "Start check without a PDF"}
-                </button>
-              )}
-              {progress.can_generate && (
-                <button type="button" className={btnSecondary} disabled={busy} onClick={() => openPriorUpload(index)}>{run.materials[index] ? "Replace PDF" : "Add prior course PDF (optional)"}</button>
-              )}
-              {run.materials[index] && <button type="button" className="min-h-11 px-2 font-semibold text-primary underline" disabled={busy}
-                onClick={() => void showMaterial(run.materials[index])}>View material</button>}
-              {progress.has_check && run.assessment_index !== index && (
-                <button type="button" className={btnSecondary} disabled={busy}
-                  onClick={() => void openCheck(() => selectMentorCheck(run.id, index))}>
-                  {progress.complete ? "Review results" : "Continue check"}
-                </button>
-              )}
-            </div>
-            {run.syllabus_evidence[index] && <PageSource title="Why this matters in your target syllabus"
-              courseId={run.syllabus_course_id} evidence={run.syllabus_evidence[index]} />}
-            {progress.source_evidence && <PageSource title="Review this section"
-              courseId={progress.material_course_id} evidence={progress.source_evidence} />}
-          </PrerequisiteCard>;
-        })}
-      </ul>
+      <div className="skill-map skill-map-wide mt-7">
+        <h2 className="arena-title text-2xl sm:text-3xl">What to know first</h2>
+        <p className="arena-muted mt-2 text-sm">You can check any prerequisite, even if you’ve never taken a course in it. Add a PDF if you have one.</p>
+        <ul className="skill-route mt-4 grid gap-3 sm:grid-cols-2">
+          {run.prerequisites.map((p, index) => {
+            const progress = run.progress[index];
+            return <PrerequisiteCard key={p.subject} subject={p.subject} reason={p.reason} state={progress.state} status={STATE_LABEL[progress.state]} note={progress.next_action}>
+              <div className="flex flex-wrap items-center gap-2">
+                {(!progress.has_check || (run.materials[index] && progress.can_generate)) && (
+                  <button type="button" className={`arena-action ${btnPrimary}`} disabled={busy} onClick={() => startCheck(index)}>
+                    {run.materials[index] ? "Start check from PDF" : "Start check without a PDF"}
+                  </button>
+                )}
+                {progress.can_generate && (
+                  <button type="button" className={btnSecondary} disabled={busy} onClick={() => openPriorUpload(index)}>{run.materials[index] ? "Replace PDF" : "Add prior course PDF (optional)"}</button>
+                )}
+                {run.materials[index] && <button type="button" className="min-h-11 px-2 font-semibold underline" disabled={busy}
+                  onClick={() => void showMaterial(run.materials[index])}>View material</button>}
+                {progress.has_check && run.assessment_index !== index && (
+                  <button type="button" className={btnSecondary} disabled={busy}
+                    onClick={() => void openCheck(() => selectMentorCheck(run.id, index))}>
+                    {progress.complete ? "Review results" : "Continue check"}
+                  </button>
+                )}
+              </div>
+              {run.syllabus_evidence[index] && <PageSource title="Why this matters in your target syllabus"
+                courseId={run.syllabus_course_id} evidence={run.syllabus_evidence[index]} />}
+              {progress.source_evidence && <PageSource title="Review this section"
+                courseId={progress.material_course_id} evidence={progress.source_evidence} />}
+            </PrerequisiteCard>;
+          })}
+        </ul>
+      </div>
       {busy && !question && <p className="mt-3 text-muted" role="status">Preparing your check…</p>}
       {error && <p className="mt-3 text-danger-fg" role="alert">{error}</p>}
       {material && (

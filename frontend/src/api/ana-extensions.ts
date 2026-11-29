@@ -1,4 +1,5 @@
 // Fields backend/app/ana.py sends beyond Hamza's Ana types in types.ts. A proposal for Hamza to fold into types.ts.
+import type { PageEvidence } from "./course-types";
 import type { AnaAction, AnaFinding, AnaResponse, Roadmap } from "./types";
 
 /** show_chips can also carry one card of rows (e.g. one 1–5 rating per prerequisite) and a single submit chip. */
@@ -27,7 +28,8 @@ export interface GraphEvidence {
   student_answer: string;
   result: "right" | "not right" | "unsure";
 }
-export interface PdfRef { pdf_page: number; source_slide?: number | null; excerpt?: string }
+/** `course_id` is the analysed PDF: PageSource needs it to show the passage on the slide. */
+export interface PdfRef extends PageEvidence { course_id?: string }
 export type GraphGap = "terminology" | "concept" | "mixed" | "not_sure";
 export interface GraphNodeExtra {
   gap: GraphGap | null;

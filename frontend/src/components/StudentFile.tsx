@@ -1,7 +1,7 @@
 // The "Student file": the right-hand board of the Ana screen. It is only ever updated by Ana's ui_actions
 // (prerequisites, graph, finding, roadmap, module) and reuses the readiness components.
 import { useEffect, useState } from "react";
-import type { AnaNotes as Notes, BoardSnapshot, FindingWithTopic, GraphPayload, OpenReading, RichRoadmap } from "../api/ana-extensions";
+import type { AnaNotes as Notes, BoardSnapshot, FindingWithTopic, GraphPayload, OpenReading, PdfRef, RichRoadmap } from "../api/ana-extensions";
 import type { AnaResponse } from "../api/types";
 import { getCourse, getModule, getStudent } from "../api/client";
 import type { CourseConcept, ModuleResponse } from "../api/course-types";
@@ -10,8 +10,10 @@ import { STATE_LABEL } from "../lib/conceptState";
 import { describeError } from "../lib/errors";
 import { h2, panel } from "../lib/ui";
 import { AnaNotes, OpenReadings } from "./AnaNotes";
+import { Checkpoint } from "./Checkpoint";
 import { Icon } from "./Icon";
 import { Markdown } from "./Markdown";
+import { PageSource } from "./PageSource";
 import { PrerequisiteCard } from "./PrerequisiteCard";
 import { ReadinessGraph } from "./ReadinessGraph";
 import { TermBridge } from "./TermBridge";
@@ -72,11 +74,14 @@ export function FindingCard({ finding, stage, graph }: { finding: FindingWithTop
           <p className="mt-3 text-sm text-muted">What this is based on:</p>
           <ul className="mt-1 list-disc pl-5 text-sm">
             {evidence.map((e, i) => {
-              const page = e as { pdf_page?: number; source_slide?: number | null; excerpt?: string };  // present when the finding cites a PDF
+              const page = e as Partial<PdfRef>;  // present when the finding cites a PDF
               return (
                 <li key={`${e.question_id}-${i}`}>
                   {e.observation}
-                  {page.pdf_page != null && <> · {page.source_slide ? `slide ${page.source_slide}` : `page ${page.pdf_page}`}{page.excerpt && <>: “{page.excerpt}”</>}</>}
+                  {page.pdf_page != null && page.excerpt && (
+                    <PageSource title="From your PDF" courseId={page.course_id}
+                      evidence={{ pdf_page: page.pdf_page, source_slide: page.source_slide, excerpt: page.excerpt }} />
+                  )}
                 </li>
               );
             })}
@@ -162,19 +167,27 @@ export function StudentFile({ board, stage }: Props) {
         <h2 id="file-h" className={h2}>Student file</h2>
         {board.goal && <p className="mt-1 text-muted">Goal: <strong>{board.goal}</strong></p>}
       </div>
+      <Checkpoint nodes={nodes} />
       {/* First on the board, so it is visible on a laptop during the checks. Afterwards the diagnosis replaces it. */}
       {board.notes && !afterChecks && <AnaNotes notes={board.notes} />}
       <OpenReadings readings={board.openReadings} />
       {empty && <p className="text-muted">Ana fills in your file as you talk: what to know first, your readiness graph, and what her checks show.</p>}
 
       {board.prerequisites.length > 0 && (
-        <section aria-labelledby="prereq-h">
-          <h2 id="prereq-h" className={h2}>What to know first</h2>
-          <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+        <section aria-labelledby="prereq-h" className="skill-map skill-map-wide">
+          <h2 id="prereq-h" className="arena-title text-2xl sm:text-3xl">What to know first</h2>
+          {/* Decoration: every card below says its state in words. */}
+          <div aria-hidden="true" className="skill-map-meter">
+            {board.prerequisites.map((p) => {
+              const state = stateOf(p.id)?.state ?? "not_assessed";
+              return <span key={p.id} data-complete={state !== "not_assessed"} data-state={state} />;
+            })}
+          </div>
+          <ul className="skill-route mt-4 grid gap-3 sm:grid-cols-2">
             {board.prerequisites.map((p) => {
               const node = stateOf(p.id);
               return (
-                <PrerequisiteCard key={p.id} subject={p.subject} reason={p.reason}
+                <PrerequisiteCard key={p.id} subject={p.subject} reason={p.reason} state={node?.state}
                   status={node ? STATE_LABEL[node.state] : "Not assessed"}
                   note={node?.confidence ? `Your confidence: ${node.confidence} of 5` : undefined} />
               );

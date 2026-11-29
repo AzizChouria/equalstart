@@ -752,10 +752,13 @@ class Machine:
                         "student_answer": "I don't know yet" if unsure else question["choices"][entry["choice"]],
                         "result": "unsure" if unsure else "right" if entry["correct"] else "not right",
                         "correct_choice": question["choices"][answer]})
-                refs = [check["source_evidence"]] if check.get("source_evidence") else []
+                refs = [{**check["source_evidence"], "course_id": check.get("course_id")}] if check.get("source_evidence") else []
                 if str(i) in state["materials"]:
-                    course = read_course(connection, state["materials"][str(i)])
-                    refs += [c.evidence[0].model_dump() for c in course.concepts if c.evidence][:4]
+                    course_id = state["materials"][str(i)]
+                    refs += [{**c.evidence[0].model_dump(), "course_id": course_id}
+                             for c in read_course(connection, course_id).concepts if c.evidence][:4]
+                # The check's own source is usually one of the concepts' sources too. `course_id` opens the slide.
+                refs = list({(r["course_id"], r["pdf_page"], r["excerpt"]): r for r in reversed(refs)}.values())[::-1]
                 found[i] = {"evidence": evidence, "pdf_refs": refs, "lesson": check.get("lesson")}
         return found
 

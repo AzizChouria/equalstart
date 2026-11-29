@@ -684,6 +684,9 @@ def test_graph_nodes_carry_gap_counts_evidence_and_what_the_student_brings(world
     wrong = next(e for e in node["evidence"] if e["question_id"] == "terminology")
     assert wrong["result"] == "not right" and wrong["prompt"] and wrong["student_answer"] == "A"
     assert all("correct_choice" not in e for e in node["evidence"])               # the answer key stays out of the board
+    cited = [(r["course_id"], r["pdf_page"], r["excerpt"]) for r in node["pdf_refs"]]
+    assert cited and {course for course, _, _ in cited} == {"demo"}               # "Highlight on slide" needs the course
+    assert len(set(cited)) == len(cited)                                          # the check's source is not listed twice
     assert next(n for n in graph["nodes"] if n["id"] == "p2")["gap"] is None      # unchecked: no gap, no counts
     assert client.get(f"/api/chat/{sid}").json()["board"]["graph"]["nodes"] == graph["nodes"]
 

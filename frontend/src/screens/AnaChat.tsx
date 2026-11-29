@@ -236,7 +236,7 @@ function RatingCard({ groups, submit, disabled, onSubmit }: {
             <legend className="font-semibold">{g.label}</legend>
             <div className="mt-2 flex flex-wrap gap-2">
               {g.options.map((o) => (
-                <label key={o.value} className={`flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-lg border-2 px-3 font-semibold ${picked[g.id] === o.value ? "border-primary bg-primary text-primary-fg" : "border-control bg-surface"}`}>
+                <label key={o.value} className={`flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-lg border-2 px-3 font-semibold has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus ${picked[g.id] === o.value ? "border-primary bg-primary text-primary-fg" : "border-control bg-surface"}`}>
                   <input type="radio" name={`rate-${g.id}`} value={o.value} checked={picked[g.id] === o.value} className="sr-only"
                     onChange={() => setPicked((p) => ({ ...p, [g.id]: o.value }))} />
                   {o.label}

@@ -1,0 +1,156 @@
+.skill-map {
+  position: relative;
+  isolation: isolate;
+  padding: clamp(1rem, 3vw, 1.8rem);
+  border-radius: 1.5rem;
+  border: 1px solid #a884e696;
+  color: #fbf3ff;
+  background: radial-gradient(ellipse at 92% 5%, #593aa3 0, transparent 64%), #2d1c5b;
+  box-shadow: 0 7px 0 #190d365e;
+}
+
+.skill-map-meter {
+  display: flex;
+  gap: .35rem;
+  max-width: 20rem;
+  margin-top: .8rem;
+}
+
+.skill-map-meter span {
+  flex: 1;
+  height: .28rem;
+  border-radius: 999px;
+  background: #aa8cd285;
+}
+
+.skill-map-meter span[data-complete="true"] { background: #f4ba76; animation: mark-progress .5s ease-out both; }
+.skill-map-meter span[data-state="demonstrated"] { background: #d8f5a3; }
+
+.skill-route {
+  position: relative;
+  display: grid;
+  gap: .7rem;
+  margin: 1rem 0 .9rem;
+}
+
+.skill-stop {
+  display: flex;
+  gap: .75rem;
+  align-items: center;
+  min-height: 3.85rem;
+  width: 100%;
+  text-align: left;
+  padding: .75rem .85rem;
+  border: 1px solid #a181d0;
+  border-radius: .9rem;
+  background: #352360;
+  color: #fbf3ff;
+  transition: background-color .18s ease, border-color .18s ease, translate .18s ease;
+}
+
+/* A prerequisite card: not a button, so its content starts at the top left. */
+.skill-stop.skill-card { flex-direction: column; align-items: stretch; gap: 0; padding: 1rem; }
+
+.skill-stop:enabled:hover { translate: 0 -2px; border-color: #eddbff; }
+.skill-stop:enabled:active { translate: 0 1px; }
+.skill-stop:focus-visible { outline-color: #e9ffbe; }
+.skill-stop:disabled { opacity: .76; cursor: wait; }
+.skill-stop[aria-pressed="true"] { border-color: #d8f5a3; background-color: #492e81; }
+.skill-stop-marker {
+  display: grid;
+  flex: none;
+  width: 1.65rem;
+  height: 1.65rem;
+  place-items: center;
+  color: #eddbff;
+  border-radius: 50%;
+  background: #231742;
+}
+
+.skill-stop[data-state="needs_practice"] .skill-stop-marker { color: #f9c989; }
+.skill-stop[data-state="demonstrated"] .skill-stop-marker {
+  background: #d8f5a3;
+  color: #183424;
+}
+
+.skill-stop-status { display: block; color: #eddbff; font-size: .82rem; }
+.skill-stop-note { display: block; color: #d8c6f7; font-size: .78rem; }
+.skill-stop-reason { color: #f3e8ff; line-height: 1.45; }
+
+
+@keyframes mark-progress { from { opacity: .4; transform: scaleX(.3); } to { opacity: 1; transform: scaleX(1); } }
+@keyframes journey-enter { from { opacity: .3; transform: translateY(.45rem); } to { opacity: 1; transform: none; } }
+
+@media (min-width: 48rem) {
+  .skill-map-wide .skill-route { grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); }
+  .skill-map-wide .skill-stop { height: 100%; }
+}
+
+@media (min-width: 64rem) {
+  .skill-map-wide .skill-route { gap: .85rem; }
+  .skill-map-wide .skill-route li { animation: journey-enter .45s ease-out both; }
+  .skill-map-wide .skill-route li:nth-child(2) { animation-delay: .06s; }
+  .skill-map-wide .skill-route li:nth-child(3) { animation-delay: .12s; }
+  .skill-map-wide .skill-route li:nth-child(4) { animation-delay: .18s; }
+}
+
+/* High-contrast mode compatibility for SkillMap cards */
+:root[data-contrast="high"] .skill-map {
+  background: #ffffff;
+  color: #000000;
+  border: 2px solid #000000;
+  box-shadow: none;
+}
+:root[data-contrast="high"] .skill-map .arena-muted,
+:root[data-contrast="high"] .skill-stop-status,
+:root[data-contrast="high"] .skill-stop-note,
+:root[data-contrast="high"] .skill-stop-reason {
+  color: #000000;
+}
+:root[data-contrast="high"] .skill-stop {
+  background: #ffffff;
+  color: #000000;
+  border: 2px solid #000000;
+}
+:root[data-contrast="high"] .skill-stop-marker {
+  background: #000000;
+  color: #ffffff;
+}
+:root[data-contrast="high"] .skill-stop[data-state="demonstrated"] .skill-stop-marker {
+  background: #014737;
+  color: #ffffff;
+}
+:root[data-contrast="high"] .skill-map-meter span {
+  background: #e4e4e4;
+  border: 1px solid #000000;
+}
+:root[data-contrast="high"] .skill-map-meter span[data-complete="true"] {
+  background: #7a2e00;
+}
+:root[data-contrast="high"] .skill-map-meter span[data-state="demonstrated"] {
+  background: #014737;
+}
+
+@media (prefers-contrast: more) {
+  .skill-map {
+    background: #ffffff;
+    color: #000000;
+    border: 2px solid #000000;
+    box-shadow: none;
+  }
+  .skill-map .arena-muted,
+  .skill-stop-status,
+  .skill-stop-note,
+  .skill-stop-reason {
+    color: #000000;
+  }
+  .skill-stop { background: #ffffff; color: #000000; border: 2px solid #000000; }
+  .skill-stop-marker { background: #000000; color: #ffffff; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skill-map-meter span[data-complete="true"],
+  .skill-map-wide .skill-route li {
+    animation: none !important;
+  }
+}

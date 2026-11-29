@@ -7,6 +7,7 @@ import type { GraphEvidence, GraphGap, PdfRef } from "../api/ana-extensions";
 import { STATE_CLASS, STATE_ICON, STATE_LABEL, type ConceptStateName } from "../lib/conceptState";
 import { h2 } from "../lib/ui";
 import { Icon } from "./Icon";
+import { PageSource } from "./PageSource";
 
 export interface ReadinessNode {
   id: string;
@@ -113,8 +114,11 @@ function Panel({ node, planItem, onClose, panelRef }: {
         </section>
       )}
       {node.pdfRefs && node.pdfRefs.length > 0 && (
-        <p className="mt-2 text-sm"><span className="font-semibold">From your PDF:</span>{" "}
-          {node.pdfRefs.map((r) => (r.source_slide ? `slide ${r.source_slide}` : `page ${r.pdf_page}`)).join(", ")}</p>
+        <section aria-label="From your PDF" className="mt-3">
+          {node.pdfRefs.map((r) => (
+            <PageSource key={`${r.pdf_page}-${r.excerpt}`} title="From your PDF" courseId={r.course_id} evidence={r} />
+          ))}
+        </section>
       )}
       {plan && <section aria-label="Plan for this prerequisite" className="mt-3 border-t border-line pt-3">{plan}</section>}
     </aside>
