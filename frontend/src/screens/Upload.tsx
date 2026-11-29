@@ -4,6 +4,7 @@ import { ApiError, uploadCourse } from "../api/client";
 import type { CourseFocus, CourseResponse } from "../api/course-types";
 import { describeError, isLlmUnavailable, MAX_MENTOR_PDF_BYTES, MAX_PDF_BYTES, NO_SAVED_ANALYSIS, validatePdf } from "../lib/errors";
 import { usePrefs } from "../lib/prefs";
+import { useT } from "../lib/i18n";
 import { rememberPdf } from "../lib/localPdf";
 import { btnPrimary, btnSecondary, h1, lead } from "../lib/ui";
 import { Icon } from "../components/Icon";
@@ -18,6 +19,7 @@ export function Upload({ onCourse, focus, syllabus = false, compact = false, onP
   const byteLimit = focus ? MAX_MENTOR_PDF_BYTES : MAX_PDF_BYTES;
   const uid = useId();
   const { announce } = usePrefs();
+  const t = useT();
   const inputRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -91,7 +93,7 @@ export function Upload({ onCourse, focus, syllabus = false, compact = false, onP
   return (
     <section aria-labelledby={`${uid}-h`} className={compact ? "grid gap-4" : "grid gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-start"}>
       <div>
-        {compact ? <h3 id={`${uid}-h`} className="font-display text-lg font-bold">{prerequisite} material (optional)</h3> : <h1 id={`${uid}-h`} className={h1}>{syllabus ? "Add target syllabus" : prerequisite ? `${prerequisite} material` : "Bring your course"}</h1>}
+        {compact ? <h3 id={`${uid}-h`} className="font-display text-lg font-bold">{t("pdf_for", { name: prerequisite ?? "" })}</h3> : <h1 id={`${uid}-h`} className={h1}>{syllabus ? "Add target syllabus" : prerequisite ? `${prerequisite} material` : "Bring your course"}</h1>}
         {!compact && <p className={lead}>
           {syllabus ? "Add the syllabus for the course you want to take to help the mentor focus your plan."
             : prerequisite
@@ -125,9 +127,9 @@ export function Upload({ onCourse, focus, syllabus = false, compact = false, onP
           }`}
         >
           <Icon name="file" size={32} className="text-primary" />
-          <p className="font-display text-xl font-bold">Drop your PDF here</p>
+          <p className="font-display text-xl font-bold">{t("drop")}</p>
           <p className="-mt-2 text-sm text-muted">
-            {focus ? "PDF with selectable text · up to 1,000 pages and 50 MiB"
+            {focus ? t("pdf_limit")
               : "PDF with selectable text · up to 20 pages and 8 MiB"}
           </p>
           <input
@@ -142,7 +144,7 @@ export function Upload({ onCourse, focus, syllabus = false, compact = false, onP
           />
           <button type="button" disabled={busy} onClick={() => inputRef.current?.click()} className={btnSecondary}>
             <Icon name="upload" size={18} />
-            Choose a PDF file
+            {t("choose")}
           </button>
           {file && (
             <p className="flex max-w-full items-center gap-2 rounded-xl bg-idle-bg px-3 py-2 text-sm">
@@ -150,14 +152,14 @@ export function Upload({ onCourse, focus, syllabus = false, compact = false, onP
               <span className="min-w-0"><strong className="break-all">{file.name}</strong> ({mb(file.size)})</span>
               <button type="button" className="min-h-11 px-2 font-semibold underline" disabled={busy}
                 onClick={() => { setFile(null); setError(null); setCanTryCached(false); announce("PDF removed."); }}>
-                Remove
+                {t("remove")}
               </button>
             </p>
           )}
         </div>
 
         <button type="button" onClick={analyze} disabled={!file || busy} className={`mt-5 w-full ${btnPrimary}`}>
-          {pending === "upload" ? "Analysing…" : "Analyse this PDF"}
+          {pending === "upload" ? t("analysing") : t("analyse")}
         </button>
 
         {busy && (
@@ -166,7 +168,7 @@ export function Upload({ onCourse, focus, syllabus = false, compact = false, onP
               <div className="indeterminate-bar h-full w-1/4 rounded-full bg-primary" />
             </div>
             <p className="mt-2 text-sm text-muted">
-              {pending === "cached" ? "Looking for a saved analysis…" : "Reading the PDF and finding the relevant passages. This may take a moment."}
+              {pending === "cached" ? t("looking_saved") : t("reading_pdf")}
             </p>
           </div>
         )}

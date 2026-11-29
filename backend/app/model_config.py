@@ -42,8 +42,8 @@ BUDGET_EUR = {
     # A hard cap on this role's spend per session: a call whose worst case would pass it is not made.
     # Room for two large calls (about 0.024 each at worst) and one mid call.
     "prescription": 0.06,
-    # The same kind of cap: one large call (about 0.02 at worst) and one mid call.
-    "diagnosis_summary": 0.03,
+    # The same kind of cap: two large calls (about 0.018 each at worst) and one mid call.
+    "diagnosis_summary": 0.04,
 }
 
 

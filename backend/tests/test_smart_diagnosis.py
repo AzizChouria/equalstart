@@ -81,12 +81,24 @@ def test_every_answer_updates_the_notes_and_the_model_never_sees_waiting_questio
 
 
 def test_notes_never_reveal_a_verdict_or_an_answer(world):
-    assert neutral("Je pense que le mot allemand te bloque.", ["Zuweisung"])
-    assert not neutral("Je pense que Zuweisung te bloque.", ["Zuweisung"])           # an answer that may still be asked
-    assert not neutral("La valeur 15 pose problème.", ["15"]) and neutral("La valeur 150 pose problème.", ["15"])
-    for verdict in ("Ta réponse est fausse.", "Tu maîtrises la notation.", "You got it wrong.", "Das war richtig.", "Une erreur de notation"):
-        assert not neutral(verdict, [])
-    assert not neutral(None, []) and not neutral("", [])
+    for fine, language in (("Je teste si c'est le mot allemand qui te gêne, plutôt que l'idée.", "fr"), ("J’aimerais voir comment tu suis un programme.", "fr"),
+                           ("Je teste si c'est la notation (le symbole := ou =) qui te gêne, plutôt que l'idée.", "fr"),
+                           ("Je veux voir si le vocabulaire allemand pose problème, indépendamment de la logique.", "fr"),
+                           ("Ich teste, ob der Fachbegriff das Hindernis ist.", "de"), ("I'm testing whether the notation is the obstacle.", "en")):
+        assert neutral(fine, ["Zuweisung", "15"], language)
+    assert not neutral("Je teste si Zuweisung te gêne.", ["Zuweisung"], "fr")             # an answer that may still be asked
+    assert not neutral("Je teste si 15 te gêne.", ["15"], "fr") and neutral("Je teste si 150 te gêne.", ["15"], "fr")
+    for leak in (                                                                      # the first three are from a real run
+            "Le raisonnement sur l'affectation séquentielle semble bien installé ; je teste s'il tient aussi avec le vocabulaire.",
+            "Le raisonnement semble solide, et la notation Java ne pose pas de problème.",
+            "Le blocage paraît situé dans le vocabulaire : l'étudiant confond peut-être **Zuweisung** avec **Vergleich**.",
+            "Je teste si tu confonds **Zuweisung** et **Vergleich**.", "Je veux voir si le souci vient du mot.", "Je veux voir d'où vient le problème.",
+            "Je teste la notation ; l'idée est là.",
+            "Je teste si c'est le mot. Ta réponse n'allait pas.", "Je teste si c'est le mot : l'idée est là.", "Je veux voir " + "x" * 300):
+        assert not neutral(leak, [], "fr"), leak
+    assert not neutral("Ich teste, ob du die Begriffe verwechselst.", [], "de") and not neutral("I'm testing whether you got it wrong.", [], "en")
+    assert not neutral("أختبر إن كانت الكلمة هي العائق.", [], "ar")                        # cannot be checked, so never shown
+    assert not neutral(None, [], "fr") and not neutral("", [], "fr")
 
     client, model, _ = world
     sid, response = bridge_session(client, model)
@@ -130,6 +142,25 @@ def test_one_open_question_per_check_after_the_graded_ones(world):
     assert response["messages"][0] == {"role": "user", "text_md": "Je crois qu'on range une valeur."}
     assert question(response)["id"] == "foundation"                                  # the second check starts
     assert say(client, sid, event={"type": "chip_selected", "chip": "skip_open", "value": "yes"}, expect=409)["error"] == "invalid_phase"
+
+
+def test_how_a_reading_fits_the_grading_is_only_shown_after_every_check(world):
+    client, model, _ = world
+    sid, _ = reach_open(client, model)                                                # check 1 ends with a terminology gap
+    response = chip(client, sid, "open_answer", "On range une valeur.")                # reading "yes": it would support that gap
+    assert actions(response, "show_question") and actions(response, "update_notes")[0]["open_readings"][0]["effect"] is None
+    assert client.get(f"/api/chat/{sid}").json()["board"]["open_readings"][0]["effect"] is None
+    response = play(client, sid, {})                                                  # check 2, then the diagnosis
+    assert response["stage"] == "diagnosis"
+    assert client.get(f"/api/chat/{sid}").json()["board"]["open_readings"][0]["effect"] == "supports"
+
+
+def test_the_german_word_is_only_considered_when_it_is_tested(world):
+    client, model, _ = world
+    sid, response = reach_open(client, model)
+    response = chip(client, sid, "skip_open")
+    graded(client, sid, response, 1)
+    assert [f["german_is_tested"] for f in model.thinking] == [True] * 4 + [False]      # the bridge check, then a plain one
 
 
 def test_a_quote_the_student_did_not_write_is_dropped_and_an_unread_answer_is_kept(world):
@@ -222,7 +253,9 @@ def test_when_the_diagnosis_contradicts_the_grading_the_code_wins(world, behavio
 
 def test_the_diagnosis_falls_back_to_haiku_and_then_to_the_fixed_text(world):
     client, model, _ = world
-    for behaviours, tiers in ((["unknown_ref", "valid"], ["large", "mid"]), (["down", "valid"], ["large", "mid"]),
+    for behaviours, tiers in ((["unknown_ref", "valid"], ["large", "large"]),           # invalid: one retry with the reason
+                              (["unknown_ref", "unknown_ref", "valid"], ["large", "large", "mid"]),
+                              (["down", "valid"], ["large", "mid"]),                    # provider down: straight to Haiku
                               (["down", "unknown_ref"], ["large", "mid"])):
         model.diagnosing.clear()
         model.diagnoses = list(behaviours)
@@ -233,6 +266,36 @@ def test_the_diagnosis_falls_back_to_haiku_and_then_to_the_fixed_text(world):
             assert "**Ce qui manque**" in text(response)
         else:
             assert "terminology gap" in model.texts[-1]["draft"]                      # the usual short message
+
+
+def test_small_gaps_in_the_diagnosis_output_are_repaired(world):
+    client, model, database = world
+    sid, _ = bridge_session(client, model)
+    model.diagnoses = ["untidy"]                                                     # seen live: an empty point, an unknown listed source
+    response = play(client, sid, {"terminology": 0})
+    assert len(model.diagnosing) == 1 and "**Ce qui manque**" in text(response) and "•  (" not in text(response)
+    with sqlite3.connect(database) as connection:
+        state = json.loads(connection.execute("SELECT payload FROM ana_sessions WHERE id=?", (sid,)).fetchone()[0])
+    assert state["diagnosis"]["evidence_refs"] == ["p0.foundation", "p1.terminology"]
+
+
+def test_ana_does_not_add_questions_of_her_own():
+    from app.ana import without_added_questions as clean
+    plan = "Voici un plan. Commence par Java. Est-ce que tu veux que je t'explique pourquoi ?"
+    assert clean(plan, "Here is a plan.") == "Voici un plan. Commence par Java."
+    assert clean("Ça te va ?", "Does this look right?") == "Ça te va ?" and clean("Pourquoi ?", "Here.") == ""
+
+
+def test_ana_never_switches_to_the_formal_form(world):
+    from app.ana import FORMAL
+    assert FORMAL["fr"].search("Votre réponse est enregistrée.") and not FORMAL["fr"].search("Ta réponse. Nous avançons, tu vois ?")
+    assert FORMAL["de"].search("Wie geht es Ihnen?") and FORMAL["de"].search("Möchten Sie? Dann können Sie beginnen.")
+    assert not FORMAL["de"].search("Die Variablen: Sie speichern Werte. Deine Antwort und ihre Teile.")
+    client, model, _ = world
+    sid, _ = intake(client, model, "fr")
+    model.formal = True
+    response = chip(client, sid, "confidence_all", "p0:3,p1:2,p2:4")
+    assert text(response) == TEXT["fr"]["request_material"]
 
 
 def test_the_diagnosis_respects_its_budget(world, monkeypatch):

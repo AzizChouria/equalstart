@@ -27,6 +27,7 @@ class Model:
         self.cannot_build = set()
         self.plans, self.prescriptions, self.database = [], [], None   # scripted behaviour per prescription call
         # Scripted P7 calls. Thoughts and readings: overrides (or "down") per call. Diagnoses: behaviours, default "down".
+        self.formal = False
         self.thoughts, self.readings, self.diagnoses, self.thinking, self.diagnosing = [], [], [], [], []
         self.plan_gate = threading.Event()
         self.plan_gate.set()
@@ -115,7 +116,7 @@ class Model:
             if result_type is RawIntent:
                 return RawIntent.model_validate(script.intents.pop(0))
             script.texts.append(messages)
-            value = AnaText(text_md=f"[{messages['facts']['stage']}] Ana here.")
+            value = AnaText(text_md="Avez-vous vos PDF ?" if script.formal else f"[{messages['facts']['stage']}] Ana here.")
             validate(value)
             return value
 
@@ -134,7 +135,9 @@ class Model:
                       "wrong_as_right": {"what_you_showed": [point(r) for r in wrong[:1]]},
                       "right_as_wrong": {"what_is_missing": [point(r) for r in right[:1]]},
                       "nothing_missing": {"what_is_missing": []},
-                      "unknown_ref": {"evidence_refs": ["p0.invented"]}}.get(behaviour, {}))
+                      "unknown_ref": {"what_you_showed": [point("p0.invented")]},
+                      "untidy": {"what_you_showed": [point(right[0]), {"text": "  ", "ref": right[1]}], "still_unsure": [""],
+                                 "what_is_missing": [point(wrong[0])] if wrong else [], "evidence_refs": ["p2.unchecked"]}}.get(behaviour, {}))
         return Diagnosis(**value)
 
     def plan_for(self, facts, behaviour):
@@ -724,22 +727,22 @@ def test_first_dose_uses_the_mentor_lesson_with_the_term_bridge_and_a_pass_demon
     response = graded(client, sid, response, 0)                                  # practice wrong: said honestly, then go on
     fresh = actions(response, "show_question")[0]
     assert fresh["phase"] == "reassessment" and "lesson" not in fresh            # the fresh question is answered unaided
-    assert model.texts[-1]["facts"]["practice_result"] == "not right" and not actions(response, "update_graph")
-    assert "finding" not in {k for k, v in model.texts[-1]["facts"].items() if v}  # the finding is not repeated here
+    assert response["messages"][-1]["text_md"] == ("Ta réponse d'entraînement n'est pas encore juste. "
+                                                   "Voici maintenant une nouvelle question sur Programming fundamentals, sans la leçon.")
+    assert not actions(response, "update_graph")
 
     response = graded(client, sid, response, 1)                                  # the fresh question right
     assert response["stage"] == "done"
     node = next(n for n in actions(response, "update_graph")[0]["graph"]["nodes"] if n["id"] == "p1")
     assert node["state"] == "demonstrated" and node["gap"] is None and node["history"] == {"was": "terminology", "detail": []}
     assert (node["answers_right"], node["answers_total"]) == (3, 4)
-    facts, draft = model.texts[-1]["facts"], model.texts[-1]["draft"]
-    assert facts["dose_passed"] is True and facts["dose_answer"] == "B"
-    assert '"B", is right, so Programming fundamentals changes from terminology gap to demonstrated.' in draft
+    assert response["messages"][-1]["text_md"].startswith(
+        "Ta réponse à la nouvelle question, « B », est juste : Programming fundamentals passe de « lacune de terminologie » à « acquis ».")
     board = client.get(f"/api/chat/{sid}").json()["board"]                       # and it survives a reload
     assert next(n for n in board["graph"]["nodes"] if n["id"] == "p1")["history"]["was"] == "terminology"
 
 
-@pytest.mark.parametrize("choice, said", [(0, '"A", is not right'), (None, "You said you don't know yet")])
+@pytest.mark.parametrize("choice, said", [(0, "« A », n'est pas juste"), (None, "Tu as dit que tu ne sais pas encore")])
 def test_first_dose_fail_is_said_honestly_and_changes_nothing_on_the_graph(world, choice, said):
     client, model, _ = world
     sid, response = start_dose(client, model)
@@ -748,10 +751,9 @@ def test_first_dose_fail_is_said_honestly_and_changes_nothing_on_the_graph(world
     assert response["stage"] == "done"
     node = next(n for n in actions(response, "update_graph")[0]["graph"]["nodes"] if n["id"] == "p1")
     assert node["state"] == "needs_practice" and node["gap"] == "terminology" and node["history"] is None
-    draft = model.texts[-1]["draft"]
-    assert model.texts[-1]["facts"]["dose_passed"] is False
-    assert said in draft and "still needs practice" in draft and "Next step: Start with one worked example." in draft
-    assert "demonstrated" not in draft and "Well done" not in draft
+    text = response["messages"][-1]["text_md"]
+    assert said in text and "demande encore de la pratique" in text and "Prochaine étape : Start with one worked example." in text
+    assert "acquis" not in text and "Bravo" not in text
 
 
 def test_first_dose_resumes_the_check_of_plan_item_1_not_the_last_one(world):

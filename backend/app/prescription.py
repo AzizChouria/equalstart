@@ -17,6 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from starlette.concurrency import run_in_threadpool
 
 from . import db, model_config
+from .ana_text import write_in
 from .llm import InvalidOutput, LLMUnavailable, Router, rates
 
 log = logging.getLogger(__name__)
@@ -189,7 +190,7 @@ async def prescribe(router: Router, database: str, session_id: str, facts: dict,
         if tier is None:
             continue
         for _ in range(attempts):
-            messages = {"task": TASK, "facts": facts, **({"previous_error": error} if error else {})}
+            messages = {"task": TASK + write_in(facts["explanation_language"]), "facts": facts, **({"previous_error": error} if error else {})}
             mode = {**model_config.mode_for(ROLE, MAX_TOKENS), "models": {ROLE: tier}}
             estimate = 0.0
             try:

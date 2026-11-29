@@ -2,12 +2,12 @@
  "_label": "FIXTURE — not real analysis: a recorded conversation, replayed in order",
  "turns": [
   {
-   "session_id": "ana_66d293f7128947378751def33ac6a9e7",
+   "session_id": "ana_6baade2804034f77ab5fbb7e49ea18b9",
    "stage": "intake_goal",
    "messages": [
     {
      "role": "ana",
-     "text_md": "Welcome! I'm Ana, and I'm happy to help you study. What would you like to learn?"
+     "text_md": "What would you like to learn?"
     }
    ],
    "ui_actions": [
@@ -28,10 +28,11 @@
       ]
      }
     }
-   ]
+   ],
+   "language": "en"
   },
   {
-   "session_id": "ana_66d293f7128947378751def33ac6a9e7",
+   "session_id": "ana_6baade2804034f77ab5fbb7e49ea18b9",
    "stage": "show_prerequisites",
    "messages": [
     {
@@ -40,7 +41,7 @@
     },
     {
      "role": "ana",
-     "text_md": "Here are the prerequisites that usually help before Java: **Programming fundamentals**, **Discrete mathematics**, and **Computer literacy**. Does this look right to you?"
+     "text_md": "Here are the prerequisites that usually help before Java: **Programming fundamentals**, **Discrete mathematics**, and **Computer architecture basics**. Does this look right to you?"
     }
    ],
    "ui_actions": [
@@ -52,17 +53,17 @@
        {
         "id": "p0",
         "subject": "Programming fundamentals",
-        "reason": "Java programs rely on variables, loops, conditionals, and functions, which a learner must already read and write comfortably."
+        "reason": "Java programs need variables, loops, conditionals and functions; learners must already write and trace simple code."
        },
        {
         "id": "p1",
         "subject": "Discrete mathematics",
-        "reason": "Early Java work uses boolean logic, sets, and simple counting, so familiarity with logical reasoning helps."
+        "reason": "Logic, sets, and reasoning about expressions and proofs help with Boolean conditions and recursion in Java."
        },
        {
         "id": "p2",
-        "subject": "Computer literacy",
-        "reason": "Students must use a terminal, file system, and text editor to compile and run Java code from the first week."
+        "subject": "Computer architecture basics",
+        "reason": "Knowing how memory, data types, and the CPU work explains Java's primitive types, references, and performance behavior."
        }
       ]
      }
@@ -84,10 +85,11 @@
       ]
      }
     }
-   ]
+   ],
+   "language": "en"
   },
   {
-   "session_id": "ana_66d293f7128947378751def33ac6a9e7",
+   "session_id": "ana_6baade2804034f77ab5fbb7e49ea18b9",
    "stage": "intake_background",
    "messages": [
     {
@@ -96,7 +98,7 @@
     },
     {
      "role": "ana",
-     "text_md": "Thanks for checking the prerequisites with me. Which programming languages do you already know?"
+     "text_md": "Thanks, that helps me see where to start. Which programming languages do you already know?"
     }
    ],
    "ui_actions": [
@@ -127,10 +129,11 @@
       ]
      }
     }
-   ]
+   ],
+   "language": "en"
   },
   {
-   "session_id": "ana_66d293f7128947378751def33ac6a9e7",
+   "session_id": "ana_6baade2804034f77ab5fbb7e49ea18b9",
    "stage": "intake_background",
    "messages": [
     {
@@ -139,7 +142,7 @@
     },
     {
      "role": "ana",
-     "text_md": "Thanks for telling me your goal is Java. Next, I'd like to know a bit about your background. Which languages do you speak?"
+     "text_md": "Thanks, that helps me see where you're starting. Which languages do you speak?"
     }
    ],
    "ui_actions": [
@@ -170,10 +173,11 @@
       ]
      }
     }
-   ]
+   ],
+   "language": "en"
   },
   {
-   "session_id": "ana_66d293f7128947378751def33ac6a9e7",
+   "session_id": "ana_6baade2804034f77ab5fbb7e49ea18b9",
    "stage": "intake_background",
    "messages": [
     {
@@ -182,7 +186,7 @@
     },
     {
      "role": "ana",
-     "text_md": "I added a bridge from Pascal to Java to your plan. Which language should I use to explain things to you?"
+     "text_md": "I added a bridge from Pascal to Java to your plan. Since you also speak French, which language should I use to explain things?"
     }
    ],
    "ui_actions": [
@@ -194,17 +198,17 @@
        {
         "id": "p0",
         "subject": "Programming fundamentals",
-        "reason": "Variable tracing matters in Java because learners must follow how values change through statements, loops, and method calls before writing correct code."
+        "reason": "Variable tracing matters in Java because learners must follow how values change through statements, loops, and method calls to predict program behavior."
        },
        {
         "id": "p1",
-        "subject": "Discrete mathematics",
-        "reason": "Logical conditions, sets, and counting appear in early Java code, so comfort with Boolean logic and simple proofs helps."
+        "subject": "Object-oriented programming",
+        "reason": "Java organizes code into classes and objects, so understanding encapsulation, inheritance, and references is needed early on."
        },
        {
         "id": "p2",
-        "subject": "Object-oriented design",
-        "reason": "Java programs are organized around classes and objects, so understanding abstraction and modeling helps learners structure early projects."
+        "subject": "Discrete mathematics",
+        "reason": "Basic logic, Boolean conditions, and reasoning about sets help learners write and check conditions and algorithms in Java."
        }
       ]
      }
@@ -236,10 +240,11 @@
       ]
      }
     }
-   ]
+   ],
+   "language": "en"
   },
   {
-   "session_id": "ana_66d293f7128947378751def33ac6a9e7",
+   "session_id": "ana_6baade2804034f77ab5fbb7e49ea18b9",
    "stage": "intake_background",
    "messages": [
     {
@@ -248,7 +253,7 @@
     },
     {
      "role": "ana",
-     "text_md": "Comment te sens-tu sûr de chacun de ces prérequis, de 1 (pas du tout) à 5 (très) ? Choisis un chiffre par ligne, puis enregistre."
+     "text_md": "À quel point te sens-tu à l'aise avec chaque prérequis, de 1 (pas du tout) à 5 (très) ? Choisis un chiffre par ligne, puis enregistre."
     }
    ],
    "ui_actions": [
@@ -286,7 +291,7 @@
        },
        {
         "id": "p1",
-        "label": "Discrete mathematics",
+        "label": "Object-oriented programming",
         "selected": null,
         "options": [
          {
@@ -313,7 +318,7 @@
        },
        {
         "id": "p2",
-        "label": "Object-oriented design",
+        "label": "Discrete mathematics",
         "selected": null,
         "options": [
          {
@@ -341,23 +346,24 @@
       ],
       "submit": {
        "chip": "confidence_all",
-       "label": "Save my ratings"
+       "label": "Enregistrer mes notes"
       }
      }
     }
-   ]
+   ],
+   "language": "fr"
   },
   {
-   "session_id": "ana_66d293f7128947378751def33ac6a9e7",
+   "session_id": "ana_6baade2804034f77ab5fbb7e49ea18b9",
    "stage": "request_material",
    "messages": [
     {
      "role": "user",
-     "text_md": "Confidence: Programming fundamentals 4/5, Discrete mathematics 5/5, Object-oriented design 5/5"
+     "text_md": "Confiance: Programming fundamentals 4/5, Object-oriented programming 5/5, Discrete mathematics 5/5"
     },
     {
      "role": "ana",
-     "text_md": "As-tu des PDF de cours pour certains de ces prérequis ? Tu peux en ajouter un par prérequis, ou n'en envoyer aucun. C'est facultatif."
+     "text_md": "As-tu des PDF de cours pour ces sujets ? Tu peux en ajouter un par prérequis ou tout passer, c'est facultatif."
     }
    ],
    "ui_actions": [
@@ -366,23 +372,23 @@
      "payload": {
       "prerequisite_id": "p0",
       "prerequisite": "Programming fundamentals",
-      "reason": "Variable tracing matters in Java because learners must follow how values change through statements, loops, and method calls before writing correct code.",
+      "reason": "Variable tracing matters in Java because learners must follow how values change through statements, loops, and method calls to predict program behavior.",
       "optional": true,
       "slots": [
        {
         "prerequisite_id": "p0",
         "prerequisite": "Programming fundamentals",
-        "reason": "Variable tracing matters in Java because learners must follow how values change through statements, loops, and method calls before writing correct code."
+        "reason": "Variable tracing matters in Java because learners must follow how values change through statements, loops, and method calls to predict program behavior."
        },
        {
         "prerequisite_id": "p1",
-        "prerequisite": "Discrete mathematics",
-        "reason": "Logical conditions, sets, and counting appear in early Java code, so comfort with Boolean logic and simple proofs helps."
+        "prerequisite": "Object-oriented programming",
+        "reason": "Java organizes code into classes and objects, so understanding encapsulation, inheritance, and references is needed early on."
        },
        {
         "prerequisite_id": "p2",
-        "prerequisite": "Object-oriented design",
-        "reason": "Java programs are organized around classes and objects, so understanding abstraction and modeling helps learners structure early projects."
+        "prerequisite": "Discrete mathematics",
+        "reason": "Basic logic, Boolean conditions, and reasoning about sets help learners write and check conditions and algorithms in Java."
        }
       ]
      }
@@ -394,20 +400,21 @@
        {
         "chip": "skip_all",
         "value": "yes",
-        "label": "Skip all"
+        "label": "Tout passer"
        }
       ]
      }
     }
-   ]
+   ],
+   "language": "fr"
   },
   {
-   "session_id": "ana_66d293f7128947378751def33ac6a9e7",
+   "session_id": "ana_6baade2804034f77ab5fbb7e49ea18b9",
    "stage": "check",
    "messages": [
     {
      "role": "user",
-     "text_md": "Skip all"
+     "text_md": "Tout passer"
     },
     {
      "role": "ana",
@@ -421,183 +428,302 @@
       "source": "mentor",
       "question": {
        "id": "foundation",
-       "prompt": "En Pascal, on exécute : n := 6; n := n * 2; n := n - 5; Quelle est la valeur finale de n ?",
+       "prompt": "En Pascal, on exécute : n := 4; n := n + 3; Quelle est la valeur de n à la fin ?",
        "choices": [
+        "3",
         "7",
-        "6",
-        "12"
+        "4"
        ],
        "language": "fr"
       },
       "answer": {
        "method": "POST",
-       "path": "/api/mentor/mentor_5b844af2add247a2ababd5d070f5eb19/answer",
+       "path": "/api/mentor/mentor_c1fe9bf9768f459181bf5e14a3dc59e7/answer",
        "assessment_source": "ai",
-       "assessment_id": "e5dd8c0a2eca457db3310dc1a9b674d7",
+       "assessment_id": "0337270d840d44dda0b25ce7b595e028",
        "choice_null_means": "I don't know yet"
       }
      }
     }
-   ]
+   ],
+   "language": "fr"
   },
   {
-   "session_id": "ana_66d293f7128947378751def33ac6a9e7",
+   "session_id": "ana_6baade2804034f77ab5fbb7e49ea18b9",
    "stage": "language_followup",
    "messages": [
     {
      "role": "user",
-     "text_md": "6"
+     "text_md": "4"
     },
     {
      "role": "ana",
-     "text_md": "Réponse enregistrée. Voici la question 2 sur **Programming fundamentals**. Elle porte sur la formulation et la notation, pas sur tes capacités."
+     "text_md": "Réponse enregistrée. Je veux voir si la notation des symboles pourrait être un obstacle pour toi, avant de regarder le vocabulaire. Voici la question 2 sur **Programming fundamentals**. Elle porte sur les mots et la notation, pas sur tes capacités."
     }
    ],
    "ui_actions": [
+    {
+     "type": "update_notes",
+     "payload": {
+      "notes": {
+       "subject": "Programming fundamentals",
+       "hypothesis": "Je teste si c'est l'idée d'affectation qui te gêne, plutôt que la notation ou le mot allemand.",
+       "confidence": "low",
+       "next": "notation",
+       "why": "Je veux voir si la notation des symboles pourrait être un obstacle pour toi, avant de regarder le vocabulaire."
+      },
+      "open_readings": []
+     }
+    },
     {
      "type": "show_question",
      "payload": {
       "source": "mentor",
       "question": {
        "id": "notation",
-       "prompt": "Quelle instruction Java stocke dans la variable total la somme de total et 9 (en supposant que total existe déjà) ?",
+       "prompt": "En Java, on a int k = 6; puis on exécute l'instruction k = k - 2; Quelle est la valeur de k ensuite ?",
        "choices": [
-        "total == total + 9;",
-        "total = total + 9;",
-        "total := total + 9;"
+        "4",
+        "6",
+        "8"
        ],
        "language": "fr"
       },
       "answer": {
        "method": "POST",
-       "path": "/api/mentor/mentor_5b844af2add247a2ababd5d070f5eb19/answer",
+       "path": "/api/mentor/mentor_c1fe9bf9768f459181bf5e14a3dc59e7/answer",
        "assessment_source": "ai",
-       "assessment_id": "e5dd8c0a2eca457db3310dc1a9b674d7",
+       "assessment_id": "0337270d840d44dda0b25ce7b595e028",
        "choice_null_means": "I don't know yet"
       }
      }
     }
-   ]
+   ],
+   "language": "fr"
   },
   {
-   "session_id": "ana_66d293f7128947378751def33ac6a9e7",
+   "session_id": "ana_6baade2804034f77ab5fbb7e49ea18b9",
    "stage": "language_followup",
    "messages": [
     {
      "role": "user",
-     "text_md": "total = total + 9;"
+     "text_md": "4"
     },
     {
      "role": "ana",
-     "text_md": "Réponse enregistrée. Voici la question 3 sur **Programming fundamentals**. Elle porte sur la formulation et la notation, pas sur tes capacités."
+     "text_md": "Réponse enregistrée. Je veux voir si le vocabulaire allemand pourrait être un obstacle pour toi, en plus de l'idée elle-même. Cette question est en allemand exprès, comme à la TUM : je veux voir si le terme allemand est l'obstacle. Voici la question 3 sur **Programming fundamentals**. Elle porte sur les mots et la notation, pas sur tes capacités."
     }
    ],
    "ui_actions": [
+    {
+     "type": "update_notes",
+     "payload": {
+      "notes": {
+       "subject": "Programming fundamentals",
+       "hypothesis": "Je teste si c'est le mot allemand qui te gêne, plutôt que l'idée d'affectation ou la notation.",
+       "confidence": "low",
+       "next": "terminology",
+       "why": "Je veux voir si le vocabulaire allemand pourrait être un obstacle pour toi, en plus de l'idée elle-même."
+      },
+      "open_readings": []
+     }
+    },
     {
      "type": "show_question",
      "payload": {
       "source": "mentor",
       "question": {
        "id": "terminology",
-       "prompt": "Que signifie le mot allemand « Zuweisung » en programmation ?",
+       "prompt": "Was bedeutet der Begriff „Zuweisung“ in der Programmierung?",
        "choices": [
-        "Une comparaison de deux valeurs qui renvoie vrai ou faux",
-        "Le stockage d'une valeur dans une variable",
-        "La suppression d'une variable de la mémoire"
+        "Das Vergleichen zweier Werte auf Gleichheit, ohne den Speicher zu verändern.",
+        "Das Speichern eines Wertes in einer Variablen, also das Setzen des Variableninhalts.",
+        "Das Beenden eines Programms nach einer Schleife."
        ],
-       "language": "fr"
+       "language": "de"
       },
       "answer": {
        "method": "POST",
-       "path": "/api/mentor/mentor_5b844af2add247a2ababd5d070f5eb19/answer",
+       "path": "/api/mentor/mentor_c1fe9bf9768f459181bf5e14a3dc59e7/answer",
        "assessment_source": "ai",
-       "assessment_id": "e5dd8c0a2eca457db3310dc1a9b674d7",
+       "assessment_id": "0337270d840d44dda0b25ce7b595e028",
        "choice_null_means": "I don't know yet"
       }
      }
     }
-   ]
+   ],
+   "language": "fr"
   },
   {
-   "session_id": "ana_66d293f7128947378751def33ac6a9e7",
+   "session_id": "ana_6baade2804034f77ab5fbb7e49ea18b9",
    "stage": "check",
    "messages": [
     {
      "role": "user",
-     "text_md": "Le stockage d'une valeur dans une variable"
+     "text_md": "Das Speichern eines Wertes in einer Variablen, also das Setzen des Variableninhalts."
     },
     {
      "role": "ana",
-     "text_md": "Réponse enregistrée. Voici la question 4 sur **Programming fundamentals**. Prends ton temps."
+     "text_md": "Réponse enregistrée. Je veux voir si tu peux appliquer l'idée de l'affectation dans une nouvelle situation, sans qu'elle soit posée de la même manière. Voici la question 4 sur **Programming fundamentals**. Prends ton temps."
     }
    ],
    "ui_actions": [
+    {
+     "type": "update_notes",
+     "payload": {
+      "notes": {
+       "subject": "Programming fundamentals",
+       "hypothesis": "Je teste si c'est l'idée même de l'affectation qui te gêne, plutôt que la notation ou le mot allemand.",
+       "confidence": "medium",
+       "next": "transfer",
+       "why": "Je veux voir si tu peux appliquer l'idée de l'affectation dans une nouvelle situation, sans qu'elle soit posée de la même manière."
+      },
+      "open_readings": []
+     }
+    },
     {
      "type": "show_question",
      "payload": {
       "source": "mentor",
       "question": {
        "id": "transfer",
-       "prompt": "Ein Programm enthält: int punkte = 12; punkte = punkte * 2; punkte = punkte - 7; Welchen Wert hat punkte danach, und welche Entscheidung trifft man, wenn punkte größer als 15 sein soll?",
+       "prompt": "Ein Java-Programm führt aus: int punkte = 10; punkte = punkte + 5; punkte = punkte * 2; Welchen Wert hat punkte am Ende, und welche Entscheidung hängt davon ab, wenn ein Bonus ab 25 Punkten vergeben wird?",
        "choices": [
-        "punkte ist 17, also ist die Bedingung erfüllt.",
-        "punkte ist 24, also ist die Bedingung erfüllt.",
-        "punkte ist 17, also ist die Bedingung nicht erfüllt."
+        "30; der Bonus wird vergeben.",
+        "20; der Bonus wird nicht vergeben.",
+        "25; der Bonus wird vergeben."
        ],
        "language": "de"
       },
       "answer": {
        "method": "POST",
-       "path": "/api/mentor/mentor_5b844af2add247a2ababd5d070f5eb19/answer",
+       "path": "/api/mentor/mentor_c1fe9bf9768f459181bf5e14a3dc59e7/answer",
        "assessment_source": "ai",
-       "assessment_id": "e5dd8c0a2eca457db3310dc1a9b674d7",
+       "assessment_id": "0337270d840d44dda0b25ce7b595e028",
        "choice_null_means": "I don't know yet"
       }
      }
     }
-   ]
+   ],
+   "language": "fr"
   },
   {
-   "session_id": "ana_66d293f7128947378751def33ac6a9e7",
+   "session_id": "ana_6baade2804034f77ab5fbb7e49ea18b9",
    "stage": "check",
    "messages": [
     {
      "role": "user",
-     "text_md": "punkte ist 24, also ist die Bedingung erfüllt."
+     "text_md": "20; der Bonus wird nicht vergeben."
     },
     {
      "role": "ana",
-     "text_md": "Réponse enregistrée. Voici la question 1 sur **Discrete mathematics**. Prends ton temps."
+     "text_md": "Réponse enregistrée. Sur **Programming fundamentals** : explique avec tes propres mots ce qui se passe ici (non noté)."
     }
    ],
    "ui_actions": [
+    {
+     "type": "update_notes",
+     "payload": {
+      "notes": {
+       "subject": "Programming fundamentals",
+       "hypothesis": "Je teste si c'est l'idée même de l'affectation qui te gêne, plutôt que la notation ou le mot allemand.",
+       "confidence": "high",
+       "next": null,
+       "why": null
+      },
+      "open_readings": []
+     }
+    },
+    {
+     "type": "ask_open_question",
+     "payload": {
+      "prerequisite_id": "p0",
+      "subject": "Programming fundamentals",
+      "prompt": "En Pascal, on exécute : n := 4; n := n + 3; Quelle est la valeur de n à la fin ?",
+      "language": "fr"
+     }
+    },
+    {
+     "type": "show_chips",
+     "payload": {
+      "chips": [
+       {
+        "chip": "skip_open",
+        "value": "yes",
+        "label": "Passer cette question"
+       }
+      ]
+     }
+    }
+   ],
+   "language": "fr"
+  },
+  {
+   "session_id": "ana_6baade2804034f77ab5fbb7e49ea18b9",
+   "stage": "check",
+   "messages": [
+    {
+     "role": "user",
+     "text_md": "Les lignes comparent la variable avec un nombre, donc la variable garde toujours sa première valeur."
+    },
+    {
+     "role": "ana",
+     "text_md": "Réponse enregistrée. Voici la question 1 sur **Object-oriented programming**. Prends ton temps."
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "update_notes",
+     "payload": {
+      "notes": {
+       "subject": "Programming fundamentals",
+       "hypothesis": "Je teste si c'est l'idée même de l'affectation qui te gêne, plutôt que la notation ou le mot allemand.",
+       "confidence": "high",
+       "next": null,
+       "why": null
+      },
+      "open_readings": [
+       {
+        "prerequisite_id": "p0",
+        "subject": "Programming fundamentals",
+        "prompt": "En Pascal, on exécute : n := 4; n := n + 3; Quelle est la valeur de n à la fin ?",
+        "answer": "Les lignes comparent la variable avec un nombre, donc la variable garde toujours sa première valeur.",
+        "understands_concept": "no",
+        "misconception": "Croit que l'affectation « n := n + 3 » est une comparaison, et que la variable garde sa valeur initiale au lieu d'être mise à jour.",
+        "quote": "Les lignes comparent la variable avec un nombre, donc la variable garde toujours sa première valeur.",
+        "effect": null
+       }
+      ]
+     }
+    },
     {
      "type": "show_question",
      "payload": {
       "source": "mentor",
       "question": {
        "id": "foundation",
-       "prompt": "Let n = 4. Consider the Java-style condition (n > 2 && n < 4). Using only Boolean logic, what is the truth value of the condition?\n\nA) True\nB) False\nC) It cannot be determined",
+       "prompt": "Une classe Thermometre a un attribut privé int temperature. Une méthode public void definir(int t) fixe temperature = t seulement si t est entre -50 et 60. Quelle affirmation décrit le mieux le rôle de l'encapsulation ici ?",
        "choices": [
-        "True",
-        "False",
-        "It cannot be determined"
+        "L'attribut temperature est accessible directement depuis n'importe quelle classe, ce qui simplifie le code.",
+        "L'attribut est protégé et seule la méthode definir contrôle les valeurs acceptées.",
+        "La méthode definir supprime l'attribut temperature de l'objet après chaque appel."
        ],
-       "language": "en"
+       "language": "fr"
       },
       "answer": {
        "method": "POST",
-       "path": "/api/mentor/mentor_5b844af2add247a2ababd5d070f5eb19/answer",
+       "path": "/api/mentor/mentor_c1fe9bf9768f459181bf5e14a3dc59e7/answer",
        "assessment_source": "ai",
-       "assessment_id": "5d1a074a10f442c797dd6f393eaa53d2",
+       "assessment_id": "101b9db1aabd45dcadd6874d52ec8567",
        "choice_null_means": "I don't know yet"
       }
      }
     }
-   ]
+   ],
+   "language": "fr"
   },
   {
-   "session_id": "ana_66d293f7128947378751def33ac6a9e7",
+   "session_id": "ana_6baade2804034f77ab5fbb7e49ea18b9",
    "stage": "check",
    "messages": [
     {
@@ -606,49 +732,170 @@
     },
     {
      "role": "ana",
-     "text_md": "Réponse enregistrée. Voici la question 2 sur **Discrete mathematics**. Prends ton temps."
+     "text_md": "Réponse enregistrée. Je veux voir si l'idée se transfère à une autre situation, sans reposer sur la syntaxe de cet exemple précis. Voici la question 2 sur **Object-oriented programming**. Prends ton temps."
     }
    ],
    "ui_actions": [
+    {
+     "type": "update_notes",
+     "payload": {
+      "notes": {
+       "subject": "Object-oriented programming",
+       "hypothesis": "Je teste si c'est l'idée d'encapsulation elle-même (concept) qui te pose problème, plutôt que les symboles ou la notation du code.",
+       "confidence": "low",
+       "next": "transfer",
+       "why": "Je veux voir si l'idée se transfère à une autre situation, sans reposer sur la syntaxe de cet exemple précis."
+      },
+      "open_readings": [
+       {
+        "prerequisite_id": "p0",
+        "subject": "Programming fundamentals",
+        "prompt": "En Pascal, on exécute : n := 4; n := n + 3; Quelle est la valeur de n à la fin ?",
+        "answer": "Les lignes comparent la variable avec un nombre, donc la variable garde toujours sa première valeur.",
+        "understands_concept": "no",
+        "misconception": "Croit que l'affectation « n := n + 3 » est une comparaison, et que la variable garde sa valeur initiale au lieu d'être mise à jour.",
+        "quote": "Les lignes comparent la variable avec un nombre, donc la variable garde toujours sa première valeur.",
+        "effect": null
+       }
+      ]
+     }
+    },
     {
      "type": "show_question",
      "payload": {
       "source": "mentor",
       "question": {
        "id": "transfer",
-       "prompt": "A Java program decides whether a student may enter a lab using: if (hasBadge || isSupervisor) and not if (hasBadge && isSupervisor). Suppose hasBadge is true and isSupervisor is false. Which statement correctly describes what the program does?\n\nA) Entry is allowed under the OR version, but the AND version would deny entry\nB) Entry is denied under both versions\nC) Entry is allowed under the AND version, but the OR version would deny entry",
+       "prompt": "Une classe CompteBancaire a un attribut privé double solde. On veut empêcher un retrait qui rendrait le solde négatif. Un développeur écrit une méthode public boolean retirer(double montant) qui retourne true si le retrait est effectué et false sinon. Pour un solde de 100 et un retrait de 130, quelle est la meilleure décision de conception ?",
        "choices": [
-        "Entry is allowed under the OR version, but the AND version would deny entry",
-        "Entry is denied under both versions",
-        "Entry is allowed under the AND version, but the OR version would deny entry"
+        "Laisser le code appelant modifier solde directement pour contourner la règle.",
+        "Refuser le retrait dans la méthode, laisser solde à 100 et retourner false.",
+        "Autoriser le retrait, puis mettre le solde à 0 sans signaler l'échec."
        ],
-       "language": "en"
+       "language": "fr"
       },
       "answer": {
        "method": "POST",
-       "path": "/api/mentor/mentor_5b844af2add247a2ababd5d070f5eb19/answer",
+       "path": "/api/mentor/mentor_c1fe9bf9768f459181bf5e14a3dc59e7/answer",
        "assessment_source": "ai",
-       "assessment_id": "5d1a074a10f442c797dd6f393eaa53d2",
+       "assessment_id": "101b9db1aabd45dcadd6874d52ec8567",
        "choice_null_means": "I don't know yet"
       }
      }
     }
-   ]
+   ],
+   "language": "fr"
   },
   {
-   "session_id": "ana_66d293f7128947378751def33ac6a9e7",
+   "session_id": "ana_6baade2804034f77ab5fbb7e49ea18b9",
+   "stage": "check",
+   "messages": [
+    {
+     "role": "user",
+     "text_md": "Refuser le retrait dans la méthode, laisser solde à 100 et retourner false."
+    },
+    {
+     "role": "ana",
+     "text_md": "Réponse enregistrée. Sur **Object-oriented programming** : explique avec tes propres mots ce qui se passe ici (non noté)."
+    }
+   ],
+   "ui_actions": [
+    {
+     "type": "update_notes",
+     "payload": {
+      "notes": {
+       "subject": "Object-oriented programming",
+       "hypothesis": "Je teste si l'idée d'encapsulation elle-même (concept) est l'obstacle, plutôt que les symboles du code ou la notation.",
+       "confidence": "medium",
+       "next": null,
+       "why": null
+      },
+      "open_readings": [
+       {
+        "prerequisite_id": "p0",
+        "subject": "Programming fundamentals",
+        "prompt": "En Pascal, on exécute : n := 4; n := n + 3; Quelle est la valeur de n à la fin ?",
+        "answer": "Les lignes comparent la variable avec un nombre, donc la variable garde toujours sa première valeur.",
+        "understands_concept": "no",
+        "misconception": "Croit que l'affectation « n := n + 3 » est une comparaison, et que la variable garde sa valeur initiale au lieu d'être mise à jour.",
+        "quote": "Les lignes comparent la variable avec un nombre, donc la variable garde toujours sa première valeur.",
+        "effect": null
+       }
+      ]
+     }
+    },
+    {
+     "type": "ask_open_question",
+     "payload": {
+      "prerequisite_id": "p1",
+      "subject": "Object-oriented programming",
+      "prompt": "Une classe Thermometre a un attribut privé int temperature. Une méthode public void definir(int t) fixe temperature = t seulement si t est entre -50 et 60. Quelle affirmation décrit le mieux le rôle de l'encapsulation ici ?",
+      "language": "fr"
+     }
+    },
+    {
+     "type": "show_chips",
+     "payload": {
+      "chips": [
+       {
+        "chip": "skip_open",
+        "value": "yes",
+        "label": "Passer cette question"
+       }
+      ]
+     }
+    }
+   ],
+   "language": "fr"
+  },
+  {
+   "session_id": "ana_6baade2804034f77ab5fbb7e49ea18b9",
    "stage": "diagnosis",
    "messages": [
     {
      "role": "user",
-     "text_md": "Entry is allowed under the OR version, but the AND version would deny entry"
+     "text_md": "Je crois qu'il faut regarder les deux parties, mais je ne suis pas sûr."
     },
     {
      "role": "ana",
-     "text_md": "Tes réponses montrent un écart sur l'idée elle-même (**concept**). Ensuite, je te montre ton plan pour le travailler."
+     "text_md": "**Ce que tu as montré**\n\n• Tu sais appliquer une instruction comme k = k - 2 en Java : tu as trouvé la bonne nouvelle valeur de k. (ta réponse : « 4 »)\n\n• Tu comprends bien ce que veut dire le mot **Zuweisung** : ranger une valeur dans une variable et changer son contenu. (ta réponse : « Das Speichern eines Wertes in einer Variablen, also das Setzen des Variableninhalts. »)\n\n**Ce qui manque**\n\n• Sur l'exemple en Pascal, n := n + 3 n'a pas été vu comme une mise à jour de n : tu as gardé la valeur de départ. L'idée d'affectation qui remplace l'ancienne valeur n'est pas encore solide. (ta réponse : « 4 »)\n\n• Quand plusieurs affectations s'enchaînent sur la même variable, le résultat final n'est pas le bon (20 au lieu de 30), donc la décision sur le bonus est fausse aussi. Il faut suivre la valeur pas à pas à chaque ligne. (ta réponse : « 20; der Bonus wird nicht vergeben. »)\n\nCe qui bloque, c'est l'idée elle-même dans Programming fundamentals : comprendre qu'une affectation calcule une nouvelle valeur et remplace l'ancienne. Le vocabulaire, lui, est bien compris.\n\n**Ce dont je ne suis pas encore sûre**\n\n• Ta réponse libre suggère que tu vois l'affectation comme une comparaison. C'est seulement une impression, non notée, mais elle va dans le même sens.\n\n• Tu as répondu « je ne sais pas encore » sur l'encapsulation, donc ce point n'est pas clair.\n\n• Object-oriented programming et Discrete mathematics n'ont pas été vraiment vérifiés.\n\nTu peux maintenant regarder ton plan."
     }
    ],
    "ui_actions": [
+    {
+     "type": "update_notes",
+     "payload": {
+      "notes": {
+       "subject": "Object-oriented programming",
+       "hypothesis": "Je teste si l'idée d'encapsulation elle-même (concept) est l'obstacle, plutôt que les symboles du code ou la notation.",
+       "confidence": "medium",
+       "next": null,
+       "why": null
+      },
+      "open_readings": [
+       {
+        "prerequisite_id": "p0",
+        "subject": "Programming fundamentals",
+        "prompt": "En Pascal, on exécute : n := 4; n := n + 3; Quelle est la valeur de n à la fin ?",
+        "answer": "Les lignes comparent la variable avec un nombre, donc la variable garde toujours sa première valeur.",
+        "understands_concept": "no",
+        "misconception": "Croit que l'affectation « n := n + 3 » est une comparaison, et que la variable garde sa valeur initiale au lieu d'être mise à jour.",
+        "quote": "Les lignes comparent la variable avec un nombre, donc la variable garde toujours sa première valeur.",
+        "effect": "supports"
+       },
+       {
+        "prerequisite_id": "p1",
+        "subject": "Object-oriented programming",
+        "prompt": "Une classe Thermometre a un attribut privé int temperature. Une méthode public void definir(int t) fixe temperature = t seulement si t est entre -50 et 60. Quelle affirmation décrit le mieux le rôle de l'encapsulation ici ?",
+        "answer": "Je crois qu'il faut regarder les deux parties, mais je ne suis pas sûr.",
+        "understands_concept": "unclear",
+        "misconception": null,
+        "quote": "Je crois qu'il faut regarder les deux parties, mais je ne suis pas sûr.",
+        "effect": null
+       }
+      ]
+     }
+    },
     {
      "type": "update_graph",
      "payload": {
@@ -668,29 +915,29 @@
           {
            "question_id": "foundation",
            "language": "fr",
-           "prompt": "En Pascal, on exécute : n := 6; n := n * 2; n := n - 5; Quelle est la valeur finale de n ?",
-           "student_answer": "6",
+           "prompt": "En Pascal, on exécute : n := 4; n := n + 3; Quelle est la valeur de n à la fin ?",
+           "student_answer": "4",
            "result": "not right"
           },
           {
            "question_id": "notation",
            "language": "fr",
-           "prompt": "Quelle instruction Java stocke dans la variable total la somme de total et 9 (en supposant que total existe déjà) ?",
-           "student_answer": "total = total + 9;",
+           "prompt": "En Java, on a int k = 6; puis on exécute l'instruction k = k - 2; Quelle est la valeur de k ensuite ?",
+           "student_answer": "4",
            "result": "right"
           },
           {
            "question_id": "terminology",
-           "language": "fr",
-           "prompt": "Que signifie le mot allemand « Zuweisung » en programmation ?",
-           "student_answer": "Le stockage d'une valeur dans une variable",
+           "language": "de",
+           "prompt": "Was bedeutet der Begriff „Zuweisung“ in der Programmierung?",
+           "student_answer": "Das Speichern eines Wertes in einer Variablen, also das Setzen des Variableninhalts.",
            "result": "right"
           },
           {
            "question_id": "transfer",
            "language": "de",
-           "prompt": "Ein Programm enthält: int punkte = 12; punkte = punkte * 2; punkte = punkte - 7; Welchen Wert hat punkte danach, und welche Entscheidung trifft man, wenn punkte größer als 15 sein soll?",
-           "student_answer": "punkte ist 24, also ist die Bedingung erfüllt.",
+           "prompt": "Ein Java-Programm führt aus: int punkte = 10; punkte = punkte + 5; punkte = punkte * 2; Welchen Wert hat punkte am Ende, und welche Entscheidung hängt davon ab, wenn ein Bonus ab 25 Punkten vergeben wird?",
+           "student_answer": "20; der Bonus wird nicht vergeben.",
            "result": "not right"
           }
          ],
@@ -699,7 +946,7 @@
         },
         {
          "id": "p1",
-         "label": "Discrete mathematics",
+         "label": "Object-oriented programming",
          "state": "not_assessed",
          "confidence": 5,
          "gap": "not_sure",
@@ -710,16 +957,16 @@
          "evidence": [
           {
            "question_id": "foundation",
-           "language": "en",
-           "prompt": "Let n = 4. Consider the Java-style condition (n > 2 && n < 4). Using only Boolean logic, what is the truth value of the condition?\n\nA) True\nB) False\nC) It cannot be determined",
+           "language": "fr",
+           "prompt": "Une classe Thermometre a un attribut privé int temperature. Une méthode public void definir(int t) fixe temperature = t seulement si t est entre -50 et 60. Quelle affirmation décrit le mieux le rôle de l'encapsulation ici ?",
            "student_answer": "I don't know yet",
            "result": "unsure"
           },
           {
            "question_id": "transfer",
-           "language": "en",
-           "prompt": "A Java program decides whether a student may enter a lab using: if (hasBadge || isSupervisor) and not if (hasBadge && isSupervisor). Suppose hasBadge is true and isSupervisor is false. Which statement correctly describes what the program does?\n\nA) Entry is allowed under the OR version, but the AND version would deny entry\nB) Entry is denied under both versions\nC) Entry is allowed under the AND version, but the OR version would deny entry",
-           "student_answer": "Entry is allowed under the OR version, but the AND version would deny entry",
+           "language": "fr",
+           "prompt": "Une classe CompteBancaire a un attribut privé double solde. On veut empêcher un retrait qui rendrait le solde négatif. Un développeur écrit une méthode public boolean retirer(double montant) qui retourne true si le retrait est effectué et false sinon. Pour un solde de 100 et un retrait de 130, quelle est la meilleure décision de conception ?",
+           "student_answer": "Refuser le retrait dans la méthode, laisser solde à 100 et retourner false.",
            "result": "right"
           }
          ],
@@ -728,7 +975,7 @@
         },
         {
          "id": "p2",
-         "label": "Object-oriented design",
+         "label": "Discrete mathematics",
          "state": "not_assessed",
          "confidence": 5,
          "gap": null,
@@ -759,7 +1006,7 @@
       "finding": {
        "gap_type": "concept",
        "label": "Programming fundamentals",
-       "topic": "Variable assignment: Pascal := to Java =",
+       "topic": "Affectation de variable : de Pascal à Java",
        "source": "mentor",
        "evidence": [
         {
@@ -794,24 +1041,25 @@
        {
         "chip": "continue",
         "value": "yes",
-        "label": "See my plan"
+        "label": "Voir mon plan"
        }
       ]
      }
     }
-   ]
+   ],
+   "language": "fr"
   },
   {
-   "session_id": "ana_66d293f7128947378751def33ac6a9e7",
+   "session_id": "ana_6baade2804034f77ab5fbb7e49ea18b9",
    "stage": "prescription",
    "messages": [
     {
      "role": "user",
-     "text_md": "See my plan"
+     "text_md": "Voir mon plan"
     },
     {
      "role": "ana",
-     "text_md": "Voici ton plan, dans l'ordre qui a du sens : **Programming fundamentals**, puis **Discrete mathematics**, puis **Object-oriented design**. Tu peux le consulter maintenant."
+     "text_md": "Voici un plan, dans un ordre qui a du sens."
     }
    ],
    "ui_actions": [
@@ -825,30 +1073,32 @@
          "order": 1,
          "concept_id": "p0",
          "label": "Programming fundamentals",
-         "why_md": "Tes réponses sur Programming fundamentals ont montré que tu écris bien l'affectation en Java (total = total + 9;), mais que le suivi de la valeur d'une variable ligne après ligne s'est trompé (6 au lieu de 7, 24 au lieu de 17).",
+         "why_md": "Tes réponses sur Programming fundamentals ont montré que le suivi d'une affectation reste fragile : tu as répondu 4 au lieu de 7 pour n := n + 3 en Pascal, et 20 au lieu de 30 pour la suite d'instructions avec punkte en Java.",
          "builds_on": [],
-         "first_step_md": "Relis l'exemple de la leçon avec a = a + 3;, puis exécute à la main une courte suite d'affectations en notant la valeur de la variable après chaque ligne.",
-         "verify_md": "Une nouvelle question corrigée automatiquement te demandera d'appliquer l'affectation en suivant l'évolution d'une variable.",
+         "first_step_md": "Reprends les exemples de la leçon (a := a + 4 et b = b * 5) et note la valeur de la variable après chaque instruction.",
+         "verify_md": "Une nouvelle question, corrigée automatiquement, te demandera d'appliquer l'affectation en suivant la valeur d'une variable dans un petit programme.",
          "term_bridge": []
         },
         {
          "order": 2,
          "concept_id": "p1",
-         "label": "Discrete mathematics",
-         "why_md": "Cette matière n'a pas encore été vérifiée de façon claire : le résultat n'est pas encore clair.",
-         "builds_on": [],
-         "first_step_md": "Relis dans la leçon les exemples avec &&, || et !, et entraîne-toi à évaluer chaque comparaison en true ou false avant de les combiner.",
-         "verify_md": "Une nouvelle question corrigée automatiquement te demandera d'appliquer la logique booléenne à une condition Java.",
+         "label": "Object-oriented programming",
+         "why_md": "Ce sujet n'a pas encore été vérifié clairement : le résultat n'est pas encore net.",
+         "builds_on": [
+          "p0"
+         ],
+         "first_step_md": "Relis l'exemple de la classe Compte dans la leçon et explique avec tes mots pourquoi l'attribut solde est privé.",
+         "verify_md": "Une nouvelle question, corrigée automatiquement, te demandera d'appliquer l'encapsulation à une situation de conception en Java.",
          "term_bridge": []
         },
         {
          "order": 3,
          "concept_id": "p2",
-         "label": "Object-oriented design",
-         "why_md": "Cette matière n'a pas encore été vérifiée, donc on ne sait pas encore où tu en es.",
+         "label": "Discrete mathematics",
+         "why_md": "Ce sujet n'a pas encore été vérifié, donc on ne sait pas encore où tu en es.",
          "builds_on": [],
-         "first_step_md": "Commence par un court exercice de diagnostic pour voir ce que tu sais déjà sur ce sujet.",
-         "verify_md": "Une nouvelle question corrigée automatiquement te demandera d'appliquer cette compétence.",
+         "first_step_md": "Note en quelques lignes ce que tu connais déjà de Discrete mathematics, pour repérer par où commencer.",
+         "verify_md": "Une nouvelle question, corrigée automatiquement, te demandera d'appliquer une compétence de ce sujet à un petit problème.",
          "term_bridge": []
         }
        ],
@@ -864,24 +1114,25 @@
        {
         "chip": "continue",
         "value": "yes",
-        "label": "Start step 1"
+        "label": "Commencer l'étape 1"
        }
       ]
      }
     }
-   ]
+   ],
+   "language": "fr"
   },
   {
-   "session_id": "ana_66d293f7128947378751def33ac6a9e7",
+   "session_id": "ana_6baade2804034f77ab5fbb7e49ea18b9",
    "stage": "first_dose",
    "messages": [
     {
      "role": "user",
-     "text_md": "Start step 1"
+     "text_md": "Commencer l'étape 1"
     },
     {
      "role": "ana",
-     "text_md": "Commençons par **Programming fundamentals** : lis la courte leçon, puis essaie la question d'entraînement."
+     "text_md": "Commençons par Programming fundamentals : lis la courte leçon, puis essaie la question d'entraînement."
     }
    ],
    "ui_actions": [
@@ -891,42 +1142,43 @@
       "source": "mentor",
       "question": {
        "id": "practice",
-       "prompt": "Quelle est la valeur finale de z après ces instructions Java : int z = 3; z = z + 4; z = z * 2;, puis quelle expression est la bonne pour tester si z est égal à 14 ?",
+       "prompt": "En Java, on a int s = 9; puis s = s + 1; s = s / 2; Quelle est la valeur finale de s, et que faut-il retenir de l'instruction s = s / 2 ?",
        "choices": [
-        "z = 14",
-        "z == 14",
-        "z := 14"
+        "s vaut 5 ; l'instruction remplace la valeur précédente de s par le résultat de la division entière.",
+        "s vaut 10 ; l'instruction compare s à 2 sans le modifier.",
+        "s vaut 9 ; la division ne change pas la variable."
        ],
        "language": "fr"
       },
       "phase": "practice",
       "answer": {
        "method": "POST",
-       "path": "/api/mentor/mentor_5b844af2add247a2ababd5d070f5eb19/answer",
+       "path": "/api/mentor/mentor_c1fe9bf9768f459181bf5e14a3dc59e7/answer",
        "assessment_source": "ai",
-       "assessment_id": "e5dd8c0a2eca457db3310dc1a9b674d7",
+       "assessment_id": "0337270d840d44dda0b25ce7b595e028",
        "choice_null_means": "I don't know yet"
       },
       "lesson": {
-       "topic": "Variable assignment: Pascal := to Java =",
-       "text_md": "En Pascal, l'affectation s'écrit x := 5; ce qui signifie « mettre la valeur 5 dans la variable x ». En Java, la même idée s'écrit x = 5; avec un seul signe égal. Le signe == n'affecte rien : il compare deux valeurs et produit true ou false. En allemand, Zuweisung (affectation) désigne l'action de stocker une valeur dans une variable. Exemple : si a vaut 4, puis on exécute a = a + 3;, alors a devient 7. On lit toujours la droite du signe = en premier, on calcule, puis on range le résultat dans la variable à gauche. Attention : x = x + 1 n'est pas une équation mathématique ; c'est une instruction qui remplace la valeur de x.",
+       "topic": "Affectation de variable : de Pascal à Java",
+       "text_md": "En Pascal, l'affectation s'écrit avec deux-points et le signe égal (:=) : x := 5; place la valeur 5 dans x. En Java, on écrit x = 5; avec un seul signe égal. Attention : en Java, le signe == sert à comparer deux valeurs (il pose une question, il ne modifie rien), tandis que = sert à affecter. Le terme allemand Zuweisung désigne cette opération d'affectation : on donne une valeur à une variable. Exemple (valeurs différentes des questions) : a := 3; puis a := a + 4; donne a = 7. En Java : int b = 2; b = b * 5; donne b = 10. Pour suivre un programme, notez la valeur de chaque variable après chaque instruction.",
        "term_bridge": []
       }
      }
     }
-   ]
+   ],
+   "language": "fr"
   },
   {
-   "session_id": "ana_66d293f7128947378751def33ac6a9e7",
+   "session_id": "ana_6baade2804034f77ab5fbb7e49ea18b9",
    "stage": "first_dose",
    "messages": [
     {
      "role": "user",
-     "text_md": "z == 14"
+     "text_md": "s vaut 5 ; l'instruction remplace la valeur précédente de s par le résultat de la division entière."
     },
     {
      "role": "ana",
-     "text_md": "Ta réponse d'entraînement est juste. Voici maintenant une nouvelle question sur **Programming fundamentals**, sans la leçon."
+     "text_md": "Ta réponse d'entraînement est juste. Voici maintenant une nouvelle question sur Programming fundamentals, sans la leçon."
     }
    ],
    "ui_actions": [
@@ -936,37 +1188,38 @@
       "source": "mentor",
       "question": {
        "id": "reassessment",
-       "prompt": "Ein Programm führt aus: int lager = 20; lager = lager - 6; lager = lager + 3; Welcher Ausdruck prüft danach, ob lager gleich 17 ist?",
+       "prompt": "Ein Java-Programm enthält: int lager = 12; lager = lager - 4; lager = lager + lager; Welchen Wert hat lager am Ende, und reicht der Bestand für eine Bestellung von 15 Stück?",
        "choices": [
-        "lager = 17",
-        "lager := 17",
-        "lager == 17"
+        "16; die Bestellung kann erfüllt werden.",
+        "8; die Bestellung kann nicht erfüllt werden.",
+        "24; die Bestellung kann erfüllt werden."
        ],
        "language": "de"
       },
       "phase": "reassessment",
       "answer": {
        "method": "POST",
-       "path": "/api/mentor/mentor_5b844af2add247a2ababd5d070f5eb19/answer",
+       "path": "/api/mentor/mentor_c1fe9bf9768f459181bf5e14a3dc59e7/answer",
        "assessment_source": "ai",
-       "assessment_id": "e5dd8c0a2eca457db3310dc1a9b674d7",
+       "assessment_id": "0337270d840d44dda0b25ce7b595e028",
        "choice_null_means": "I don't know yet"
       }
      }
     }
-   ]
+   ],
+   "language": "fr"
   },
   {
-   "session_id": "ana_66d293f7128947378751def33ac6a9e7",
+   "session_id": "ana_6baade2804034f77ab5fbb7e49ea18b9",
    "stage": "done",
    "messages": [
     {
      "role": "user",
-     "text_md": "lager = 17"
+     "text_md": "16; die Bestellung kann erfüllt werden."
     },
     {
      "role": "ana",
-     "text_md": "Ta réponse à la nouvelle question, « lager = 17 », n'est pas encore juste, donc **Programming fundamentals** demande encore de la pratique. Prochaine étape : relis l'exemple de la leçon avec a = a + 3;, puis exécute à la main une courte suite d'affectations en notant la valeur de la variable après chaque ligne."
+     "text_md": "Ta réponse à la nouvelle question, « 16; die Bestellung kann erfüllt werden. », n'est pas juste : Programming fundamentals demande encore de la pratique. Prochaine étape : Reprends les exemples de la leçon (a := a + 4 et b = b * 5) et note la valeur de la variable après chaque instruction."
     }
    ],
    "ui_actions": [
@@ -989,43 +1242,43 @@
           {
            "question_id": "foundation",
            "language": "fr",
-           "prompt": "En Pascal, on exécute : n := 6; n := n * 2; n := n - 5; Quelle est la valeur finale de n ?",
-           "student_answer": "6",
+           "prompt": "En Pascal, on exécute : n := 4; n := n + 3; Quelle est la valeur de n à la fin ?",
+           "student_answer": "4",
            "result": "not right"
           },
           {
            "question_id": "notation",
            "language": "fr",
-           "prompt": "Quelle instruction Java stocke dans la variable total la somme de total et 9 (en supposant que total existe déjà) ?",
-           "student_answer": "total = total + 9;",
+           "prompt": "En Java, on a int k = 6; puis on exécute l'instruction k = k - 2; Quelle est la valeur de k ensuite ?",
+           "student_answer": "4",
            "result": "right"
           },
           {
            "question_id": "terminology",
-           "language": "fr",
-           "prompt": "Que signifie le mot allemand « Zuweisung » en programmation ?",
-           "student_answer": "Le stockage d'une valeur dans une variable",
+           "language": "de",
+           "prompt": "Was bedeutet der Begriff „Zuweisung“ in der Programmierung?",
+           "student_answer": "Das Speichern eines Wertes in einer Variablen, also das Setzen des Variableninhalts.",
            "result": "right"
           },
           {
            "question_id": "transfer",
            "language": "de",
-           "prompt": "Ein Programm enthält: int punkte = 12; punkte = punkte * 2; punkte = punkte - 7; Welchen Wert hat punkte danach, und welche Entscheidung trifft man, wenn punkte größer als 15 sein soll?",
-           "student_answer": "punkte ist 24, also ist die Bedingung erfüllt.",
+           "prompt": "Ein Java-Programm führt aus: int punkte = 10; punkte = punkte + 5; punkte = punkte * 2; Welchen Wert hat punkte am Ende, und welche Entscheidung hängt davon ab, wenn ein Bonus ab 25 Punkten vergeben wird?",
+           "student_answer": "20; der Bonus wird nicht vergeben.",
            "result": "not right"
           },
           {
            "question_id": "practice",
            "language": "fr",
-           "prompt": "Quelle est la valeur finale de z après ces instructions Java : int z = 3; z = z + 4; z = z * 2;, puis quelle expression est la bonne pour tester si z est égal à 14 ?",
-           "student_answer": "z == 14",
+           "prompt": "En Java, on a int s = 9; puis s = s + 1; s = s / 2; Quelle est la valeur finale de s, et que faut-il retenir de l'instruction s = s / 2 ?",
+           "student_answer": "s vaut 5 ; l'instruction remplace la valeur précédente de s par le résultat de la division entière.",
            "result": "right"
           },
           {
            "question_id": "reassessment",
            "language": "de",
-           "prompt": "Ein Programm führt aus: int lager = 20; lager = lager - 6; lager = lager + 3; Welcher Ausdruck prüft danach, ob lager gleich 17 ist?",
-           "student_answer": "lager = 17",
+           "prompt": "Ein Java-Programm enthält: int lager = 12; lager = lager - 4; lager = lager + lager; Welchen Wert hat lager am Ende, und reicht der Bestand für eine Bestellung von 15 Stück?",
+           "student_answer": "16; die Bestellung kann erfüllt werden.",
            "result": "not right"
           }
          ],
@@ -1034,7 +1287,7 @@
         },
         {
          "id": "p1",
-         "label": "Discrete mathematics",
+         "label": "Object-oriented programming",
          "state": "not_assessed",
          "confidence": 5,
          "gap": "not_sure",
@@ -1045,16 +1298,16 @@
          "evidence": [
           {
            "question_id": "foundation",
-           "language": "en",
-           "prompt": "Let n = 4. Consider the Java-style condition (n > 2 && n < 4). Using only Boolean logic, what is the truth value of the condition?\n\nA) True\nB) False\nC) It cannot be determined",
+           "language": "fr",
+           "prompt": "Une classe Thermometre a un attribut privé int temperature. Une méthode public void definir(int t) fixe temperature = t seulement si t est entre -50 et 60. Quelle affirmation décrit le mieux le rôle de l'encapsulation ici ?",
            "student_answer": "I don't know yet",
            "result": "unsure"
           },
           {
            "question_id": "transfer",
-           "language": "en",
-           "prompt": "A Java program decides whether a student may enter a lab using: if (hasBadge || isSupervisor) and not if (hasBadge && isSupervisor). Suppose hasBadge is true and isSupervisor is false. Which statement correctly describes what the program does?\n\nA) Entry is allowed under the OR version, but the AND version would deny entry\nB) Entry is denied under both versions\nC) Entry is allowed under the AND version, but the OR version would deny entry",
-           "student_answer": "Entry is allowed under the OR version, but the AND version would deny entry",
+           "language": "fr",
+           "prompt": "Une classe CompteBancaire a un attribut privé double solde. On veut empêcher un retrait qui rendrait le solde négatif. Un développeur écrit une méthode public boolean retirer(double montant) qui retourne true si le retrait est effectué et false sinon. Pour un solde de 100 et un retrait de 130, quelle est la meilleure décision de conception ?",
+           "student_answer": "Refuser le retrait dans la méthode, laisser solde à 100 et retourner false.",
            "result": "right"
           }
          ],
@@ -1063,7 +1316,7 @@
         },
         {
          "id": "p2",
-         "label": "Object-oriented design",
+         "label": "Discrete mathematics",
          "state": "not_assessed",
          "confidence": 5,
          "gap": null,
@@ -1088,7 +1341,8 @@
       }
      }
     }
-   ]
+   ],
+   "language": "fr"
   }
  ]
 }

@@ -13,8 +13,8 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from starlette.concurrency import run_in_threadpool
 
 from . import model_config
-from .ana_text import say
-from .llm import LLMUnavailable, Router
+from .ana_text import say, write_in
+from .llm import InvalidOutput, LLMUnavailable, Router
 from .prescription import model_name, spent, worst_case_eur
 
 log = logging.getLogger(__name__)
@@ -27,9 +27,13 @@ Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max
 Confidence = Literal["low", "medium", "high"]
 
 
+# Models sometimes leave one list entry empty. Such an entry is skipped; it does not cost the whole diagnosis.
+MaybeEmpty = Annotated[str, StringConstraints(strip_whitespace=True, max_length=400)]
+
+
 class Point(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    text: Text
+    text: MaybeEmpty
     ref: str
 
 
@@ -40,7 +44,7 @@ class Diagnosis(BaseModel):
     what_is_missing: list[Point] = Field(max_length=4)
     diagnosis: Text
     confidence: Confidence
-    still_unsure: list[Text] = Field(max_length=3)
+    still_unsure: list[MaybeEmpty] = Field(max_length=3)
     evidence_refs: list[str]
 
 
@@ -53,7 +57,8 @@ TASK = (
     "what_you_showed: up to 4 short points, each citing in `ref` ONE answer whose result is `right`. "
     "what_is_missing: up to 4 short points, each citing in `ref` ONE answer whose result is `not right`, in a "
     "prerequisite whose `findings` is not empty; empty when no prerequisite has findings. Do not quote the answers: they "
-    "are added automatically after each point. Say what each answer shows about the student's thinking. "
+    "are added automatically after each point. Say what each answer shows about the student's thinking, never how it "
+    "was given (speed, effort, hesitation, confidence). Never write refs or ids such as p0 in any text. "
     "diagnosis: one or two sentences with the main conclusion, matching facts.graded_gap (terminology = the German word "
     "or the notation is the obstacle, not the idea; concept = the idea itself; none = no gap was found in what was "
     "checked; not_sure = there is not enough evidence). "
@@ -61,7 +66,8 @@ TASK = (
     "still_unsure: up to 3 short points that were not checked or are not clear, such as answers with result `unsure`, "
     "unchecked prerequisites, or an open_reading that does not fit. Open readings are read by an AI and not graded: "
     "mention them only here, as an impression. "
-    "evidence_refs: every ref you used. Write everything in facts.explanation_language (a language code), informally "
+    "evidence_refs: every ref you used. Every text must be filled in. If `previous_error` is present, your previous "
+    "diagnosis was rejected for that reason: fix it. Write everything in facts.explanation_language (a language code), informally "
     "(French: tu, German: du), keep prerequisite names unchanged, and put German terms in **bold**."
 )
 
@@ -72,11 +78,19 @@ def answers_by_ref(facts: dict) -> dict[str, tuple[dict, dict]]:
 
 
 def check_refs(result: Diagnosis, facts: dict) -> None:
-    """Made-up references make the output unusable (and worth asking the next tier)."""
-    known = {*answers_by_ref(facts), *(p["open_reading"]["ref"] for p in facts["prerequisites"] if p["open_reading"])}
-    used = [*(p.ref for p in result.what_you_showed), *(p.ref for p in result.what_is_missing), *result.evidence_refs]
-    if unknown := sorted({ref for ref in used if ref not in known}):
-        raise ValueError(f"Unknown evidence references: {unknown}.")
+    """A point that rests on a made-up source makes the output unusable. The list of sources is worked out in code."""
+    graded = set(answers_by_ref(facts))
+    readings = {p["open_reading"]["ref"] for p in facts["prerequisites"] if p["open_reading"]}
+    result.what_you_showed = [p for p in result.what_you_showed if p.text]
+    result.what_is_missing = [p for p in result.what_is_missing if p.text]
+    result.still_unsure = [text for text in result.still_unsure if text]
+    cited = [p.ref for p in (*result.what_you_showed, *result.what_is_missing)]
+    if unknown := sorted(set(cited) - graded - readings):
+        raise ValueError(f"These refs do not exist: {unknown}. Use refs from `answers`: {sorted(graded)}.")
+    listed = [ref for ref in result.evidence_refs if ref in graded | readings]
+    if len(listed) != len(result.evidence_refs):
+        log.warning("Dropped unknown evidence_refs from the diagnosis")
+    result.evidence_refs = list(dict.fromkeys([*cited, *listed]))
 
 
 def contradictions(result: Diagnosis, facts: dict) -> list[str]:
@@ -99,11 +113,13 @@ def contradictions(result: Diagnosis, facts: dict) -> list[str]:
 async def diagnose(router: Router, database: str, session_id: str, facts: dict) -> dict:
     """{"status": "ok" | "contradiction" | "unavailable", ...}. Never raises for model problems."""
     primary = model_config.tier_for(ROLE)
-    reserved = 0.0  # an abandoned call keeps running and is only logged later
-    for tier in (primary, model_config.FALLBACK_TIER.get(primary)):
-        if tier is None:
+    reserved, error = 0.0, None  # an abandoned call keeps running and is only logged later
+    # An invalid output gets one retry with the reason. A contradiction never does: see below.
+    tiers = [primary, primary, model_config.FALLBACK_TIER.get(primary)]
+    for attempt, tier in enumerate(tiers):
+        if tier is None or attempt == 1 and error is None:
             continue
-        messages = {"task": TASK, "facts": facts}
+        messages = {"task": TASK + write_in(facts["explanation_language"]), "facts": facts, **({"previous_error": error} if error else {})}
         estimate = 0.0
         try:
             estimate = worst_case_eur(tier, messages, Diagnosis, MAX_TOKENS)
@@ -115,10 +131,14 @@ async def diagnose(router: Router, database: str, session_id: str, facts: dict) 
                 router.call, ROLE, messages, mode, Diagnosis, session_id,
                 validate=lambda value: check_refs(value, facts), once=True), TIMEOUT_S)
         except asyncio.TimeoutError:
-            reserved += estimate
+            reserved, error = reserved + estimate, None
             log.warning("Diagnosis timed out on the %s tier", tier)
             continue
-        except LLMUnavailable:  # includes InvalidOutput
+        except InvalidOutput as invalid:
+            error = str(invalid)[:500]
+            continue
+        except LLMUnavailable:
+            error = None  # the provider is down: go to the next tier
             continue
         if problems := contradictions(result, facts):
             log.warning("Diagnosis contradicts the graded answers: %s", problems)

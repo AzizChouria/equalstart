@@ -51,7 +51,7 @@ TEXT: dict[str, dict[str, str]] = {
         "why_terminology": "Next I want to look at the German word on its own.",
         "why_transfer": "Next I want to see you use the idea in a new situation.",
         "still_collecting": "I'm still collecting answers on {subject}.",
-        "open_intro": "One last thing on {subject}: explain in your own words what happens here. This is not graded.",
+        "open_intro": "On {subject}: explain in your own words what happens here (not graded).",
         # diagnosis
         "showed": "What you showed", "missing": "What is missing", "unsure": "What I'm still unsure about",
         "your_answer": "your answer: “{answer}”",
@@ -110,7 +110,7 @@ TEXT: dict[str, dict[str, str]] = {
         "why_terminology": "Je veux maintenant regarder le mot allemand seul.",
         "why_transfer": "Je veux maintenant te voir utiliser l'idée dans une nouvelle situation.",
         "still_collecting": "Je continue à recueillir tes réponses sur {subject}.",
-        "open_intro": "Une dernière chose sur {subject} : explique avec tes propres mots ce qui se passe ici. Ce n'est pas noté.",
+        "open_intro": "Sur {subject} : explique avec tes propres mots ce qui se passe ici (non noté).",
         "showed": "Ce que tu as montré", "missing": "Ce qui manque", "unsure": "Ce dont je ne suis pas encore sûre",
         "your_answer": "ta réponse : « {answer} »",
         "see_plan": "Tu peux maintenant regarder ton plan.",
@@ -167,7 +167,7 @@ TEXT: dict[str, dict[str, str]] = {
         "why_terminology": "Jetzt möchte ich mir nur den Fachbegriff ansehen.",
         "why_transfer": "Jetzt möchte ich sehen, wie du die Idee in einer neuen Situation anwendest.",
         "still_collecting": "Ich sammle noch Antworten zu {subject}.",
-        "open_intro": "Noch eine letzte Sache zu {subject}: Erkläre mit deinen eigenen Worten, was hier passiert. Das wird nicht bewertet.",
+        "open_intro": "Zu {subject}: Erkläre mit deinen eigenen Worten, was hier passiert (nicht bewertet).",
         "showed": "Was du gezeigt hast", "missing": "Was noch fehlt", "unsure": "Wobei ich mir noch nicht sicher bin",
         "your_answer": "deine Antwort: „{answer}“",
         "see_plan": "Du kannst dir jetzt deinen Plan ansehen.",
@@ -192,7 +192,7 @@ TEXT: dict[str, dict[str, str]] = {
         "why_terminology": "أريد الآن أن أنظر إلى الكلمة الألمانية وحدها.",
         "why_transfer": "أريد الآن أن أراك تستخدم الفكرة في موقف جديد.",
         "still_collecting": "ما زلت أجمع إجاباتك عن {subject}.",
-        "open_intro": "أمر أخير عن {subject}: اشرح بكلماتك الخاصة ما الذي يحدث هنا. هذا السؤال لا يُقيَّم.",
+        "open_intro": "عن {subject}: اشرح بكلماتك الخاصة ما الذي يحدث هنا (دون تقييم).",
         "showed": "ما أظهرته", "missing": "ما ينقص", "unsure": "ما لست متأكدة منه بعد",
         "your_answer": "إجابتك: «{answer}»",
         "see_plan": "يمكنك الآن الاطلاع على خطتك.",
@@ -204,6 +204,15 @@ TEXT: dict[str, dict[str, str]] = {
         "idk": "لا أعرف بعد",
     },
 }
+
+
+LANGUAGE_NAMES = {"en": "English", "fr": "French", "de": "German", "ar": "Arabic"}
+
+
+def write_in(language: str) -> str:
+    """The last line of a prompt. A language code alone loses against a German question in the facts."""
+    name = LANGUAGE_NAMES.get(language, "English")
+    return f" IMPORTANT: write every text in {name}, even when the questions or answers in `facts` are in another language."
 
 
 def say(language: str | None, key: str, **values) -> str:

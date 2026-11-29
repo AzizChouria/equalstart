@@ -2,7 +2,7 @@
 // The current step lives in the URL hash (Back/Forward work), and ids are kept in sessionStorage so a reload resumes.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getCourse, getModule, getStudent, postChat } from "./api/client";
-import type { AnaResponse } from "./api/types";
+import type { AnaTurn } from "./api/ana-extensions";
 import { describeError } from "./lib/errors";
 import type { CourseResponse, ModuleResponse, StudentResponse } from "./api/course-types";
 import { Shell } from "./components/Shell";
@@ -228,7 +228,7 @@ function CourseJourney() {
  * With ?s= present (a reload, a shared link) the conversation is restored from the server.
  */
 function AnaHome() {
-  const [session, setSession] = useState<{ id: string; initial?: AnaResponse[]; goal?: string } | null>(() => {
+  const [session, setSession] = useState<{ id: string; initial?: AnaTurn[]; goal?: string } | null>(() => {
     const id = new URLSearchParams(window.location.search).get("s");
     return id ? { id } : null;
   });
@@ -259,7 +259,7 @@ function AnaHome() {
   }
 
   async function openChat(subject: string) {
-    let opening: AnaResponse;
+    let opening: AnaTurn;
     try {
       opening = await postChat({ submission_id: crypto.randomUUID() });
     } catch (e) {
