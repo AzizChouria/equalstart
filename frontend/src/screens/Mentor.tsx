@@ -278,8 +278,6 @@ export function Mentor({ onReview, onFixtureGoal }: {
 
   const checkTitle = reviewQuestion ? "Answer review" : activeProgress?.complete ? "Check results"
     : question?.id === "practice" ? "Practice" : question?.id === "reassessment" ? "Reassessment" : "Readiness check";
-  const stage = reviewQuestion === "practice" || (!reviewQuestion && question?.id === "practice") ? 1
-    : reviewQuestion === "reassessment" || question?.id === "reassessment" ? 2 : 0;
   const map = (
     <SkillMap run={run} selected={selectedIndex} busy={busy} compact={Boolean(run.review_topic)} onSelect={(index) => {
       setSelectedSkill(index);
@@ -340,13 +338,6 @@ export function Mentor({ onReview, onFixtureGoal }: {
               <p className="mb-2 font-semibold text-primary">{activeSubject}</p>
               <h2 id="mentor-check" ref={checkHeading} tabIndex={-1} className="arena-title text-3xl sm:text-4xl">{checkTitle}</h2>
               <p className="mt-2 break-words text-muted">{run.review_topic}</p>
-              {!activeProgress?.complete && (
-                <ol aria-label="Skill check stages" className="arena-stages mt-5 mb-6 max-w-lg">
-                  {["Check", "Practice", "Reassess"].map((label, index) => (
-                    <li key={label} aria-current={stage === index ? "step" : undefined} data-reached={index <= stage}>{label}</li>
-                  ))}
-                </ol>
-              )}
 
               {reviewQuestion && (
                 <div className="arena-review mt-5 max-w-2xl p-4 sm:p-6" data-result={reviewed?.correct ?? undefined}>
