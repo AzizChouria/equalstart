@@ -36,14 +36,18 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-export const createMentorRun = (subject: string) => request<MentorRun>("/mentor", json({ subject }));
+export const createMentorRun = (subject: string, syllabus_course_id?: string, background?: "fr_pascal") =>
+  request<MentorRun>("/mentor", json({ subject, syllabus_course_id, background }));
 export const getMentorRun = (id: string) => request<MentorRun>(`/mentor/${encodeURIComponent(id)}`);
-export const answerMentorQuestion = (id: string, question_id: MentorQuestionId, choice: number, assessment_source: "reviewed" | "ai") =>
-  request<MentorRun>(`/mentor/${encodeURIComponent(id)}/answer`, json({ question_id, choice, assessment_source }));
+export const answerMentorQuestion = (id: string, question_id: MentorQuestionId, choice: number | null,
+  assessment_source: "reviewed" | "ai", assessment_id: string) =>
+  request<MentorRun>(`/mentor/${encodeURIComponent(id)}/answer`, json({ question_id, choice, assessment_source, assessment_id }));
 export const attachMentorMaterial = (id: string, prerequisite_index: number, course_id: string) =>
   request<MentorRun>(`/mentor/${encodeURIComponent(id)}/material`, json({ prerequisite_index, course_id }));
 export const buildMentorCheck = (id: string, prerequisite_index: number) =>
   request<MentorRun>(`/mentor/${encodeURIComponent(id)}/check`, json({ prerequisite_index }));
+export const selectMentorCheck = (id: string, prerequisite_index: number) =>
+  request<MentorRun>(`/mentor/${encodeURIComponent(id)}/select`, json({ prerequisite_index }));
 
 // ---- Fixture-mode simulation of upload errors, driven by the file name (demo/testing only) ----
 //   "err-<code>.pdf" → that error      (e.g. err-pdf_no_text.pdf, err-pdf_invalid.pdf)
